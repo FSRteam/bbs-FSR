@@ -24,9 +24,31 @@ bin/
 .classpath
 .project
 
-# claude
+# Trellis / AI assistant local state (not synced)
+# .claude/, .codex/, .agents/, .cursor/ are shared control-plane config and ARE tracked.
+.trellis/.developer
+.trellis/.current-task
+.trellis/.runtime/
+.trellis/.ralph-state.json
+.trellis/.agent-log
+.trellis/.session-id
+.trellis/.plan-log
+.trellis/*.tmp
+.trellis/.backup-*/
+.trellis/**/*.new
+.trellis/**/__pycache__/
+.trellis/**/*.pyc
+# Python/build cache and local-only state
+__pycache__/
+*.pyc
+*.tmp
+*.new
 
-.claude/
+# Claude Code local-only state (per workspace CI validation)
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+# Codex local-only state
+.codex/model-catalog
 
 # macos
 
