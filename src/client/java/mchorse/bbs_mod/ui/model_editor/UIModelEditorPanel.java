@@ -63,7 +63,8 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
     private UIModelConfigEditor configEditor;
     private UIModelGeometryEditor geometryEditor;
     private UIElement uvPane;
-    private boolean geometryMode;
+    private static boolean lastGeometryMode;
+    private boolean geometryMode = lastGeometryMode;
     private boolean modelDirty;
     private final List<String[]> renames = new ArrayList<>();
     private record ModelDraft(ModelInstance instance, List<String[]> renames)
@@ -73,6 +74,7 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
     private UISplitter settingsSize;
     private UISplitter uvSize;
     private int uvSplitWidth = 200;
+    private UIIcon configMode;
     private UIIcon modelMode;
     private final ModelForm form = new ModelForm();
     private String pendingId;
@@ -122,10 +124,11 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
         this.configEditor = new UIModelConfigEditor(this);
         this.general = this.configEditor.generalPage();
         this.geometryEditor = new UIModelGeometryEditor(this);
-        this.geometryEditor.setVisible(false);
+        this.configEditor.setVisible(!this.geometryMode);
+        this.geometryEditor.setVisible(this.geometryMode);
         this.uvPane = new UIElement();
         this.uvPane.add(this.geometryEditor.uvPanel().full(this.uvPane));
-        this.uvPane.setVisible(false);
+        this.uvPane.setVisible(this.geometryMode);
 
         this.settingsSize = new UISplitter("model_editor.split", false, 220).fromEnd();
         this.settingsSize.measure(this.editor).range(160, () -> (float) (this.editor.area.w - 160)).onChange(() ->
@@ -145,7 +148,7 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
         });
         this.uvSplitter = this.uvSize;
         this.uvSplitWidth = this.uvSize.getPixels();
-        this.uvSplitter.setVisible(false);
+        this.uvSplitter.setVisible(this.geometryMode);
 
         this.layoutPanes();
 
@@ -192,11 +195,11 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
         this.renderer.add(this.miniPreview);
 
         this.editor.add(this.configEditor, this.geometryEditor, this.uvPane, this.renderer, this.splitter, this.uvSplitter);
-        UIIcon configMode = new UIIcon(Icons.GEAR, (button) -> this.showGeometry(false));
-        configMode.tooltip(UIKeys.MODEL_EDITOR_OPEN_CONFIG_EDITOR);
+        this.configMode = new UIIcon(Icons.GEAR, (button) -> this.showGeometry(false));
+        this.configMode.tooltip(UIKeys.MODEL_EDITOR_OPEN_CONFIG_EDITOR);
         this.modelMode = new UIIcon(Icons.POSE, (button) -> this.showGeometry(true));
         this.modelMode.tooltip(UIKeys.MODEL_EDITOR_OPEN_MODEL_EDITOR);
-        this.actions().editor(configMode, () -> !this.geometryMode).editor(this.modelMode, () -> this.geometryMode);
+        this.actions().editor(this.configMode, () -> !this.geometryMode).editor(this.modelMode, () -> this.geometryMode);
 
         this.openOverlay.tooltip(UIKeys.FORMS_EDITOR_MODEL_PICK_MODEL, Direction.BOTTOM);
 
@@ -272,7 +275,11 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
         IKey category = UIKeys.MODEL_EDITOR_TITLE;
         Supplier<Boolean> open = () -> this.data != null;
 
-        this.keys().register(Keys.FILM_CONTROLLER_CYCLE_EDITORS, () -> this.showGeometry(!this.geometryMode)).active(open).category(category);
+        this.keys().register(Keys.FILM_CONTROLLER_CYCLE_EDITORS, () ->
+        {
+            this.showGeometry(!this.geometryMode);
+            UIUtils.playClick();
+        }).active(open).category(category);
         this.keys().register(Keys.MODEL_EDITOR_FIND_BONE, this::findBone).active(open).category(category);
         this.keys().register(Keys.MODEL_EDITOR_OPEN_HISTORY, this::openHistory).active(open).category(category);
     }
@@ -466,8 +473,13 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
         this.geometryEditor.fill(this.bound);
         this.modelDirty = false;
         this.renames.clear();
-        if (this.bound == null || !this.bound.isEditable()) this.showGeometry(false);
-        this.modelMode.setEnabled(this.bound != null && this.bound.isEditable());
+        /* Empty and loading tabs keep the editor preference until a model is bound. */
+        if (data != null && this.bound != null)
+        {
+            this.showGeometry(lastGeometryMode && this.bound.isEditable());
+        }
+        this.configMode.setEnabled(data != null);
+        this.modelMode.setEnabled(data != null && this.bound != null && this.bound.isEditable());
         this.modelMode.tooltip(this.modelMode.isEnabled() ? UIKeys.MODEL_EDITOR_OPEN_MODEL_EDITOR : UIKeys.MODEL_EDITOR_OPEN_MODEL_EDITOR_UNAVAILABLE);
 
         this.configEditor.fill(data);
@@ -797,6 +809,7 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
             this.renderer.stopPicking();
         }
 
+        lastGeometryMode = show;
         this.geometryMode = show;
         this.configEditor.setVisible(!show);
         this.syncPreview();

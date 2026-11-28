@@ -183,6 +183,18 @@ public class UIModelTree extends UIList<ModelNode>
         }
     }
 
+    /** Search the whole model, including descendants of folded branches. */
+    @Override
+    public void filter(String filter)
+    {
+        if (!filter.isEmpty())
+        {
+            this.setAllExpanded(true);
+        }
+
+        super.filter(filter);
+    }
+
     /** Build the rows again from the model, keeping the pick — what a fold changes. */
     private void refill()
     {
