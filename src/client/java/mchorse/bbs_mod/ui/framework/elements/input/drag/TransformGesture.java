@@ -64,6 +64,12 @@ public class TransformGesture implements DragContext
         /** Whether the editor renders itself this frame (a rendered editor pumps its own drag). */
         boolean isVisible();
 
+        /** UI hosts inherit the hierarchy check; other hosts retain their visibility contract. */
+        default boolean canBeSeen()
+        {
+            return this.isVisible();
+        }
+
         /** The frame chosen in the editor's space dropdown. */
         TransformSpace pickedSpace();
 
@@ -896,7 +902,7 @@ public class TransformGesture implements DragContext
      */
     public void pumpIfHidden(UIContext context)
     {
-        if (!this.host.isVisible())
+        if (!this.host.canBeSeen())
         {
             this.pump(context);
         }
