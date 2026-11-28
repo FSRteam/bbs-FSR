@@ -899,10 +899,17 @@ public class TransformGesture implements DragContext
      * looks — the per-gesture timer that appears to throttle it is only ever armed when the
      * cursor wraps at a screen edge, so both calls really do go through, and any strategy
      * that is not perfectly idempotent moves twice.
+     *
+     * Unattached field widgets retain their own visibility contract; attached widgets
+     * also follow the visibility of their ancestors.
      */
     public void pumpIfHidden(UIContext context)
     {
-        if (!this.host.canBeSeen())
+        boolean visible = this.host instanceof UIElement element && !element.hasParent()
+            ? this.host.isVisible()
+            : this.host.canBeSeen();
+
+        if (!visible)
         {
             this.pump(context);
         }
