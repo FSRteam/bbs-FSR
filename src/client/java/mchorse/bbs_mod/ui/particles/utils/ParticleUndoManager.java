@@ -3,19 +3,16 @@ package mchorse.bbs_mod.ui.particles.utils;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.particles.ParticleScheme;
 import mchorse.bbs_mod.utils.Timer;
+import mchorse.bbs_mod.utils.undo.IUndo;
+import mchorse.bbs_mod.utils.undo.UndoManager;
 
-import java.util.ArrayList;
-import java.util.List;
-
+/** Retained particle API over the shared whole-scheme history. */
 public class ParticleUndoManager
 {
-    private final List<MapType> snapshots = new ArrayList<>();
-    private int position = -1;
-    private final int limit = 50;
-
+    private UndoManager<MapType> undoManager;
     private ParticleScheme scheme;
-    private boolean dirty;
-    private final Timer boundaryTimer = new Timer(800);
+    private MapType undoSnapshot;
+    private final Timer undoCheckTimer = new Timer(400);
 
     public ParticleUndoManager(ParticleScheme scheme)
     {
@@ -25,16 +22,17 @@ public class ParticleUndoManager
     public void reset(ParticleScheme scheme)
     {
         this.scheme = scheme;
-        this.snapshots.clear();
-        this.position = -1;
-        this.dirty = false;
-        this.boundaryTimer.reset();
+        this.undoManager = new UndoManager<>(100);
+        this.undoSnapshot = scheme == null ? null : ParticleScheme.toData(scheme);
+        this.undoCheckTimer.reset();
+    }
 
-        if (scheme != null)
-        {
-            this.snapshots.add(ParticleScheme.toData(scheme));
-            this.position = 0;
-        }
+    /** Bind a fresh undo/redo result while keeping the shared history and cursor. */
+    public void rebind(ParticleScheme scheme)
+    {
+        this.scheme = scheme;
+        this.undoSnapshot = scheme == null ? null : ParticleScheme.toData(scheme);
+        this.undoCheckTimer.reset();
     }
 
     public void pushSnapshot(ParticleScheme scheme)
@@ -47,34 +45,27 @@ public class ParticleUndoManager
         this.markBoundary();
     }
 
+    /** Wake the first sampling interval without postponing an active interval. */
     public void markBoundary()
     {
-        if (this.scheme == null)
+        if (this.scheme != null && !this.undoCheckTimer.enabled)
         {
-            return;
+            this.undoCheckTimer.mark();
         }
-
-        this.dirty = true;
-        this.boundaryTimer.mark();
     }
 
     public void trySubmit()
     {
-        if (this.dirty && this.boundaryTimer.checkReset())
+        if (this.scheme != null && this.undoCheckTimer.checkRepeat())
         {
             this.commitCurrentSnapshot();
-            this.dirty = false;
         }
     }
 
     private void flush()
     {
-        if (this.dirty)
-        {
-            this.commitCurrentSnapshot();
-            this.dirty = false;
-            this.boundaryTimer.reset();
-        }
+        this.commitCurrentSnapshot();
+        this.undoCheckTimer.reset();
     }
 
     private void commitCurrentSnapshot()
@@ -84,53 +75,80 @@ public class ParticleUndoManager
             return;
         }
 
-        MapType snapshot = ParticleScheme.toData(this.scheme);
+        MapType current = ParticleScheme.toData(this.scheme);
 
-        if (this.position >= 0 && this.position < this.snapshots.size() && snapshot.equals(this.snapshots.get(this.position)))
+        if (this.undoSnapshot == null)
         {
+            this.undoSnapshot = current;
+
             return;
         }
 
-        while (this.snapshots.size() > this.position + 1)
+        if (!current.equals(this.undoSnapshot))
         {
-            this.snapshots.remove(this.snapshots.size() - 1);
+            this.undoManager.pushUndo(new SchemeSnapshotUndo(this.undoSnapshot, current));
+            this.undoSnapshot = current;
         }
-
-        if (this.snapshots.size() >= this.limit)
-        {
-            this.snapshots.remove(0);
-            this.position -= 1;
-        }
-
-        this.position += 1;
-        this.snapshots.add(snapshot);
     }
 
     public MapType undo()
     {
         this.flush();
 
-        if (this.position <= 0)
-        {
-            return null;
-        }
-
-        this.position -= 1;
-
-        return this.snapshots.get(this.position);
+        return this.undoSnapshot != null && this.undoManager.undo(this.undoSnapshot)
+            ? this.undoSnapshot.copy().asMap()
+            : null;
     }
 
     public MapType redo()
     {
         this.flush();
 
-        if (this.position + 1 >= this.snapshots.size())
+        return this.undoSnapshot != null && this.undoManager.redo(this.undoSnapshot)
+            ? this.undoSnapshot.copy().asMap()
+            : null;
+    }
+
+    /** Timer sampling groups the edits; the shared manager owns navigation and pruning. */
+    private static class SchemeSnapshotUndo implements IUndo<MapType>
+    {
+        private final MapType before;
+        private final MapType after;
+
+        public SchemeSnapshotUndo(MapType before, MapType after)
         {
-            return null;
+            this.before = before.copy().asMap();
+            this.after = after.copy().asMap();
         }
 
-        this.position += 1;
+        @Override
+        public IUndo<MapType> noMerging()
+        {
+            return this;
+        }
 
-        return this.snapshots.get(this.position);
+        @Override
+        public boolean isMergeable(IUndo<MapType> undo)
+        {
+            return false;
+        }
+
+        @Override
+        public void merge(IUndo<MapType> undo)
+        {}
+
+        @Override
+        public void undo(MapType context)
+        {
+            context.elements.clear();
+            context.combine(this.before);
+        }
+
+        @Override
+        public void redo(MapType context)
+        {
+            context.elements.clear();
+            context.combine(this.after);
+        }
     }
 }

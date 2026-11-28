@@ -32,6 +32,7 @@ import mchorse.bbs_mod.ui.framework.elements.layout.UIDockLayout;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextEditor;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIUndoKeys;
 import mchorse.bbs_mod.ui.particles.sections.UIParticleSchemeAppearanceSection;
 import mchorse.bbs_mod.ui.particles.sections.UIParticleSchemeCollisionAppearanceSection;
 import mchorse.bbs_mod.ui.particles.sections.UIParticleSchemeCollisionSection;
@@ -303,6 +304,7 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
 
         /* Undo/Redo keybinds */
         this.setUndoId("particle_panel");
+        this.add(new UIUndoKeys(this::undo, this::redo).full(this));
         this.add(new UIParticleSchemePanelKeys(this).full(this));
     }
 
@@ -1288,13 +1290,9 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
     {
         this.editMoLang(null, null, null);
 
-        if (data != null)
+        if (!this.applyingParticleUndo)
         {
-            this.particleUndo = new ParticleUndoManager(data);
-        }
-        else
-        {
-            this.particleUndo = null;
+            this.particleUndo = data == null ? null : new ParticleUndoManager(data);
         }
 
         this.renderer.setVisible(data != null);
@@ -1390,6 +1388,17 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
 
 
     @Override
+    public void update()
+    {
+        super.update();
+
+        if (this.data != null && this.particleUndo != null)
+        {
+            this.particleUndo.trySubmit();
+        }
+    }
+
+    @Override
     public void render(UIContext context)
     {
         if (this.pendingLayoutUpdate)
@@ -1408,11 +1417,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
         }
 
         super.render(context);
-
-        if (this.particleUndo != null)
-        {
-            this.particleUndo.trySubmit();
-        }
     }
 
     /* ===== Layout management ===== */
@@ -1522,18 +1526,12 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
             {
                 try
                 {
-                    this.applyingParticleUndo = true;
-                    ParticleScheme.PARSER.fromData(this.data, previous);
-                    this.data.setup();
-                    this.dirty();
-                    this.refreshSections();
-                    UIUtils.playClick();
+                    if (this.applyUndoSnapshot(previous))
+                    {
+                        UIUtils.playClick();
+                    }
                 }
                 catch (Exception e) {}
-                finally
-                {
-                    this.applyingParticleUndo = false;
-                }
             }
         }
     }
@@ -1548,29 +1546,38 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
             {
                 try
                 {
-                    this.applyingParticleUndo = true;
-                    ParticleScheme.PARSER.fromData(this.data, next);
-                    this.data.setup();
-                    this.dirty();
-                    this.refreshSections();
-                    UIUtils.playClick();
+                    if (this.applyUndoSnapshot(next))
+                    {
+                        UIUtils.playClick();
+                    }
                 }
                 catch (Exception e) {}
-                finally
-                {
-                    this.applyingParticleUndo = false;
-                }
             }
         }
     }
 
-    private void refreshSections()
+    private boolean applyUndoSnapshot(MapType snapshot)
     {
-        this.editMoLang(null, null, null);
+        ParticleScheme fresh = ParticleScheme.parse(snapshot.copy().asMap());
 
-        for (UIParticleSchemeSection section : this.sections)
+        if (fresh == null)
         {
-            section.setScheme(this.data);
+            return false;
+        }
+
+        fresh.setId(this.data.getId());
+        this.applyingParticleUndo = true;
+
+        try
+        {
+            this.fill(fresh);
+            this.particleUndo.rebind(fresh);
+
+            return true;
+        }
+        finally
+        {
+            this.applyingParticleUndo = false;
         }
     }
 
@@ -1580,8 +1587,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
     {
         public UIParticleSchemePanelKeys(UIParticleSchemePanel panel)
         {
-            this.keys().register(Keys.UNDO, panel::undo).category(UIKeys.CAMERA_EDITOR_KEYS_EDITOR_TITLE);
-            this.keys().register(Keys.REDO, panel::redo).category(UIKeys.CAMERA_EDITOR_KEYS_EDITOR_TITLE);
             this.keys().register(Keys.PARTICLE_PLAUSE, panel::togglePlause).category(UIKeys.PARTICLE_EDITOR_TITLE);
             this.noCulling();
         }
