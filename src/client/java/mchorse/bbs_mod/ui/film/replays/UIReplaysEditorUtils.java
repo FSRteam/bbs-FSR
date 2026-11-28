@@ -74,6 +74,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.factories.SoundKeyframeFactory;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
@@ -305,6 +306,11 @@ public class UIReplaysEditorUtils
         if (sheet == null)
         {
             return null;
+        }
+
+        if (notify)
+        {
+            sheet.channel.preNotify(IValueListener.FLAG_UNMERGEABLE | IValueListener.FLAG_BATCH);
         }
 
         tick = sheet.channel.getSourceTick(tick);

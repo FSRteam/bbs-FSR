@@ -296,7 +296,19 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
          * the settings pane or behind the preview. deepSurface() is the same solid the mini preview uses. */
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.deepSurface());
 
-        super.render(context);
+        /* Keep the controls readable on the deep backdrop; sections scope their raised cards. */
+        boolean lightInputs = BBSSettings.lightInputs;
+
+        BBSSettings.lightInputs = true;
+
+        try
+        {
+            super.render(context);
+        }
+        finally
+        {
+            BBSSettings.lightInputs = lightInputs;
+        }
     }
 
     @Override
@@ -716,6 +728,8 @@ public class UIModelEditorPanel extends UIDataDashboardPanel<ModelConfig>
 
     public void syncPreview()
     {
+        this.miniPreview.setVisible(!this.geometryMode);
+
         if (!this.geometryMode)
         {
             this.configEditor.applyPreview();

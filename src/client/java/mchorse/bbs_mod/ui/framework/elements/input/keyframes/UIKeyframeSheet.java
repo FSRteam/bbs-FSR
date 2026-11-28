@@ -360,7 +360,6 @@ public class UIKeyframeSheet extends UIKeyframeElement
 
     public <T> Keyframe<T> ensureKeyframe(float tick)
     {
-        this.channel.preNotify(IValueListener.FLAG_UNMERGEABLE | IValueListener.FLAG_BATCH);
         return UIReplaysEditorUtils.ensureKeyframe(this, tick);
     }
 
