@@ -770,6 +770,8 @@ public class BBSModClient
             BBSRendering.renderCoolStuff(context);
         }
 
+        BBSRendering.endEntityPass();
+
         if (BBSSettings.chromaSkyEnabled.get())
         {
             float d = BBSSettings.chromaSkyBillboard.get();
