@@ -1617,58 +1617,58 @@ public class BBSRendering
 
         try
         {
-            /* Minecraft 1.21.1 removed RenderSystem's inverse-view holder. Keep the
-             * active world camera rotation available to VAO shader uniforms. */
-            InverseView.set(new Matrix3f().rotation(worldRenderContext.camera().rotation()));
-
-            /* BBS world renderers use camera-relative PoseStacks; the view matrix stays in RenderSystem. */
-            RenderSystem.setProjectionMatrix(worldRenderContext.projectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
-            modelViewStack.identity();
-            modelViewStack.mul(worldRenderContext.modelViewMatrix());
-            RenderSystem.applyModelViewMatrix();
-
-            if (Minecraft.getInstance().screen instanceof UIScreen screen)
-            {
-                screen.renderInWorld(worldRenderContext);
-            }
-
-            BBSModClient.getFilms().render(worldRenderContext);
-        }
-        finally
-        {
-            /* The postponed forms replay here — before the batch is ended and the camera matrices
-             * are put back — because their renderers read the same projection and model-view the
-             * forms drawn above did. */
             try
             {
-                FormRenderLast.close(renderLast);
+                /* Minecraft 1.21.1 removed RenderSystem's inverse-view holder. Keep the
+                 * active world camera rotation available to VAO shader uniforms. */
+                InverseView.set(new Matrix3f().rotation(worldRenderContext.camera().rotation()));
+
+                /* BBS world renderers use camera-relative PoseStacks; the view matrix stays in RenderSystem. */
+                RenderSystem.setProjectionMatrix(worldRenderContext.projectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
+                modelViewStack.identity();
+                modelViewStack.mul(worldRenderContext.modelViewMatrix());
+                RenderSystem.applyModelViewMatrix();
+
+                if (Minecraft.getInstance().screen instanceof UIScreen screen)
+                {
+                    screen.renderInWorld(worldRenderContext);
+                }
+
+                BBSModClient.getFilms().render(worldRenderContext);
             }
             finally
             {
+                /* The postponed forms replay here — before the batch is ended and the camera matrices
+                 * are put back — because their renderers read the same projection and model-view the
+                 * forms drawn above did. */
+                FormRenderLast.close(renderLast);
+            }
+        }
+        finally
+        {
+            try
+            {
                 try
                 {
-                    try
-                    {
-                        worldRenderContext.consumers().endBatch();
-                    }
-                    finally
-                    {
-                        InverseView.set(oldInverseView);
-                        modelViewStack.popMatrix();
-                        RenderSystem.applyModelViewMatrix();
-                        RenderSystem.setProjectionMatrix(oldProjection, oldVertexSorting);
-                    }
+                    worldRenderContext.consumers().endBatch();
                 }
                 finally
                 {
-                    if (oldDepthTest)
-                    {
-                        RenderSystem.enableDepthTest();
-                    }
-                    else
-                    {
-                        RenderSystem.disableDepthTest();
-                    }
+                    InverseView.set(oldInverseView);
+                    modelViewStack.popMatrix();
+                    RenderSystem.applyModelViewMatrix();
+                    RenderSystem.setProjectionMatrix(oldProjection, oldVertexSorting);
+                }
+            }
+            finally
+            {
+                if (oldDepthTest)
+                {
+                    RenderSystem.enableDepthTest();
+                }
+                else
+                {
+                    RenderSystem.disableDepthTest();
                 }
             }
         }
