@@ -392,6 +392,19 @@ runs {
     }
 }
 
+/* Keep Windows JDK selector sockets inside the development checkout. */
+if (System.getProperty('os.name').startsWith('Windows')) {
+    def bbsWindowsSocketDir = layout.projectDirectory.dir('.gradle/sockets').asFile
+
+    /* NeoGradle creates runClient after evaluation; configure its JavaExec lazily. */
+    tasks.withType(JavaExec).matching { task -> task.name == 'runClient' }.configureEach {
+        systemProperty 'jdk.net.unixdomain.tmpdir', bbsWindowsSocketDir.absolutePath
+        doFirst {
+            bbsWindowsSocketDir.mkdirs()
+        }
+    }
+}
+
 repositories {
     maven { url = "https://bmclapi2.bangbang93.com/maven" }
 
