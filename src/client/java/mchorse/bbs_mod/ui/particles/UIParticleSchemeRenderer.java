@@ -112,7 +112,7 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
 
         /* Worldless previews use fullbright UVs; bind their lightmap independently of world lighting. */
         RenderSystem.setShaderTexture(2, getWhiteLightmapTextureId());
-        this.emitter.render(DefaultVertexFormat.PARTICLE, GameRenderer::getParticleShader, stack, OverlayTexture.NO_OVERLAY, context.getTransition());
+        this.emitter.render(DefaultVertexFormat.PARTICLE, GameRenderer::getParticleShader, stack, OverlayTexture.NO_OVERLAY, context.getTransition(), true);
         RenderSystem.disableDepthTest();
         RenderSystem.disableBlend();
 
