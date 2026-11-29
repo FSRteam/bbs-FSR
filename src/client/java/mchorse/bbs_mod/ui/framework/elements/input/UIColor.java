@@ -130,7 +130,7 @@ public class UIColor extends UIElement
     private void openPresets(UIContext context)
     {
         UIColorPresets presets = new UIColorPresets(this.picker::applyOpaqueColor);
-        Integer declared = this.defaultColor == null ? null : this.defaultColor.get();
+        Integer declared = this.defaultColor == null || this.onReset == null ? null : this.defaultColor.get();
 
         if (declared != null)
         {
