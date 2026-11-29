@@ -535,7 +535,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
                     FormUtilsClient.getRenderer(form).collectMatrices(childEntity, simulationOwner, childSemanticBase,
                         allowWorldTargetOverrides, allowWorldCollisions, childStack, children,
-                        StringUtils.combinePaths(prefix, part.getId()), transition);
+                        StringUtils.combinePaths(prefix, part.getId()), transition, this.isMatrixCaptureDeathPoseApplied());
                 }
                 finally
                 {

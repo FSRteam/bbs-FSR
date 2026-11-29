@@ -928,7 +928,8 @@ public class UIReplaysEditorUtils
             camera.position.z,
             transition,
             bone,
-            useBoneMatrix
+            useBoneMatrix,
+            panel.getController().editorController
         );
     }
 

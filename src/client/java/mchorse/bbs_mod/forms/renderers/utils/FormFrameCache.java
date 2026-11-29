@@ -48,10 +48,26 @@ public final class FormFrameCache
         float transition
     )
     {
+        return collect(cache, form, entity, simulationOwner, semanticBase,
+            allowWorldTargetOverrides, allowWorldCollisions, transition, false);
+    }
+
+    public static MatrixCache collect(
+        FormFrameCache cache,
+        Form form,
+        IEntity entity,
+        Object simulationOwner,
+        Matrix4f semanticBase,
+        boolean allowWorldTargetOverrides,
+        boolean allowWorldCollisions,
+        float transition,
+        boolean deathPoseApplied
+    )
+    {
         if (cache == null)
         {
             return RenderFrame.collect(form, entity, simulationOwner, semanticBase,
-                allowWorldTargetOverrides, allowWorldCollisions, transition);
+                allowWorldTargetOverrides, allowWorldCollisions, transition, deathPoseApplied);
         }
 
         return cache.collect(
@@ -61,7 +77,8 @@ public final class FormFrameCache
             semanticBase,
             allowWorldTargetOverrides,
             allowWorldCollisions,
-            transition
+            transition,
+            deathPoseApplied
         );
     }
 
@@ -73,6 +90,21 @@ public final class FormFrameCache
         boolean allowWorldTargetOverrides,
         boolean allowWorldCollisions,
         float transition
+    )
+    {
+        return this.collect(form, entity, simulationOwner, semanticBase,
+            allowWorldTargetOverrides, allowWorldCollisions, transition, false);
+    }
+
+    public MatrixCache collect(
+        Form form,
+        IEntity entity,
+        Object simulationOwner,
+        Matrix4f semanticBase,
+        boolean allowWorldTargetOverrides,
+        boolean allowWorldCollisions,
+        float transition,
+        boolean deathPoseApplied
     )
     {
         if (this.epoch != RenderFrame.getEpoch())
@@ -87,6 +119,7 @@ public final class FormFrameCache
             && entry.simulationOwner == simulationOwner
             && entry.allowWorldTargetOverrides == allowWorldTargetOverrides
             && entry.allowWorldCollisions == allowWorldCollisions
+            && entry.deathPoseApplied == deathPoseApplied
             && entry.poseVersion == form.getPoseVersion()
             && Float.compare(entry.transition, transition) == 0
             && matricesEqual(entry.semanticBase, semanticBase))
@@ -102,7 +135,8 @@ public final class FormFrameCache
             semanticBase,
             allowWorldTargetOverrides,
             allowWorldCollisions,
-            transition
+            transition,
+            deathPoseApplied
         );
 
         this.entries.put(form, new Entry(
@@ -111,6 +145,7 @@ public final class FormFrameCache
             semanticBase == null ? null : new Matrix4f(semanticBase),
             allowWorldTargetOverrides,
             allowWorldCollisions,
+            deathPoseApplied,
             form.getPoseVersion(),
             transition,
             matrices
@@ -136,6 +171,7 @@ public final class FormFrameCache
         Matrix4f semanticBase,
         boolean allowWorldTargetOverrides,
         boolean allowWorldCollisions,
+        boolean deathPoseApplied,
         int poseVersion,
         float transition,
         MatrixCache matrices

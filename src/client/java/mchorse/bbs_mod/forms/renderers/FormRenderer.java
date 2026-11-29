@@ -50,6 +50,7 @@ public abstract class FormRenderer <T extends Form>
 
     protected T form;
     private final Transform combinedTransform = new Transform();
+    private boolean matrixCaptureDeathPoseApplied;
     private final Matrix4f transformMatrix = new Matrix4f();
     private boolean uiSelected;
     private StubEntity uiTickEntity;
@@ -744,6 +745,26 @@ public abstract class FormRenderer <T extends Form>
         return map;
     }
 
+    /** Collect in a host-supplied body death frame without changing the semantic solver base. */
+    public MatrixCache collectMatrices(IEntity entity, Object simulationOwner, Matrix4f semanticBase, boolean allowWorldTargetOverrides, boolean allowWorldCollisions, float transition, boolean deathPoseApplied)
+    {
+        if (!deathPoseApplied)
+        {
+            /* Preserve legacy public overrides as well as the protected matrix-walk hook. */
+            return this.collectMatrices(entity, simulationOwner, semanticBase, allowWorldTargetOverrides,
+                allowWorldCollisions, transition);
+        }
+
+        BBSProfiler.count(BBSProfiler.Section.COLLECT_MATRICES);
+
+        MatrixCache map = new MatrixCache();
+        PoseStack stack = new PoseStack();
+
+        this.collectMatrices(entity, simulationOwner, semanticBase, allowWorldTargetOverrides, allowWorldCollisions, stack, map, "", transition, deathPoseApplied);
+
+        return map;
+    }
+
     public void collectMatrices(IEntity entity, PoseStack stack, MatrixCache matrices, String prefix, float transition)
     {
         this.collectMatrices(entity, null, null, false, false, stack, matrices, prefix, transition);
@@ -751,26 +772,49 @@ public abstract class FormRenderer <T extends Form>
 
     public final void collectMatrices(IEntity entity, Object simulationOwner, Matrix4f semanticBase, boolean allowWorldTargetOverrides, boolean allowWorldCollisions, PoseStack stack, MatrixCache matrices, String prefix, float transition)
     {
-        /* Every matrix walk funnels through here, and the stack is still the untouched parent frame
-         * at this point - the form's own transform goes on inside. One capture per renderer per
-         * prefix, which is what a listener keying on the path expects. */
-        FormPoseEvents.PARENT_FRAME.invoker().capture(this.form, entity, stack.last().pose(), prefix, transition);
+        this.collectMatrices(entity, simulationOwner, semanticBase, allowWorldTargetOverrides,
+            allowWorldCollisions, stack, matrices, prefix, transition, false);
+    }
 
-        boolean statesApplied = false;
+    /** Recursive capture preserves the existing protected virtual hook and restores on reentry. */
+    public final void collectMatrices(IEntity entity, Object simulationOwner, Matrix4f semanticBase, boolean allowWorldTargetOverrides, boolean allowWorldCollisions, PoseStack stack, MatrixCache matrices, String prefix, float transition, boolean deathPoseApplied)
+    {
+        boolean previousDeathPoseApplied = this.matrixCaptureDeathPoseApplied;
+        this.matrixCaptureDeathPoseApplied = deathPoseApplied;
 
         try
         {
-            statesApplied = true;
-            this.form.applyStates(transition);
-            this.collectMatricesWithAppliedStates(entity, simulationOwner, semanticBase, allowWorldTargetOverrides, allowWorldCollisions, stack, matrices, prefix, transition);
+            /* Every matrix walk funnels through here, and the stack is still the untouched parent frame
+             * at this point - the form's own transform goes on inside. One capture per renderer per
+             * prefix, which is what a listener keying on the path expects. */
+            FormPoseEvents.PARENT_FRAME.invoker().capture(this.form, entity, stack.last().pose(), prefix, transition);
+
+            boolean statesApplied = false;
+
+            try
+            {
+                statesApplied = true;
+                this.form.applyStates(transition);
+                this.collectMatricesWithAppliedStates(entity, simulationOwner, semanticBase, allowWorldTargetOverrides, allowWorldCollisions, stack, matrices, prefix, transition);
+            }
+            finally
+            {
+                if (statesApplied)
+                {
+                    this.form.unapplyStates();
+                }
+            }
         }
         finally
         {
-            if (statesApplied)
-            {
-                this.form.unapplyStates();
-            }
+            this.matrixCaptureDeathPoseApplied = previousDeathPoseApplied;
         }
+    }
+
+    /** Only matrix capture reads this scoped presentation flag; simulation inputs stay logical. */
+    protected final boolean isMatrixCaptureDeathPoseApplied()
+    {
+        return this.matrixCaptureDeathPoseApplied;
     }
 
     protected void collectMatricesWithAppliedStates(IEntity entity, Object simulationOwner, Matrix4f semanticBase, boolean allowWorldTargetOverrides, boolean allowWorldCollisions, PoseStack stack, MatrixCache matrices, String prefix, float transition)
@@ -830,7 +874,8 @@ public abstract class FormRenderer <T extends Form>
                             stack,
                             matrices,
                             StringUtils.combinePaths(prefix, part.getId()),
-                            transition
+                            transition,
+                            this.isMatrixCaptureDeathPoseApplied()
                         );
                     }
                     finally

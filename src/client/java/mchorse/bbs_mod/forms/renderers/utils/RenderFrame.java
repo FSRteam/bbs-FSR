@@ -41,13 +41,20 @@ public final class RenderFrame
     public static MatrixCache collect(Form form, IEntity entity, Object simulationOwner, Matrix4f semanticBase,
         boolean allowWorldTargetOverrides, boolean allowWorldCollisions, float transition)
     {
+        return collect(form, entity, simulationOwner, semanticBase,
+            allowWorldTargetOverrides, allowWorldCollisions, transition, false);
+    }
+
+    public static MatrixCache collect(Form form, IEntity entity, Object simulationOwner, Matrix4f semanticBase,
+        boolean allowWorldTargetOverrides, boolean allowWorldCollisions, float transition, boolean deathPoseApplied)
+    {
         if (!isEnabled())
         {
             return FormUtilsClient.getRenderer(form).collectMatrices(entity, simulationOwner, semanticBase,
-                allowWorldTargetOverrides, allowWorldCollisions, transition);
+                allowWorldTargetOverrides, allowWorldCollisions, transition, deathPoseApplied);
         }
 
         return CACHE.collect(form, entity, simulationOwner, semanticBase,
-            allowWorldTargetOverrides, allowWorldCollisions, transition);
+            allowWorldTargetOverrides, allowWorldCollisions, transition, deathPoseApplied);
     }
 }

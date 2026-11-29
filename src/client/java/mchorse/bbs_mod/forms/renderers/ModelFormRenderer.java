@@ -1861,7 +1861,8 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
                             stack,
                             matrices,
                             StringUtils.combinePaths(prefix, part.getId()),
-                            transition
+                            transition,
+                            this.isMatrixCaptureDeathPoseApplied()
                         );
                     }
                     finally

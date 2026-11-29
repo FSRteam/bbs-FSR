@@ -572,7 +572,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         float transition
     )
     {
-        MatrixCache bones = this.collectBoneMatrices(entity, transition);
+        MatrixCache bones = this.collectBoneMatrices(entity, transition, this.isMatrixCaptureDeathPoseApplied());
         Matrix4f matrix = new Matrix4f();
         Matrix4f origin = new Matrix4f();
 
@@ -647,7 +647,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     stack,
                     matrices,
                     StringUtils.combinePaths(prefix, part.getId()),
-                    transition
+                    transition,
+                    this.isMatrixCaptureDeathPoseApplied()
                 );
 
                 stack.popPose();
@@ -659,6 +660,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     }
 
     private MatrixCache collectBoneMatrices(IEntity source, float transition)
+    {
+        return this.collectBoneMatrices(source, transition, false);
+    }
+
+    private MatrixCache collectBoneMatrices(IEntity source, float transition, boolean deathPoseApplied)
     {
         this.ensureEntity();
         this.ensureAnimationInitialized(source);
@@ -694,17 +700,38 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
             this.prepareRenderLook(source, transition);
 
-            client.getEntityRenderDispatcher().render(
-                this.entity,
-                0D,
-                0D,
-                0D,
-                0F,
-                animationTransition,
-                stack,
-                EMPTY_VERTEX_CONSUMERS,
-                LightTexture.FULL_BRIGHT
-            );
+            LivingEntity deathProxy = deathPoseApplied && this.entity instanceof LivingEntity living
+                ? living : null;
+            int deathTime = deathProxy == null ? 0 : deathProxy.deathTime;
+
+            try
+            {
+                if (deathProxy != null)
+                {
+                    /* The host supplies the roll before form/native facing. Suppress only this
+                     * cached rotation driver; source death, overlays and native outside-host draws stay. */
+                    deathProxy.deathTime = 0;
+                }
+
+                client.getEntityRenderDispatcher().render(
+                    this.entity,
+                    0D,
+                    0D,
+                    0D,
+                    0F,
+                    animationTransition,
+                    stack,
+                    EMPTY_VERTEX_CONSUMERS,
+                    LightTexture.FULL_BRIGHT
+                );
+            }
+            finally
+            {
+                if (deathProxy != null)
+                {
+                    deathProxy.deathTime = deathTime;
+                }
+            }
             context.completeMatrices();
         }
 

@@ -300,7 +300,8 @@ public class FilmEntityRenderer
             context.world == null ? null : new Matrix4f(context.world.last().pose()),
             context.allowWorldTargetOverrides,
             context.allowWorldCollisions,
-            context.getTransition()
+            context.getTransition(),
+            context.deathPoseApplied
         );
         Matrix4f matrix = local ? map.get(mapKey).matrix() : map.get(mapKey).origin();
 
@@ -350,7 +351,8 @@ public class FilmEntityRenderer
             context.world == null ? null : new Matrix4f(context.world.last().pose()),
             context.allowWorldTargetOverrides,
             context.allowWorldCollisions,
-            context.getTransition()
+            context.getTransition(),
+            context.deathPoseApplied
         );
         MatrixCacheEntry entry = map.get(mapKey);
         Matrix4f matrix = entry == null ? null : (local ? entry.matrix() : entry.origin());

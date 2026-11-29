@@ -65,7 +65,7 @@ public class FilmBoneWorldProvider implements IWorldTransformProvider
         }
 
         Matrix4f matrix = FilmMatrices.getBoneCompositeMatrix(
-            this.panel.getController().getEntities(), entity, replay, 0D, 0D, 0D, transition, bone.a, true
+            this.panel.getController().getEntities(), entity, replay, 0D, 0D, 0D, transition, bone.a, true, this.panel.getController().editorController
         );
 
         if (matrix == null)
