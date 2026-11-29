@@ -342,6 +342,20 @@ public class FilmMatrices
         return offset == null ? new Vector3f() : new Vector3f(offset);
     }
 
+    public static Vector3f getGizmoBoneEvaluatedRotation(IEntity entity, float transition, String bonePath)
+    {
+        if (entity == null || entity.getForm() == null || bonePath == null)
+        {
+            return null;
+        }
+
+        String mapKey = boneMapKey(bonePath);
+
+        MatrixCache map = FormUtilsClient.getRenderer(FormUtils.getRoot(entity.getForm())).collectMatrices(entity, transition);
+
+        return map.get(mapKey).evaluatedRotation();
+    }
+
     public static Vector3f getGizmoBoneEvaluatedRotation(
         Map<String, IEntity> entities,
         IEntity entity,
@@ -432,7 +446,11 @@ public class FilmMatrices
         }
 
         Matrix4f target = new Matrix4f(placement.target());
-        target.rotateZ(MathUtils.toRad(DeathPose.angle(entity.getDeathTime(), transition)));
+
+        if (placement.deathPoseApplied())
+        {
+            target.rotateZ(MathUtils.toRad(DeathPose.angle(entity.getDeathTime(), transition)));
+        }
 
         return target.mul(bone);
     }
@@ -519,6 +537,9 @@ public class FilmMatrices
          * renderEntity(). Using the Replay value here creates a second Verlet/IK
          * history, so gizmos and other bone consumers can disagree with the mesh. */
         Object simulationOwner = relative ? relativeSimulationOwner(entity) : entity;
+        /* A legacy public override has not declared normalized body capture. Preserve its
+         * original logical sample rather than treating native death as already suppressed. */
+        boolean capturedDeathPoseApplied = deathPoseApplied && renderer.supportsBodyMatrixCapture();
         MatrixCache map = renderer.collectMatrices(
             entity,
             simulationOwner,
@@ -526,15 +547,15 @@ public class FilmMatrices
             !relative,
             !relative,
             transition,
-            deathPoseApplied
+            capturedDeathPoseApplied
         );
         MatrixCacheEntry entry = map.get(mapKey);
 
-        return entry == null ? null : new BonePlacement(target, entry);
+        return entry == null ? null : new BonePlacement(target, entry, capturedDeathPoseApplied);
     }
 
-    /** One bone sampled inside a resolved entity placement. */
-    private record BonePlacement(Matrix4f target, MatrixCacheEntry entry)
+    /** One bone and the body-frame policy actually requested from its renderer. */
+    private record BonePlacement(Matrix4f target, MatrixCacheEntry entry, boolean deathPoseApplied)
     {}
 
     private static Matrix4f absoluteSemanticMatrix(Matrix4f cameraRelative, double cameraX, double cameraY, double cameraZ)

@@ -51,6 +51,32 @@ public abstract class FormRenderer <T extends Form>
     protected T form;
     private final Transform combinedTransform = new Transform();
     private boolean matrixCaptureDeathPoseApplied;
+
+    /* Public legacy capture extensions keep their old policy unless the renderer
+     * explicitly implements the new boolean overload's body-frame contract. */
+    private static final ClassValue<Boolean> BODY_MATRIX_CAPTURE_CAPABILITIES = new ClassValue<>()
+    {
+        @Override
+        protected Boolean computeValue(Class<?> type)
+        {
+            try
+            {
+                boolean explicitBodyCapture = type.getMethod("collectMatrices", IEntity.class, Object.class,
+                    Matrix4f.class, boolean.class, boolean.class, float.class, boolean.class)
+                    .getDeclaringClass() != FormRenderer.class;
+                boolean defaultLegacyCapture = type.getMethod("collectMatrices", IEntity.class, Object.class,
+                    Matrix4f.class, boolean.class, boolean.class, float.class)
+                    .getDeclaringClass() == FormRenderer.class;
+
+                return explicitBodyCapture || defaultLegacyCapture;
+            }
+            catch (NoSuchMethodException | SecurityException exception)
+            {
+                /* Unavailable metadata keeps the existing legacy extension route. */
+                return false;
+            }
+        }
+    };
     private final Matrix4f transformMatrix = new Matrix4f();
     private boolean uiSelected;
     private StubEntity uiTickEntity;
@@ -745,14 +771,37 @@ public abstract class FormRenderer <T extends Form>
         return map;
     }
 
-    /** Collect in a host-supplied body death frame without changing the semantic solver base. */
+    /**
+     * Whether this renderer implements body-normalized matrix capture. Built-in captures do;
+     * a renderer overriding only the legacy public overload keeps its existing policy.
+     * Overriding the boolean overload explicitly opts in: true must return matrices without
+     * the host's death roll, including suppression of a native Mob death driver, while false
+     * must preserve legacy capture. This does not certify arbitrary addon implementations.
+     */
+    public final boolean supportsBodyMatrixCapture()
+    {
+        return BODY_MATRIX_CAPTURE_CAPABILITIES.get(this.getClass());
+    }
+
+    /** Collect in the declared body frame without changing the semantic solver base. */
     public MatrixCache collectMatrices(IEntity entity, Object simulationOwner, Matrix4f semanticBase, boolean allowWorldTargetOverrides, boolean allowWorldCollisions, float transition, boolean deathPoseApplied)
     {
-        if (!deathPoseApplied)
+        if (!deathPoseApplied || !this.supportsBodyMatrixCapture())
         {
-            /* Preserve legacy public overrides as well as the protected matrix-walk hook. */
-            return this.collectMatrices(entity, simulationOwner, semanticBase, allowWorldTargetOverrides,
-                allowWorldCollisions, transition);
+            /* Existing public overrides keep their legacy policy; an explicit nested
+             * legacy request must not inherit its caller's hosted presentation flag. */
+            boolean previousDeathPoseApplied = this.matrixCaptureDeathPoseApplied;
+            this.matrixCaptureDeathPoseApplied = false;
+
+            try
+            {
+                return this.collectMatrices(entity, simulationOwner, semanticBase, allowWorldTargetOverrides,
+                    allowWorldCollisions, transition);
+            }
+            finally
+            {
+                this.matrixCaptureDeathPoseApplied = previousDeathPoseApplied;
+            }
         }
 
         BBSProfiler.count(BBSProfiler.Section.COLLECT_MATRICES);
