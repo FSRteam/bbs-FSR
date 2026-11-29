@@ -194,7 +194,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
 
         this.modelBlocksSearch = new UISearchList<>(this.modelBlocks);
         this.modelBlocksSearch.label(UIKeys.GENERAL_SEARCH);
-        this.modelBlocksSearch.h(20 + UIModelBlockEntityList.ROW * 9);
+        this.modelBlocksSearch.h(20 + UIModelBlockEntityList.ROW * 4).expand();
 
         this.pickEdit = new UINestedEdit((editing) ->
         {

@@ -749,8 +749,8 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
 
     /**
      * Whether the selected bone's classic-marked chain would actually solve on
-     * the core: wrong shape (not exactly two directed bones) or a bone shared
-     * with another enabled chain (overlapping chains merge into one core tree).
+     * the core: wrong shape, overlap with another enabled chain, or active FSR
+     * constraints on a directed joint or the tip whose orientation the chain writes.
      * Mirrors the applier's routing, computed statically from the form.
      */
     private boolean classicFallsBack(FormBone formBone)
@@ -768,6 +768,20 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         }
 
         List<String> mine = ModelIKRuntime.chainBones(model, this.selectedBone, formBone.ikChainLength.get());
+
+        /* The shape gate leaves two directed joints, plus the actual tip when it follows
+         * the target. With an auto-tail, the removed marker is beyond that same prefix. */
+        int boneCount = formBone.ikTipRotation.get() ? 3 : 2;
+
+        for (int i = 0; i < boneCount; i++)
+        {
+            FormBone bone = this.form.bones.getBone(mine.get(i));
+
+            if (bone != null && bone.constraints.get().isActive())
+            {
+                return true;
+            }
+        }
 
         for (BaseValue value : this.form.bones.getAll())
         {

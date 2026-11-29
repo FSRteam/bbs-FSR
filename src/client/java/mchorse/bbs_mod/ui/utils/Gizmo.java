@@ -1629,6 +1629,7 @@ public class Gizmo
     {
         this.hasLastRenderMatrix = false;
         this.hasLastSphereMatrix = false;
+        this.hasLastCameraView = false;
         this.lastSphereLocalRadius = 0F;
     }
 

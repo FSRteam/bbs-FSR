@@ -2612,7 +2612,7 @@
     "bbs.config.recording.pose_overlays-comment": "姿态表单的附加姿态轨道数量。可右键时间线的姿态轨道继续添加。",
     "bbs.config.recording.transform_overlays": "附加变换轨道",
     "bbs.config.recording.transform_overlays-comment": "表单的附加变换轨道数量。可右键时间线的变换轨道继续添加。",
-    "bbs.ui.forms.editors.model.ik.joint.axis": "关节轴向",
+    "bbs.ui.forms.editors.model.ik.joint.axis": "%s 最小/最大角度",
     "bbs.ui.forms.editors.model.ik.joint.stiffness_title": "关节刚度",
     "bbs.ui.keyframes.motion_shift": "运动偏移",
     "bbs.config.performance.list_model_preview": "列表中的模型预览",

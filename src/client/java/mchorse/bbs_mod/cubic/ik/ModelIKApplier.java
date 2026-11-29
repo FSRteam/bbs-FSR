@@ -199,9 +199,9 @@ final class ModelIKApplier
 
             /* A classic chain standing alone solves on the analytic two-bone path
              * — exact, quaternion-assembled, free of channel-space singularities.
-             * Overlapping another chain it falls back to the core tree (shared
-             * bones must negotiate, which the classic path cannot do); the panel
-             * marks that fallback statically, so it never surprises silently. */
+             * Overlapping another chain or carrying active FSR bone constraints
+             * falls back to the core tree, which negotiates shared bones and
+             * enforces those constraints; the panel marks that fallback. */
             if (group.size() == 1 && group.get(0).classic())
             {
                 ModelIKCache.CompiledChain chain = group.get(0);
@@ -212,7 +212,8 @@ final class ModelIKApplier
                     continue;
                 }
 
-                if (ClassicLimbSolver.apply(model, r.workIds(), frames, r.target(), r.tipTarget(), r.polePoint(), r.poleAngle(), r.softness(), r.weight(), chain.stretch(), chain.squash()))
+                if (!hasActiveBoneConstraint(r, boneLimits)
+                    && ClassicLimbSolver.apply(model, r.workIds(), frames, r.target(), r.tipTarget(), r.polePoint(), r.poleAngle(), r.softness(), r.weight(), chain.stretch(), chain.squash()))
                 {
                     continue;
                 }
@@ -225,6 +226,30 @@ final class ModelIKApplier
         {
             flushLog();
         }
+    }
+
+    /** Active FSR limits on directed bones and, when written, the resolved tip. */
+    private static boolean hasActiveBoneConstraint(ResolvedChain chain, Map<String, BoneConstraint> boneLimits)
+    {
+        if (boneLimits == null || boneLimits.isEmpty())
+        {
+            return false;
+        }
+
+        List<String> workIds = chain.workIds();
+        int count = workIds.size() - (chain.tipTarget() == null ? 1 : 0);
+
+        for (int i = 0; i < count; i++)
+        {
+            BoneConstraint constraint = boneLimits.get(workIds.get(i));
+
+            if (constraint != null && constraint.isActive())
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -679,7 +704,7 @@ final class ModelIKApplier
             logSolve(nodes, tree, poles, result);
         }
 
-        writeTree(model, nodes, tree, resolved, frames);
+        writeTree(model, nodes, tree, resolved, frames, boneLimits);
     }
 
     /** The captured arc length root joint → last joint → effector point, along the tree. */
@@ -1099,7 +1124,7 @@ final class ModelIKApplier
      * frames the renderer establishes — so each chain's tip target lands in
      * the right frame at any weight.
      */
-    private static void writeTree(IModel model, List<String> nodes, IKTree tree, List<ResolvedChain> resolved, Map<String, PivotFrame> frames)
+    private static void writeTree(IModel model, List<String> nodes, IKTree tree, List<ResolvedChain> resolved, Map<String, PivotFrame> frames, Map<String, BoneConstraint> boneLimits)
     {
         int n = nodes.size();
         float[] nodeWeight = new float[n];
@@ -1131,6 +1156,8 @@ final class ModelIKApplier
 
             Quaternionf solvedLocal = Matrices.toLocalRotationZYXRadians(tree.joints[i].angles);
             Quaternionf applied = nodeWeight[i] >= 1F - EPS ? solvedLocal : evaluated.slerp(solvedLocal, nodeWeight[i]);
+
+            applied = clampBoneOrientation(model, nodes.get(i), applied, boneLimits);
 
             if (!writeOrient(model, nodes.get(i), applied))
             {
@@ -1204,7 +1231,9 @@ final class ModelIKApplier
                 continue;
             }
 
-            writeOrient(model, tipId, r.weight() >= 1F - EPS ? tipLocal : evaluated.slerp(tipLocal, r.weight()));
+            Quaternionf applied = r.weight() >= 1F - EPS ? tipLocal : evaluated.slerp(tipLocal, r.weight());
+
+            writeOrient(model, tipId, clampBoneOrientation(model, tipId, applied, boneLimits));
         }
 
         for (ResolvedChain r : resolved)
@@ -1214,6 +1243,30 @@ final class ModelIKApplier
                 stretchToTarget(model, nodes, tree, r, frames, blendedParentOf, blendedWorld);
             }
         }
+    }
+
+    /** Clamp the final blended bone quaternion with the same FSR limit adapter as tree joints. */
+    private static Quaternionf clampBoneOrientation(IModel model, String boneId, Quaternionf orientation, Map<String, BoneConstraint> boneLimits)
+    {
+        BoneConstraint constraint = boneLimits == null ? null : boneLimits.get(boneId);
+
+        if (constraint == null || !constraint.isActive())
+        {
+            return orientation;
+        }
+
+        IKJoint joint = new IKJoint();
+
+        if (sourceAngles(model, boneId, joint.startAngles) == null)
+        {
+            return orientation;
+        }
+
+        Matrices.toCompatibleEulerZYXRadians(orientation, joint.startAngles, joint.angles);
+        applyBoneConstraint(joint, constraint);
+        joint.clampLimits();
+
+        return Matrices.toLocalRotationZYXRadians(joint.angles);
     }
 
     /**
