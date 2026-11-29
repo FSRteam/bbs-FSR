@@ -342,20 +342,6 @@ public class FilmMatrices
         return offset == null ? new Vector3f() : new Vector3f(offset);
     }
 
-    public static Vector3f getGizmoBoneEvaluatedRotation(IEntity entity, float transition, String bonePath)
-    {
-        if (entity == null || entity.getForm() == null || bonePath == null)
-        {
-            return null;
-        }
-
-        String mapKey = boneMapKey(bonePath);
-
-        MatrixCache map = FormUtilsClient.getRenderer(FormUtils.getRoot(entity.getForm())).collectMatrices(entity, transition);
-
-        return map.get(mapKey).evaluatedRotation();
-    }
-
     public static Vector3f getGizmoBoneEvaluatedRotation(
         Map<String, IEntity> entities,
         IEntity entity,
@@ -649,5 +635,19 @@ public class FilmMatrices
     static Object relativeSimulationOwner(IEntity entity)
     {
         return RELATIVE_SIMULATION_OWNERS.computeIfAbsent(entity, (ignored) -> new Object());
+    }
+
+    public static Vector3f getGizmoBoneEvaluatedRotation(IEntity entity, float transition, String bonePath)
+    {
+        if (entity == null || entity.getForm() == null || bonePath == null)
+        {
+            return null;
+        }
+
+        String mapKey = boneMapKey(bonePath);
+
+        MatrixCache map = FormUtilsClient.getRenderer(FormUtils.getRoot(entity.getForm())).collectMatrices(entity, transition);
+
+        return map.get(mapKey).evaluatedRotation();
     }
 }
