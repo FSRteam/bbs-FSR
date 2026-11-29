@@ -5,8 +5,6 @@ import mchorse.bbs_mod.mixin.client.LivingEntityRendererInvoker;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.Transform;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.Entity;
@@ -80,39 +78,22 @@ public class MobRigMatrices
      */
     public static void evaluate(Entity entity, MobRig rig, Pose pose, Pose poseOverlay, float transition, MatrixCache cache)
     {
-        if (rig == null || rig.isEmpty() || MobRenderContext.current() != null
-            || mchorse.bbs_mod.forms.renderers.MobRenderContext.isActive()
-            || !(entity instanceof LivingEntity living)
-            || !(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity) instanceof LivingEntityRenderer<?, ?> renderer))
+        LivingEntityRenderer<?, ?> renderer = VanillaPose.renderer(entity);
+
+        if (rig == null || rig.isEmpty() || renderer == null)
         {
             return;
         }
 
-        EntityModel model = renderer.getModel();
+        LivingEntity living = (LivingEntity) entity;
         LivingEntityRendererInvoker invoker = (LivingEntityRendererInvoker) renderer;
         Map<ModelPart, Transform> saved = new IdentityHashMap<>();
-
-        model.attackTime = invoker.bbs$getAttackAnim(living, transition);
-        model.riding = living.isPassenger();
-        model.young = living.isBaby();
-
         float bodyYaw = Mth.rotLerp(transition, living.yBodyRotO, living.yBodyRot);
-        float headYaw = Mth.rotLerp(transition, living.yHeadRotO, living.yHeadRot);
-        float pitch = Mth.lerp(transition, living.xRotO, living.getXRot());
         float animationProgress = invoker.bbs$getBob(living, transition);
-        float limbDistance = 0F;
-        float limbAngle = 0F;
-
-        if (!living.isPassenger() && living.isAlive())
-        {
-            limbDistance = Math.min(living.walkAnimation.speed(transition), 1F);
-            limbAngle = living.walkAnimation.position(transition) * (living.isBaby() ? 3F : 1F);
-        }
 
         try
         {
-            model.prepareMobModel(living, limbAngle, limbDistance, transition);
-            model.setupAnim(living, limbAngle, limbDistance, animationProgress, headYaw - bodyYaw, pitch);
+            VanillaPose.animate(renderer, living, transition);
 
             MobPoseApplier.apply(rig, MobPoseApplier.merge(pose, poseOverlay), saved);
 

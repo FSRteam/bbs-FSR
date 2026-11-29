@@ -478,6 +478,7 @@ public class UIPoseEditor extends UIElement
         this.hasBones = hasBones;
 
         this.fix.setVisible(hasBones && !this.poseOnly);
+        this.boneVisible.setVisible(hasBones);
         this.color.setVisible(hasBones && !this.poseOnly);
         this.lighting.setVisible(hasBones && !this.poseOnly);
         this.materialSection.setVisible(hasBones && !this.poseOnly);
