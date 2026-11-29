@@ -128,7 +128,8 @@ public class UIFilmKeyframes extends UIKeyframes
     {
         if (this.editor != null && keyframe != null)
         {
-            this.editor.setCursor(resolveCursorTick(keyframe.getTick(), this.getClipOffset()));
+            float tick = keyframe.getTick() + this.getClipOffset();
+            this.editor.setCursor(Float.isNaN(tick) ? 0F : Math.max(0F, Math.min(tick, Integer.MAX_VALUE)));
         }
     }
 

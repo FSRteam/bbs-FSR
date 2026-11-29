@@ -18,12 +18,18 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.CollectionUtils;
 
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
 public class UIReplayPropertiesPanel extends UIElement
 {
+    public static void registerAction(BiFunction<UIFilmPanel, Supplier<Replay>, UIElement> factory)
+    {
+        new RegisterReplayActionsEvent().register(Objects.requireNonNull(factory));
+    }
+
     private final UIFilmPanel filmPanel;
 
     public UIElement properties;
