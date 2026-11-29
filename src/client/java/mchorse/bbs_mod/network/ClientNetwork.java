@@ -68,11 +68,20 @@ public class ClientNetwork
     private static boolean lifecycleListenerRegistered;
 
     private static volatile boolean isBBSModOnServer;
+    private static final int STRUCTURE_CUT_CAPABILITY_MAGIC = 0x46535243;
+    private static final int STRUCTURE_CUT_CAPABILITY_VERSION = 1;
+    private static Connection cutCapabilityConnection;
+    private static UUID cutCapabilityGeneration;
+    private static boolean cutRequestIdsSupported;
 
     public static void resetHandshake()
     {
         Minecraft client = Minecraft.getInstance();
         UUID previous = connectionGate.rotate(getCurrentTransport(client), client.player);
+        cutCapabilityConnection = null;
+        cutCapabilityGeneration = null;
+        cutRequestIdsSupported = false;
+        client.execute(StructureCut::releaseRetired);
 
         crusher.clearOwner(previous);
         AddonPayloadBroker.clearClientConnection(previous);
@@ -106,6 +115,7 @@ public class ClientNetwork
         }
 
         clearRetiredTransfer(replacement);
+        client.execute(StructureCut::releaseRetired);
         callbacks.reset();
     }
 
@@ -157,6 +167,7 @@ public class ClientNetwork
     {
         crusher.expireIdleTransfers();
         AddonPayloadBroker.expireClientBudgetIdle();
+        StructureCut.releaseRetired();
     }
 
     private static void registerClientReceiver(ResourceLocation channel, ClientPayloadHandler handler)
@@ -209,6 +220,7 @@ public class ClientNetwork
         if (retiredTransferIdentity != null)
         {
             crusher.clearConnection(scope.generation(), retiredTransferIdentity);
+            Minecraft.getInstance().execute(StructureCut::releaseRetired);
         }
     }
 
@@ -270,6 +282,57 @@ public class ClientNetwork
         private Object transferIdentity()
         {
             return this.gate.transferIdentity();
+        }
+    }
+
+    /** An immutable client capture; the gate itself remains private to the network coordinator. */
+    public static StructureCutScope captureStructureCutScope()
+    {
+        Minecraft client = Minecraft.getInstance();
+
+        if (!client.isSameThread())
+        {
+            return null;
+        }
+
+        ClientPayloadScope scope = captureScope(client, getCurrentTransport(client), client.player);
+
+        return scope == null || scope.level() == null ? null : new StructureCutScope(scope);
+    }
+
+    public static final class StructureCutScope
+    {
+        private final ClientPayloadScope scope;
+
+        private StructureCutScope(ClientPayloadScope scope)
+        {
+            this.scope = scope;
+        }
+
+        public Connection connection()
+        {
+            return this.scope.connection();
+        }
+
+        public boolean isCurrent()
+        {
+            Minecraft client = Minecraft.getInstance();
+
+            return isScopeCurrent(client, this.scope) && this.scope.level() != null && client.level == this.scope.level();
+        }
+
+        public boolean matches(StructureCutScope other)
+        {
+            return other != null && this.scope.connection() == other.scope.connection()
+                && this.scope.player() == other.scope.player() && this.scope.level() == other.scope.level()
+                && this.scope.generation().equals(other.scope.generation())
+                && this.scope.transferIdentity() == other.scope.transferIdentity() && other.isCurrent();
+        }
+
+        public boolean supportsRequestIds()
+        {
+            return this.isCurrent() && cutRequestIdsSupported && this.scope.connection() == cutCapabilityConnection
+                && this.scope.generation().equals(cutCapabilityGeneration);
         }
     }
 
@@ -483,9 +546,29 @@ public class ClientNetwork
 
     private static void handleHandshakePacket(Minecraft client, ClientPayloadScope scope, FriendlyByteBuf buf)
     {
+        boolean supportsIds = false;
+
         try
         {
             buf.readUtf();
+
+            if (buf.isReadable())
+            {
+                if (buf.readableBytes() != 6 || buf.readInt() != STRUCTURE_CUT_CAPABILITY_MAGIC
+                    || buf.readUnsignedByte() != STRUCTURE_CUT_CAPABILITY_VERSION)
+                {
+                    return;
+                }
+
+                int capability = buf.readUnsignedByte();
+
+                if (capability > 1)
+                {
+                    return;
+                }
+
+                supportsIds = capability == 1;
+            }
         }
         catch (RuntimeException e)
         {
@@ -497,7 +580,14 @@ public class ClientNetwork
             return;
         }
 
-        executeIfCurrent(client, scope, false, () -> isBBSModOnServer = true);
+        boolean acceptedCapability = supportsIds;
+        executeIfCurrent(client, scope, false, () ->
+        {
+            isBBSModOnServer = true;
+            cutCapabilityConnection = scope.connection();
+            cutCapabilityGeneration = scope.generation();
+            cutRequestIdsSupported = acceptedCapability;
+        });
     }
 
     private static void handleRecordedActionsPacket(Minecraft client, ClientPayloadScope scope, FriendlyByteBuf buf)
@@ -1115,18 +1205,32 @@ public class ClientNetwork
     {
         boolean saved;
         String name;
+        UUID requestId;
 
         try
         {
             saved = buf.readBoolean();
             name = buf.readUtf(256);
+
+            if (buf.readableBytes() == 0)
+            {
+                requestId = null;
+            }
+            else if (buf.readableBytes() == 16)
+            {
+                requestId = buf.readUUID();
+            }
+            else
+            {
+                return;
+            }
         }
         catch (RuntimeException e)
         {
             return;
         }
 
-        executeIfCurrent(client, scope, true, () -> StructureCut.onCut(saved, name));
+        executeIfCurrent(client, scope, true, () -> StructureCut.onCut(saved, name, requestId, new StructureCutScope(scope)));
     }
 
     /* API */
@@ -1339,11 +1443,21 @@ public class ClientNetwork
     /** Ask for the cut: the region saved as a structure, and — once written — emptied out. */
     public static void sendCutStructure(String name, BlockPos from, BlockPos to)
     {
+        sendCutStructure(name, from, to, null);
+    }
+
+    public static void sendCutStructure(String name, BlockPos from, BlockPos to, UUID requestId)
+    {
         FriendlyByteBuf buf = NetworkCompat.createBuffer();
 
         buf.writeUtf(name, 256);
         buf.writeBlockPos(from);
         buf.writeBlockPos(to);
+
+        if (requestId != null)
+        {
+            buf.writeUUID(requestId);
+        }
 
         NetworkCompatClient.sendToServer(ServerNetwork.SERVER_CUT_STRUCTURE, buf);
     }

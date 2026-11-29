@@ -68,6 +68,8 @@ import java.util.concurrent.TimeUnit;
 
 public class ServerNetwork
 {
+    private static final int STRUCTURE_CUT_CAPABILITY_MAGIC = 0x46535243;
+    private static final int STRUCTURE_CUT_CAPABILITY_VERSION = 1;
     private static final Logger LOGGER = LoggerFactory.getLogger("bbs-network");
     public static final int APPLY_FILM_PLAYER_SETTINGS_FIXED_BYTES = Float.BYTES * 3 + Integer.BYTES * 3;
     public static final int MAX_APPLY_FILM_PLAYER_SETTINGS_EQUIPMENT_BYTES = NetworkCompat.MAX_SERVERBOUND_RAW_PAYLOAD_BYTES - APPLY_FILM_PLAYER_SETTINGS_FIXED_BYTES;
@@ -2145,12 +2147,26 @@ public class ServerNetwork
         String name;
         BlockPos from;
         BlockPos to;
+        UUID requestId;
 
         try
         {
             name = buf.readUtf(256);
             from = buf.readBlockPos();
             to = buf.readBlockPos();
+
+            if (buf.readableBytes() == 0)
+            {
+                requestId = null;
+            }
+            else if (buf.readableBytes() == 16)
+            {
+                requestId = buf.readUUID();
+            }
+            else
+            {
+                return;
+            }
         }
         catch (RuntimeException e)
         {
@@ -2176,6 +2192,11 @@ public class ServerNetwork
 
             reply.writeBoolean(saved);
             reply.writeUtf(name, 256);
+
+            if (requestId != null)
+            {
+                reply.writeUUID(requestId);
+            }
 
             NetworkCompat.sendToPlayer(player, CLIENT_STRUCTURE_CUT, reply);
         });
@@ -3082,6 +3103,8 @@ public class ServerNetwork
     {
         LOGGER.info("[BBS-SEM] topic=net.handshake player={} state=send_start", player.getGameProfile().getName());
         NetworkCompat.sendToPlayer(player, ServerNetwork.CLIENT_HANDSHAKE, createHandshakeBuf(server));
+        /* Old clients reject a trailer; the first packet still completes their exact legacy handshake. */
+        NetworkCompat.sendToPlayer(player, ServerNetwork.CLIENT_HANDSHAKE, createStructureCutCapabilityHandshakeBuf(server));
         LOGGER.info("[BBS-SEM] topic=net.handshake player={} state=send_done", player.getGameProfile().getName());
     }
 
@@ -3098,6 +3121,15 @@ public class ServerNetwork
 
         buf.writeUtf(id);
 
+        return buf;
+    }
+
+    private static FriendlyByteBuf createStructureCutCapabilityHandshakeBuf(MinecraftServer server)
+    {
+        FriendlyByteBuf buf = createHandshakeBuf(server);
+        buf.writeInt(STRUCTURE_CUT_CAPABILITY_MAGIC);
+        buf.writeByte(STRUCTURE_CUT_CAPABILITY_VERSION);
+        buf.writeBoolean(true);
         return buf;
     }
 

@@ -21,6 +21,7 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.math.IExpression;
 import mchorse.bbs_mod.math.MathBuilder;
+import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -1504,24 +1505,40 @@ public class UIReplayList extends UIList<ReplayListEntry>
             return;
         }
 
+        ClientNetwork.StructureCutScope clientScope = ClientNetwork.captureStructureCutScope();
+
+        if (clientScope == null)
+        {
+            return;
+        }
+
         String path = StructureCut.nextPath(film.getId());
         String id = StructureManager.assetId(path);
         BlockPos min = StructureSelection.getMin();
         BlockPos max = StructureSelection.getMax();
         BlockPos size = StructureSelection.getSize();
+        long selectionRevision = StructureSelection.getRevision();
         IKey message = UIKeys.STRUCTURE_CUT_CONFIRM.format(String.valueOf(StructureSelection.getVolume()), id);
 
         UIOverlay.addOverlay(this.getContext(), new UIConfirmOverlayPanel(UIKeys.STRUCTURE_CUT_TITLE, message, (confirmed) ->
         {
             if (confirmed && this.panel.getData() == film)
             {
-                StructureCut.request(path, min, max, (ok) ->
+                boolean accepted = clientScope.isCurrent() && StructureSelection.isReady()
+                    && StructureSelection.getRevision() == selectionRevision
+                    && min.equals(StructureSelection.getMin()) && max.equals(StructureSelection.getMax())
+                    && StructureCut.tryRequest(path, min, max, selectionRevision, (ok) ->
                 {
                     if (ok && this.panel.getData() == film)
                     {
                         this.addStructureReplay(id, min, size);
                     }
                 });
+
+                if (!accepted && this.getContext() != null)
+                {
+                    this.getContext().notifyError(UIKeys.STRUCTURE_CUT_BUSY);
+                }
             }
         }), 300, 140);
     }

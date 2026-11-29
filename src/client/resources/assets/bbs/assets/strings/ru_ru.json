@@ -1963,6 +1963,7 @@
 	"bbs.ui.structure_cut.confirm": "Сохранить область как структуру и стереть её из мира? %s блоков. Отменить нельзя — постройка останется структурой «%s».",
 	"bbs.ui.structure_cut.done": "Вырезано в «%s»",
 	"bbs.ui.structure_cut.failed": "Не удалось вырезать «%s» — мир не тронут",
+	"bbs.ui.structure_cut.busy": "Сейчас нельзя начать вырезание. Дождитесь завершения текущего запроса и повторите попытку для текущей области.",
 		"bbs.ui.structure_wand.corner_a": "Угол A",
 	"bbs.ui.structure_wand.corner_b": "Угол B",
 	"bbs.ui.structure_wand.clear": "Сбросить",

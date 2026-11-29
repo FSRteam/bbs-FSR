@@ -2759,5 +2759,6 @@
     "bbs.ui.snowstorm.general.facing.lookat_direction": "朝向运动方向",
     "bbs.ui.snowstorm.general.facing.emitter_transform_xy": "发射器 XY 平面",
     "bbs.ui.snowstorm.general.facing.emitter_transform_xz": "发射器 XZ 平面",
-    "bbs.ui.snowstorm.general.facing.emitter_transform_yz": "发射器 YZ 平面"
+    "bbs.ui.snowstorm.general.facing.emitter_transform_yz": "发射器 YZ 平面",
+    "bbs.ui.structure_cut.busy": "当前剪切无法开始，请等待已有请求完成后，基于当前选区重试。"
 }
