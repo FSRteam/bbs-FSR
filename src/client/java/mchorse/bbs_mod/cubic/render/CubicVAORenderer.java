@@ -68,6 +68,7 @@ public class CubicVAORenderer extends CubicCubeRenderer
         this.program = program;
         this.model = model;
         this.textureResolver = textureResolver;
+        this.setMaterialVisibility((material) -> FormMaterialLevels.materialVisible(model.form instanceof ModelForm form ? form : null, material));
     }
 
     public void setWeldedGroups(Set<ModelGroup> weldedGroups)
@@ -160,7 +161,7 @@ public class CubicVAORenderer extends CubicCubeRenderer
         {
             String material = entry.getKey();
 
-            if (!FormMaterialLevels.materialVisible(form, material))
+            if (!this.materialVisibility.test(material) || !FormMaterialLevels.materialVisible(form, material))
             {
                 continue;
             }
@@ -450,7 +451,7 @@ public class CubicVAORenderer extends CubicCubeRenderer
         for (Map.Entry<String, ModelVAO> entry : groupVaos.entrySet())
         {
             ModelForm form = this.model.form instanceof ModelForm modelForm ? modelForm : null;
-            if (!FormMaterialLevels.materialVisible(form, entry.getKey())) continue;
+            if (!this.materialVisibility.test(entry.getKey()) || !FormMaterialLevels.materialVisible(form, entry.getKey())) continue;
             ModelVAO vao = entry.getValue();
             this.glintCommands.add(new FormTranslucentQueue.GlintVAOCommand(
                 group.glintMode, group.glintSpeed, group.glintColor, group.glintTransform,
@@ -468,6 +469,8 @@ public class CubicVAORenderer extends CubicCubeRenderer
         PoseStack localStack = new PoseStack();
 
         renderer.setWelds(this.welds);
+        renderer.setMaterialForm(this.model.form instanceof ModelForm form ? form : null);
+        renderer.setMaterialVisibility(this.materialVisibility);
         /* The base VAO stores cube/mesh vertices in group-local space and applies the bone
          * matrix in the shader. Generate the edge pass in that same space and draw it with
          * the captured base matrix. Baking the bone matrix on the CPU produced slightly

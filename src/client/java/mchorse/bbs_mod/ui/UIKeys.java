@@ -34,6 +34,7 @@ public class UIKeys
     public static final IKey FILM_AUTO_KEYFRAME = L10n.lang("bbs.ui.film.auto_keyframe");
     public static final IKey POSE_CONTEXT_GLOW = L10n.lang("bbs.ui.pose.context.glow");
     public static final IKey FORMS_EDITORS_GENERAL_PICKABLE = L10n.lang("bbs.ui.forms.editors.general.pickable");
+    public static final IKey FORMS_EDITORS_GENERAL_PICKABLE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.pickable-tooltip");
     public static final IKey FORMS_EDITORS_MATERIAL = L10n.lang("bbs.ui.forms.editors.material");
     public static final IKey FORMS_EDITORS_MATERIAL_COLOR = L10n.lang("bbs.ui.forms.editors.material.color");
     public static final IKey FORMS_EDITORS_MATERIAL_CULLING = L10n.lang("bbs.ui.forms.editors.material.culling");
