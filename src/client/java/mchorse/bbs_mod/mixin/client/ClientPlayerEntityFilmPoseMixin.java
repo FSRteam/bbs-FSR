@@ -12,8 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LocalPlayer.class)
 public class ClientPlayerEntityFilmPoseMixin
 {
-    @Inject(method = "isCrouching", at = @At("HEAD"), cancellable = true)
-    private void bbsFilmIsCrouching(CallbackInfoReturnable<Boolean> info)
+    @Inject(method = "isShiftKeyDown", at = @At("HEAD"), cancellable = true)
+    private void bbsFilmIsShiftKeyDown(CallbackInfoReturnable<Boolean> info)
     {
         FilmPlayerPose pose = FilmPlayerPose.get(((LocalPlayer) (Object) this).getId());
 
@@ -23,14 +23,14 @@ public class ClientPlayerEntityFilmPoseMixin
         }
     }
 
-    @Inject(method = "hasPose", at = @At("HEAD"), cancellable = true)
-    private void bbsFilmHasPose(Pose requested, CallbackInfoReturnable<Boolean> info)
+    @Inject(method = "isCrouching", at = @At("HEAD"), cancellable = true)
+    private void bbsFilmIsCrouching(CallbackInfoReturnable<Boolean> info)
     {
         FilmPlayerPose pose = FilmPlayerPose.get(((LocalPlayer) (Object) this).getId());
 
         if (pose != null)
         {
-            info.setReturnValue(pose.pose() == requested);
+            info.setReturnValue(pose.pose() == Pose.CROUCHING);
         }
     }
 }
