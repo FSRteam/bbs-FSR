@@ -1639,31 +1639,36 @@ public class BBSRendering
             /* The postponed forms replay here — before the batch is ended and the camera matrices
              * are put back — because their renderers read the same projection and model-view the
              * forms drawn above did. */
-            FormRenderLast.close(renderLast);
-
             try
             {
-                try
-                {
-                    worldRenderContext.consumers().endBatch();
-                }
-                finally
-                {
-                    InverseView.set(oldInverseView);
-                    modelViewStack.popMatrix();
-                    RenderSystem.applyModelViewMatrix();
-                    RenderSystem.setProjectionMatrix(oldProjection, oldVertexSorting);
-                }
+                FormRenderLast.close(renderLast);
             }
             finally
             {
-                if (oldDepthTest)
+                try
                 {
-                    RenderSystem.enableDepthTest();
+                    try
+                    {
+                        worldRenderContext.consumers().endBatch();
+                    }
+                    finally
+                    {
+                        InverseView.set(oldInverseView);
+                        modelViewStack.popMatrix();
+                        RenderSystem.applyModelViewMatrix();
+                        RenderSystem.setProjectionMatrix(oldProjection, oldVertexSorting);
+                    }
                 }
-                else
+                finally
                 {
-                    RenderSystem.disableDepthTest();
+                    if (oldDepthTest)
+                    {
+                        RenderSystem.enableDepthTest();
+                    }
+                    else
+                    {
+                        RenderSystem.disableDepthTest();
+                    }
                 }
             }
         }
