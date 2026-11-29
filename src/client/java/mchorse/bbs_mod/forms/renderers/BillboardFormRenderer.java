@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.renderers.utils.FormColorBlend;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.forms.renderers.utils.FormOverlay;
+import mchorse.bbs_mod.forms.renderers.utils.FramebufferDebug;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -212,6 +213,15 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             BBSModClient.getTextures().bindTexture(texture);
             RenderSystem.setShader(shader);
 
+            if (FramebufferDebug.inside())
+            {
+                FramebufferDebug.log("billboard", "shader=" + FramebufferDebug.shader(RenderSystem.getShader())
+                    + " shaded=" + (format == DefaultVertexFormat.NEW_ENTITY)
+                    + " texture=" + texture.id + "/translucent=" + texture.hasTranslucency() + " alpha=" + color.a
+                    + " light=" + light + " overlayActive=" + (formOverlay != null) + " defer=" + defer
+                    + " | " + FramebufferDebug.bindings());
+            }
+
             RenderSystem.activeTexture(GL13.GL_TEXTURE0);
             RenderSystem.bindTexture(texture.id);
             texture.setFilterMipmap(this.form.linear.get(), this.form.mipmap.get());
@@ -255,6 +265,13 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             else
             {
                 BufferUploader.drawWithShader(builder.buildOrThrow());
+            }
+
+            if (FramebufferDebug.inside())
+            {
+                FramebufferDebug.log("billboard", "after draw | " + FramebufferDebug.bindings());
+                FramebufferDebug.log("billboard", "after draw | " + FramebufferDebug.glState());
+                FramebufferDebug.log("billboard", "after draw | " + FramebufferDebug.samplers());
             }
 
             if (renderGlint)

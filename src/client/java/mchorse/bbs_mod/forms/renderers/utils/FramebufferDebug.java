@@ -266,7 +266,7 @@ public class FramebufferDebug
         boolean mismatch = cached instanceof Integer c && c != current;
 
         return "program real=" + current + " irisCache=" + cached + (mismatch ? " !!PROGRAM-CACHE-MISMATCH" : "")
-            + " renderSystemShader=" + (shader == null ? "null" : shader.getName());
+            + " renderSystemShader=" + (shader == null ? "null" : shader.getName() + "#" + shader.getId());
     }
 
     public static String glState()

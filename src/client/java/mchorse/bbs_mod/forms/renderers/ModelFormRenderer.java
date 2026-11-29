@@ -1230,6 +1230,17 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
                     ? GameRenderer::getRendertypeEntityTranslucentCullShader
                     : BBSShaders::getModel;
             Supplier<ShaderInstance> shader = this.getShader(context, mainShader, BBSShaders::getPickerModelsProgram);
+            if (FramebufferDebug.inside())
+            {
+                FramebufferDebug.log("model", "shader=" + FramebufferDebug.shader(shader.get())
+                    + " irisWorld=" + irisWorld + " shadingThisDraw=" + BBSRendering.isIrisWorldShadersEnabled()
+                    + " vao=" + model.isVAORendered() + " cutout=" + cutout + " noBlend=" + noBlend + " suspendQueue=" + suspendQueue
+                    + " picking=" + context.isPicking() + " renderLayer=" + renderLayer
+                    + " texture=" + (textureObject == null ? "null" : textureObject.id + "/translucent=" + textureObject.hasTranslucency())
+                    + " alpha=" + color.a + "/" + this.form.color.get().a
+                    + " | " + FramebufferDebug.bindings());
+            }
+
             boolean queueWasActive = false;
 
             if (suspendQueue)
@@ -1253,6 +1264,13 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             }
             finally
             {
+                if (FramebufferDebug.inside())
+                {
+                    FramebufferDebug.log("model", "after draw | " + FramebufferDebug.bindings());
+                    FramebufferDebug.log("model", "after draw | " + FramebufferDebug.glState());
+                    FramebufferDebug.log("model", "after draw | " + FramebufferDebug.samplers());
+                }
+
                 if (noBlend)
                 {
                     RenderSystem.enableBlend();

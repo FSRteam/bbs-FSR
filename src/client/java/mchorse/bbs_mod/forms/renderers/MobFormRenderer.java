@@ -38,6 +38,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.nbt.CompoundTag;
@@ -167,7 +168,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             this.prevHandSwing = 0F;
         }
 
-        if (this.entity != null)
+        ClientLevel level = Minecraft.getInstance().level;
+
+        if (this.entity != null || level == null)
         {
             return;
         }
@@ -183,12 +186,17 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         if (this.form.isPlayer())
         {
-            this.entity = new MobPlayer(Minecraft.getInstance().level, slim ? SLIM : WIDE);
+            this.entity = new MobPlayer(level, slim ? SLIM : WIDE);
             this.entity.getEntityData().set(PlayerUtils.ProtectedAccess.getModelParts(), (byte) 0b1111111);
         }
         else
         {
-            this.entity = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(id)).create(Minecraft.getInstance().level);
+            ResourceLocation identifier = ResourceLocation.tryParse(id);
+            EntityType<?> type = identifier != null && BuiltInRegistries.ENTITY_TYPE.containsKey(identifier)
+                ? BuiltInRegistries.ENTITY_TYPE.get(identifier)
+                : null;
+
+            this.entity = type == null ? null : type.create(level);
         }
 
         if (this.entity != null)
