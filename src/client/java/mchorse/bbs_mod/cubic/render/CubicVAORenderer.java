@@ -468,7 +468,8 @@ public class CubicVAORenderer extends CubicCubeRenderer
             group.glintMode, null, GlintRenderState.getViewOrigin(modelView));
         PoseStack localStack = new PoseStack();
 
-        renderer.setWelds(this.welds);
+        /* GPU edge geometry stays in the VAO group frame. Model-root weld deformation
+         * belongs to the CPU bake and must not be applied to this local helper. */
         renderer.setMaterialForm(this.model.form instanceof ModelForm form ? form : null);
         renderer.setMaterialVisibility(this.materialVisibility);
         /* The base VAO stores cube/mesh vertices in group-local space and applies the bone
@@ -476,6 +477,7 @@ public class CubicVAORenderer extends CubicCubeRenderer
          * the captured base matrix. Baking the bone matrix on the CPU produced slightly
          * different depth bits, so GL_EQUAL passed only over a direction-dependent arc. */
         renderer.renderGroup(builder, localStack, group, model);
+        renderer.finish(builder);
 
         MeshData mesh = builder.build();
 

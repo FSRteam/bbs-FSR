@@ -835,6 +835,12 @@ public class ModelInstance implements IModelInstance
 
     private void renderGlintPasses(PoseStack stack, Model model, int light, int overlay, ShapeKeys keys, Set<ModelGroup> restrictTo)
     {
+        List<WeldBinding> bindings = this.getWeldBindings();
+        boolean welded = !bindings.isEmpty();
+        boolean captured = false;
+        Matrix4f callerPosition = new Matrix4f(stack.last().pose());
+        Matrix3f callerNormal = new Matrix3f(stack.last().normal());
+
         for (int mode = 1; mode <= 3; mode++)
         {
             for (int transformMode = 0; transformMode < 2; transformMode++)
@@ -866,19 +872,55 @@ public class ModelInstance implements IModelInstance
                 }
 
                 Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix());
-                CubicGlintCubeRenderer processor = new CubicGlintCubeRenderer(light, overlay, keys,
-                    mode, batchGroups, GlintRenderState.getViewOrigin(modelView));
+                Vector3f viewOrigin = GlintRenderState.getViewOrigin(modelView);
+                CubicGlintCubeRenderer processor;
+
+                if (welded)
+                {
+                    /* The base cache can hit a pose whose live seams were last captured for
+                     * another view. Refresh that pose in the same ROOT frame as its bake. */
+                    if (!captured)
+                    {
+                        this.captureWelds(bindings, ROOT, model, light, overlay, null, keys);
+                        captured = true;
+                    }
+
+                    processor = new CubicGlintCubeRenderer(light, overlay, keys, mode, batchGroups, viewOrigin)
+                    {
+                        private final Vector3f presentedPosition = new Vector3f();
+                        private final Vector3f presentedNormal = new Vector3f();
+
+                        @Override
+                        protected float getVertexAlpha(float x, float y, float z, Vector3f normal)
+                        {
+                            /* Preserve the existing caller-baked Fresnel frame, including
+                             * nonuniform scale, without changing shared ROOT patch normals. */
+                            callerPosition.transformPosition(this.presentedPosition.set(x, y, z));
+                            callerNormal.transform(this.presentedNormal.set(normal));
+                            return super.getVertexAlpha(this.presentedPosition.x, this.presentedPosition.y,
+                                this.presentedPosition.z, this.presentedNormal);
+                        }
+                    };
+                    processor.setWelds(bindings);
+                    modelView.mul(callerPosition);
+                }
+                else
+                {
+                    processor = new CubicGlintCubeRenderer(light, overlay, keys, mode, batchGroups, viewOrigin);
+                }
+
                 processor.setMaterialForm(this.form instanceof ModelForm form ? form : null);
 
                 BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
 
-                CubicRenderer.processRenderModel(processor, builder, stack, model);
+                CubicRenderer.processRenderModel(processor, builder, welded ? ROOT : stack, model);
 
                 MeshData mesh = builder.build();
 
                 if (mesh != null)
                 {
-                    Vector3f origin = modelView.transformPosition(stack.last().pose().getTranslation(new Vector3f()));
+                    Vector3f origin = welded ? modelView.getTranslation(new Vector3f())
+                        : modelView.transformPosition(stack.last().pose().getTranslation(new Vector3f()));
 
                     FormTranslucentQueue.add(new FormTranslucentQueue.GlintMeshCommand(
                         mode, speed, color, transformed, mesh, modelView, origin));
