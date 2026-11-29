@@ -50,9 +50,9 @@ public record FilmPlayerPose(boolean sneaking, Pose pose)
                 }
 
                 int tick = replay.getTick(controller.getTick());
-                boolean sneaking = EntityState.isOn(replay.keyframes.sneaking.interpolate(tick));
-                boolean swimming = EntityState.isOn(replay.keyframes.swimming.interpolate(tick));
-                boolean gliding = EntityState.isOn(replay.keyframes.gliding.interpolate(tick));
+                boolean sneaking = EntityState.isOn(replay.keyframes.state(EntityState.SNEAKING).interpolate(tick));
+                boolean swimming = EntityState.isOn(replay.keyframes.state(EntityState.SWIMMING).interpolate(tick));
+                boolean gliding = EntityState.isOn(replay.keyframes.state(EntityState.GLIDING).interpolate(tick));
 
                 return new FilmPlayerPose(sneaking, EntityState.pose(gliding, swimming, sneaking));
             }
