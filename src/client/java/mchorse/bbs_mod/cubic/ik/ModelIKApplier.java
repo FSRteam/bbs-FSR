@@ -228,7 +228,7 @@ final class ModelIKApplier
         }
     }
 
-    /** Active FSR limits on directed bones and, when written, the resolved tip. */
+    /** Active FSR limits on the resolved chain's directed solver bones. */
     private static boolean hasActiveBoneConstraint(ResolvedChain chain, Map<String, BoneConstraint> boneLimits)
     {
         if (boneLimits == null || boneLimits.isEmpty())
@@ -237,7 +237,7 @@ final class ModelIKApplier
         }
 
         List<String> workIds = chain.workIds();
-        int count = workIds.size() - (chain.tipTarget() == null ? 1 : 0);
+        int count = workIds.size() - 1;
 
         for (int i = 0; i < count; i++)
         {
@@ -1233,7 +1233,7 @@ final class ModelIKApplier
 
             Quaternionf applied = r.weight() >= 1F - EPS ? tipLocal : evaluated.slerp(tipLocal, r.weight());
 
-            writeOrient(model, tipId, clampBoneOrientation(model, tipId, applied, boneLimits));
+            writeOrient(model, tipId, applied);
         }
 
         for (ResolvedChain r : resolved)
