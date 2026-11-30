@@ -70,6 +70,8 @@ public class ServerNetwork
 {
     private static final int STRUCTURE_CUT_CAPABILITY_MAGIC = 0x46535243;
     private static final int STRUCTURE_CUT_CAPABILITY_VERSION = 1;
+    private static final int ACTOR_MERGE_TRAILER_MAGIC = 0x46535241;
+    private static final int ACTOR_MERGE_TRAILER_VERSION = 1;
     private static final Logger LOGGER = LoggerFactory.getLogger("bbs-network");
     public static final int APPLY_FILM_PLAYER_SETTINGS_FIXED_BYTES = Float.BYTES * 3 + Integer.BYTES * 3;
     public static final int MAX_APPLY_FILM_PLAYER_SETTINGS_EQUIPMENT_BYTES = NetworkCompat.MAX_SERVERBOUND_RAW_PAYLOAD_BYTES - APPLY_FILM_PLAYER_SETTINGS_FIXED_BYTES;
@@ -3189,6 +3191,21 @@ public class ServerNetwork
             buf.writeUtf(entry.getKey());
             buf.writeInt(entry.getValue().getId());
         }
+
+        NetworkCompat.sendToPlayer(player, CLIENT_ACTORS, buf);
+    }
+
+    /** Send one replay pairing using the versioned merge trailer on the legacy c12 envelope. */
+    public static void sendActor(ServerPlayer player, String filmId, String replayId, int entityId)
+    {
+        FriendlyByteBuf buf = NetworkCompat.createBuffer();
+
+        buf.writeUtf(filmId);
+        buf.writeInt(1);
+        buf.writeUtf(replayId);
+        buf.writeInt(entityId);
+        buf.writeInt(ACTOR_MERGE_TRAILER_MAGIC);
+        buf.writeByte(ACTOR_MERGE_TRAILER_VERSION);
 
         NetworkCompat.sendToPlayer(player, CLIENT_ACTORS, buf);
     }

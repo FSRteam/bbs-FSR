@@ -70,6 +70,8 @@ public class ClientNetwork
     private static volatile boolean isBBSModOnServer;
     private static final int STRUCTURE_CUT_CAPABILITY_MAGIC = 0x46535243;
     private static final int STRUCTURE_CUT_CAPABILITY_VERSION = 1;
+    private static final int ACTOR_MERGE_TRAILER_MAGIC = 0x46535241;
+    private static final int ACTOR_MERGE_TRAILER_VERSION = 1;
     private static Connection cutCapabilityConnection;
     private static UUID cutCapabilityGeneration;
     private static boolean cutRequestIdsSupported;
@@ -888,6 +890,7 @@ public class ClientNetwork
         Map<String, Integer> actors = new HashMap<>();
         String filmId;
         int count;
+        boolean merge = false;
 
         try
         {
@@ -906,6 +909,18 @@ public class ClientNetwork
 
                 actors.put(key, entityId);
             }
+
+            if (buf.isReadable())
+            {
+                if (count != 1 || buf.readableBytes() != Integer.BYTES + Byte.BYTES
+                    || buf.readInt() != ACTOR_MERGE_TRAILER_MAGIC
+                    || buf.readUnsignedByte() != ACTOR_MERGE_TRAILER_VERSION)
+                {
+                    return;
+                }
+
+                merge = true;
+            }
         }
         catch (RuntimeException e)
         {
@@ -917,6 +932,8 @@ public class ClientNetwork
             return;
         }
 
+        boolean mergeActors = merge;
+
         executeIfCurrent(client, scope, true, () ->
         {
             if (client.level != level)
@@ -924,7 +941,14 @@ public class ClientNetwork
                 return;
             }
 
-            BBSModClient.getFilms().updateActors(filmId, actors);
+            if (mergeActors)
+            {
+                BBSModClient.getFilms().updateActors(filmId, actors, true);
+            }
+            else
+            {
+                BBSModClient.getFilms().updateActors(filmId, actors);
+            }
 
             if (BBSModClient.getDashboardIfCreated() == null)
             {
