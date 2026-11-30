@@ -182,12 +182,14 @@ public class FilmMatrices
             return null;
         }
 
-        Matrix4f defaultMatrix = getMatrixForRenderWithRotation(entity, cameraX, cameraY, cameraZ, transition);
-
         if (replay != null && replay.relative.get())
         {
-            return defaultMatrix;
+            Vector3d origin = replay.getRelativeOrigin();
+
+            return getMatrixForRenderWithRotation(entity, origin.x, origin.y, origin.z, transition);
         }
+
+        Matrix4f defaultMatrix = getMatrixForRenderWithRotation(entity, cameraX, cameraY, cameraZ, transition);
 
         Pair<Matrix4f, Float> pair = getTotalMatrix(entities, anchor, defaultMatrix,
             cameraX, cameraY, cameraZ, transition, 0);

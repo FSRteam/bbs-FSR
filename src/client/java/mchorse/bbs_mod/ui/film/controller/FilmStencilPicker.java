@@ -88,6 +88,16 @@ public class FilmStencilPicker
         return this.stencil;
     }
 
+    public int getHoveredReplayIndex()
+    {
+        return this.hoveredReplayIndex;
+    }
+
+    public void renderPreview(UIContext context, Area area)
+    {
+        this.renderPickingPreview(context, area);
+    }
+
     private FilmStencilPicker targetOwner()
     {
         return this.controller.panel.getController().picker;
