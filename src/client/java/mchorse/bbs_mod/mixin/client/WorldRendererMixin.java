@@ -5,6 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.FormTranslucentQueue;
+import mchorse.bbs_mod.forms.structure.BakedStructure;
 import mchorse.bbs_mod.utils.colors.Color;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
@@ -82,6 +83,12 @@ public abstract class WorldRendererMixin
              */
             BBSRendering.onRenderChunkLayer(frustumMatrix, projectionMatrix);
         }
+    }
+
+    @Inject(at = @At("HEAD"), method = "allChanged")
+    private void onInvalidateRenderState(CallbackInfo info)
+    {
+        BakedStructure.invalidateAll();
     }
 
     @Inject(at = @At("RETURN"), method = "allChanged")
