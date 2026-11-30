@@ -108,7 +108,7 @@ public class UIEntryList<T> extends UIList<T>
     protected void renderElementPart(UIContext context, T element, int i, int x, int y, boolean hover, boolean selected)
     {
         FontRenderer font = context.batcher.getFont();
-        int textX = x + 4;
+        int textX = x + this.rowContentX(element);
         String label = font.limitToWidth(this.elementToString(context, i, element), this.rowContentEnd(x) - textX);
 
         context.batcher.textShadow(label, textX, y + (this.scroll.scrollItemSize - font.getHeight()) / 2, this.rowColor(element, hover || selected));
