@@ -62,6 +62,7 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     private final List<ItemStack> pickedUp = new ArrayList<>();
     private String filmId = "";
     private String replayId = "";
+    private boolean replayPublished = true;
     @Nullable
     private UUID playbackAudience;
     private final MCEntity entity = new MCEntity(this);
@@ -95,6 +96,21 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     {
         this.filmId = filmId;
         this.setReplayId(replayId);
+    }
+
+    /** Cast staging and retirement control when this body may publish pairing metadata. */
+    public void setReplayPublished(boolean published)
+    {
+        this.replayPublished = published;
+    }
+
+    /** Synchronize this body's current public replay metadata without replacing the cast. */
+    public void sendReplayPairing(ServerPlayer player)
+    {
+        if (this.replayPublished && this.isPlaybackVisibleTo(player) && !this.replayId.isEmpty())
+        {
+            ServerNetwork.sendActor(player, this.filmId, this.replayId, this.getId());
+        }
     }
 
     public String getFilmId()
@@ -592,6 +608,7 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
         super.startSeenByPlayer(player);
 
         ServerNetwork.sendEntityForm(player, this);
+        this.sendReplayPairing(player);
     }
 
     @Override

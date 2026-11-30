@@ -434,6 +434,7 @@ public class ActionPlayer
         ActorEntity actor = new ActorEntity(BBSMod.ACTOR_ENTITY.get(), this.level);
 
         stagedActors.add(actor);
+        actor.setReplayPublished(false);
         actor.setReplay(this.film.getId(), replay.getId());
         actor.setPickUpItems(replay.actorPickup.get());
 
@@ -454,7 +455,8 @@ public class ActionPlayer
 
     private boolean tryUpdateReplayEntities(Map<String, BaseType> previousForms, boolean rebuildCast)
     {
-        if (!FilmPlaybackPolicy.areReplayInputsAllowed(this.film)
+        if (this.stopping
+            || !FilmPlaybackPolicy.areReplayInputsAllowed(this.film)
             || !this.retryActorRetirements("preflight"))
         {
             return false;
@@ -558,6 +560,13 @@ public class ActionPlayer
             return false;
         }
 
+        if (this.stopping)
+        {
+            this.rollbackStagedActors(stagedActors);
+
+            return false;
+        }
+
         this.commitReplayActors(nextActors);
 
         for (ActorFormChange change : formChanges)
@@ -586,6 +595,14 @@ public class ActionPlayer
          * leaves the exact live map untouched; retirement happens afterward
          * and remains owned by actorRetirements until it succeeds. */
         this.actors = nextActors;
+
+        for (LivingEntity body : nextActors.values())
+        {
+            if (body instanceof ActorEntity actor)
+            {
+                actor.setReplayPublished(true);
+            }
+        }
 
         previousActors = new HashMap<>(previousActors);
 
@@ -673,6 +690,13 @@ public class ActionPlayer
             return false;
         }
 
+        if (this.stopping)
+        {
+            this.rollbackStagedActors(stagedActors);
+
+            return false;
+        }
+
         this.commitReplayActors(nextActors);
 
         return true;
@@ -686,6 +710,12 @@ public class ActionPlayer
             if (body == actor)
             {
                 ServerNetwork.sendActors(player, this.film.getId(), this.actors);
+
+                if (!this.film.getId().equals(actor.getFilmId())
+                    || this.actors.get(actor.getReplayId()) != actor)
+                {
+                    actor.sendReplayPairing(player);
+                }
 
                 return true;
             }
@@ -1568,6 +1598,7 @@ public class ActionPlayer
     {
         if (actor instanceof ActorEntity actorEntity)
         {
+            actorEntity.setReplayPublished(false);
             actorEntity.dropPickedUp();
         }
 
@@ -1745,6 +1776,14 @@ public class ActionPlayer
     {
         this.forcedStop |= forced;
         this.stopping = true;
+
+        for (LivingEntity body : this.actors.values())
+        {
+            if (body instanceof ActorEntity actor)
+            {
+                actor.setReplayPublished(false);
+            }
+        }
     }
 
     boolean isForcedStop()
