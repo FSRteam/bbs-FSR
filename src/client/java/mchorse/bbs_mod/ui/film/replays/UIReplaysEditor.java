@@ -10,9 +10,11 @@ import mchorse.bbs_mod.film.replays.tracks.TrackDescriptor;
 import mchorse.bbs_mod.film.replays.tracks.TrackKind;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -71,6 +73,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.items.FoldState;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
@@ -722,11 +725,6 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
 
         UIReplaysEditorUtils.pruneTree(sheets);
 
-        /* Group the kept rows into collapsible dope-sheet sections, one per track category. */
-        for (UIKeyframeSheet sheet : sheets) {
-            sheet.section = this.sections.get(categoryOf(sheet));
-        }
-
         if (!sheets.isEmpty() || filteredOutEverything) {
             this.keyframeEditor = new UIKeyframeEditor(consumer
                     -> new UIFilmKeyframes(this.filmPanel.cameraEditor, consumer).absolute()
@@ -907,16 +905,12 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
                 }
             });
 
-            for (UIKeyframeSheet sheet : sheets) {
-                view.addSheet(sheet);
-            }
-
-            view.getDopeSheet().setExpanded(this.getExpandedTracks());
-            /* The timeline is rebuilt on many actions, so section folds live here and are handed back each time. */
-            view.getDopeSheet().configureSectionFolds(this.sectionFoldsByReplay.computeIfAbsent(
-                this.replay == null ? "" : this.replay.getId(),
-                k -> new HashMap<>()
-            ));
+            /* Configure remembered folds before the groups normalize into the existing section rows. */
+            FoldState<String> expandedTracks = this.getExpandedTracks();
+            view.getDopeSheet().configureSectionFolds(this.getSectionFolds(),
+                expandedTracks instanceof ReplayFoldState bridge ? bridge::sectionChanged : null);
+            this.addSectionSheets(view, sheets);
+            view.getDopeSheet().setExpanded(expandedTracks);
 
         }
 
@@ -992,24 +986,173 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
     }
 
     private void collectCuratedSheets(List<UIKeyframeSheet> sheets) {
+        String[] groups = {"position_rotation", "states", "hotbar", "equipment", "controls", "velocity"};
+        Icon[] icons = {Icons.PLAYER, Icons.ACTION, getIcon("item_slot_0"), Icons.ARMOR_CHESTPLATE, getIcon("stick_lx"), Icons.FORWARD};
+        int[] colors = {0x40bfff, Colors.ORANGE, Colors.YELLOW, Colors.BLUE, 0xb580ff, Colors.GREEN};
         UIKeyframeSheet hotbarRoot = null;
 
-        for (String key : ReplayKeyframes.CURATED_CHANNELS) {
-            BaseValue value = this.replay.keyframes.get(key);
-            KeyframeChannel channel = (KeyframeChannel) value;
-            UIKeyframeSheet sheet = new UIKeyframeSheet(getColor(key), channel, null).icon(getIcon(key));
+        for (int i = 0; i < groups.length; i++) {
+            String group = groups[i];
+            Icon icon = icons[i];
+            int color = colors[i];
+            Map<TrackCategory, UIKeyframeSheet.Section> categorySections = new HashMap<>();
 
-            /* Curated channels list the hotbar in slot order, starting with its parent row. */
-            if (this.replay.keyframes.hotbar.stream().anyMatch(slot -> slot == channel)) {
-                if (hotbarRoot == null) {
-                    hotbarRoot = sheet;
+            for (String key : ReplayKeyframes.CURATED_CHANNELS) {
+                if (!replaySection(key).equals(group)) continue;
+                BaseValue value = this.replay.keyframes.get(key);
+                KeyframeChannel channel = (KeyframeChannel) value;
+                UIKeyframeSheet sheet = new UIKeyframeSheet(getColor(key), channel, null).icon(getIcon(key));
+                TrackCategory category = categoryOf(sheet);
+                sheet.section = categorySections.computeIfAbsent(category, owner -> new UIKeyframeSheet.Section(
+                    owner == TrackCategories.REPLAY ? "replay_section/" + group : "replay_section/curated/" + group + "/" + owner.id,
+                    L10n.lang("bbs.ui.film.replay.sections." + group), icon, color));
+
+                /* Keep the FSR slot tree inside the Hotbar subgroup. */
+                if (this.replay.keyframes.hotbar.stream().anyMatch(slot -> slot == channel)) {
+                    if (hotbarRoot == null) {
+                        hotbarRoot = sheet;
+                    }
+                    else {
+                        sheet.setParent(hotbarRoot);
+                    }
                 }
-                else {
-                    sheet.setParent(hotbarRoot);
-                }
+
+                sheets.add(sheet);
+            }
+        }
+    }
+
+    private static String replaySection(String key) {
+        if (key.startsWith("item_slot_") || key.equals("selected_slot") || key.equals("item_off_hand")) return "hotbar";
+        if (key.startsWith("item_")) return "equipment";
+        if (key.startsWith("stick_") || key.startsWith("trigger_") || key.startsWith("extra")) return "controls";
+
+        return switch (key) {
+            case "x", "y", "z", "pitch", "yaw", "headYaw", "bodyYaw" -> "position_rotation";
+            case "vX", "vY", "vZ" -> "velocity";
+            default -> "states";
+        };
+    }
+
+    /** Preserve category ownership around curated subgroups after all track filters have run. */
+    private void addSectionSheets(UIKeyframes view, List<UIKeyframeSheet> sheets) {
+        Map<TrackCategory, UIKeyframeGroup> groups = new LinkedHashMap<>();
+
+        for (UIKeyframeSheet sheet : sheets) {
+            TrackCategory category = categoryOf(sheet);
+            UIKeyframeGroup group = groups.computeIfAbsent(category, owner -> {
+                UIKeyframeSheet.Section section = this.sections.get(owner);
+                UIKeyframeGroup result = new UIKeyframeGroup(section.title());
+                result.section = section;
+                return result;
+            });
+            group.add(sheet);
+        }
+
+        for (UIKeyframeGroup group : groups.values()) {
+            view.addElement(group);
+        }
+    }
+
+    /** Missing defaults are initialized once; remembered user choices, including false, win. */
+    private Map<String, Boolean> getSectionFolds() {
+        Map<String, Boolean> folds = this.sectionFoldsByReplay.computeIfAbsent(
+            this.replay == null ? "" : this.replay.getId(), key -> new HashMap<>());
+        folds.putIfAbsent(this.sections.get(TrackCategories.REPLAY).id(), true);
+        folds.putIfAbsent("replay_section/position_rotation", true);
+        return folds;
+    }
+
+    /** Native section keys project onto the existing section map; track folds stay in FoldState. */
+    private static final class ReplayFoldState extends FoldState<String> {
+        private static final Set<String> SECTION_IDS = Set.of(
+            "replay_section/position_rotation", "replay_section/states", "replay_section/hotbar",
+            "replay_section/equipment", "replay_section/controls", "replay_section/velocity");
+        private final Map<String, Boolean> sections;
+        private Runnable changeListener;
+        private int batchDepth;
+        private boolean changePending;
+
+        private ReplayFoldState(Map<String, Boolean> sections) {
+            this.sections = sections;
+            super.onChange(this::signalChange);
+        }
+
+        @Override
+        public FoldState<String> onChange(Runnable listener) {
+            this.changeListener = listener;
+            return this;
+        }
+
+        private static boolean isSection(String key) {
+            return key != null && SECTION_IDS.contains(key);
+        }
+
+        @Override
+        public boolean isExpanded(String key) {
+            return isSection(key) ? this.sections.getOrDefault(key, false) : super.isExpanded(key);
+        }
+
+        @Override
+        public void set(String key, boolean expanded) {
+            if (!isSection(key)) {
+                super.set(key, expanded);
+                return;
             }
 
-            sheets.add(sheet);
+            boolean previous = this.isExpanded(key);
+            this.sections.put(key, expanded);
+            if (previous != expanded) this.signalChange();
+        }
+
+        private void signalChange() {
+            if (this.batchDepth > 0) {
+                this.changePending = true;
+            }
+            else if (this.changeListener != null) {
+                this.changeListener.run();
+            }
+        }
+
+        /** The dope sheet updates its map and group metadata before this notification. */
+        private void sectionChanged(String key, Boolean expanded) {
+            if (isSection(key)) this.signalChange();
+        }
+
+        private void finishBatch(boolean completed) {
+            this.batchDepth--;
+            if (this.batchDepth == 0) {
+                boolean changed = this.changePending;
+                this.changePending = false;
+                if (completed && changed) this.signalChange();
+            }
+        }
+
+        @Override
+        public void expandAll(Collection<String> keys) {
+            this.batchDepth++;
+            boolean completed = false;
+            try {
+                for (String key : keys) this.set(key, true);
+                completed = true;
+            }
+            finally {
+                this.finishBatch(completed);
+            }
+        }
+
+        @Override
+        public void collapseAll() {
+            this.batchDepth++;
+            boolean completed = false;
+            try {
+                super.collapseAll();
+                for (String key : SECTION_IDS) this.set(key, false);
+                completed = true;
+            }
+            finally {
+                this.finishBatch(completed);
+            }
         }
     }
 
@@ -1038,7 +1181,8 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
     /** Shared across timeline rebuilds, categories and body-part selections of one replay. */
     public FoldState<String> getExpandedTracks()
     {
-        return this.expandedTracksByReplay.computeIfAbsent(this.replay == null ? "" : this.replay.getId(), key -> new FoldState<>());
+        return this.expandedTracksByReplay.computeIfAbsent(this.replay == null ? "" : this.replay.getId(),
+            key -> new ReplayFoldState(this.getSectionFolds()));
     }
 
     /**

@@ -45,6 +45,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.Map;
+import java.util.function.BiConsumer;
 
 public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 {
@@ -90,6 +91,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
     /** Owner-provided fold state per section id, so folds survive the timeline being rebuilt. */
     private Map<String, Boolean> sectionFolds = new HashMap<>();
+    private BiConsumer<String, Boolean> sectionFoldChange;
 
     /** What to draw when there are no tracks at all - see {@link #setEmptyState(IKey, IKey)}. */
     private IKey emptyLabel;
@@ -227,12 +229,18 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
     private void setSectionExpanded(UIKeyframeSheet.Section section, boolean expanded)
     {
+        boolean previous = this.sectionFolds.getOrDefault(section.id(), false);
         this.sectionFolds.put(section.id(), expanded);
         UIKeyframeGroup group = this.legacyGroups.get(section);
 
         if (group != null)
         {
             group.collapsed = !expanded;
+        }
+
+        if (previous != expanded && this.sectionFoldChange != null)
+        {
+            this.sectionFoldChange.accept(section.id(), expanded);
         }
     }
 
@@ -443,7 +451,8 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         for (UIKeyframeSheet.Section section : this.legacySectionOffsets.keySet())
         {
-            this.sectionFolds.remove(section.id());
+            UIKeyframeGroup group = this.legacyGroups.get(section);
+            if (group == null || group.section == null) this.sectionFolds.remove(section.id());
         }
 
         this.sheets.clear();
@@ -462,11 +471,18 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
      */
     public void configureSectionFolds(Map<String, Boolean> folds)
     {
+        this.configureSectionFolds(folds, null);
+    }
+
+    /** Optional owner notification after both remembered state and group metadata are synchronized. */
+    public void configureSectionFolds(Map<String, Boolean> folds, BiConsumer<String, Boolean> change)
+    {
         if (folds != null)
         {
             this.sectionFolds = folds;
         }
 
+        this.sectionFoldChange = change;
         this.updateScrollSize();
     }
 
@@ -652,11 +668,14 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
     private void flatten(UIKeyframeGroup group, UIKeyframeSheet.Section parent)
     {
-        UIKeyframeSheet.Section section = new UIKeyframeSheet.Section("legacy_group:" + this.legacyGroupSequence++, group.title, null, group.color);
+        UIKeyframeSheet.Section section = group.section == null
+            ? new UIKeyframeSheet.Section("legacy_group:" + this.legacyGroupSequence++, group.title, null, group.color)
+            : group.section;
         this.legacySectionOffsets.put(section, this.sheets.size());
         this.legacyGroups.put(section, group);
         this.sectionParents.put(section, parent);
-        this.setSectionExpanded(section, !group.collapsed);
+        this.setSectionExpanded(section, group.section == null
+            ? !group.collapsed : this.sectionFolds.getOrDefault(section.id(), !group.collapsed));
 
         for (UIKeyframeElement child : group.children)
         {
@@ -667,7 +686,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                     this.originalSections.put(sheet, null);
                     sheet.section = section;
                 }
-                else
+                else if (!sheet.section.equals(section))
                 {
                     this.sectionParents.put(sheet.section, section);
                 }
