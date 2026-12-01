@@ -1183,6 +1183,7 @@ public class UIKeyframes extends UITimelineCanvas
     public void removeAllSheets()
     {
         this.motionShift.release(true);
+        this.loops.reset();
         this.dopeSheet.removeAllSheets();
     }
 

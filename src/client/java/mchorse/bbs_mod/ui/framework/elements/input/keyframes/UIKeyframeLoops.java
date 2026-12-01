@@ -323,6 +323,25 @@ public final class UIKeyframeLoops
         return failure;
     }
 
+    /** Retire the displayed loop owners before replacing timeline sheets. */
+    public void reset()
+    {
+        this.ownership.cancel();
+        List<KeyframeChannel<?>> channels = new ArrayList<>(this.before.keySet());
+        this.before.clear();
+        this.selectedId = null;
+        this.selectedChannel = null;
+
+        /* Drag samples already post their edits; end their history scope once. */
+        Throwable failure = null;
+        for (KeyframeChannel<?> channel : channels)
+        {
+            failure = runCancelStep(failure, () -> channel.preNotify(IValueListener.FLAG_UNMERGEABLE));
+        }
+        if (failure instanceof RuntimeException exception) throw exception;
+        if (failure instanceof Error error) throw error;
+    }
+
     public boolean keyPressed(UIContext context)
     {
         if (this.isDragging())
