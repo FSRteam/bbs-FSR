@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -46,6 +47,7 @@ public final class UIKeyframeLoops
     private final Map<KeyframeChannel<?>, BaseType> before = new LinkedHashMap<>();
     private KeyframeChannel<?> selectedChannel;
     private String selectedId;
+    private long selectionGeneration;
     private float pressTick;
     private float originalEnd;
     private boolean resizing;
@@ -88,9 +90,28 @@ public final class UIKeyframeLoops
         {
             float sourceStart = start;
             float sourceEnd = end;
+            IUIKeyframeGraph graph = this.view.getGraph();
+            UIElement root = this.view.getRoot();
+            long generation = this.selectionGeneration;
             menu.action(Icons.REFRESH, L10n.lang("bbs.ui.keyframes.loop.create"), () ->
             {
-                this.edit(channels, () -> KeyframeLoops.create(channels, sourceStart, sourceEnd), true);
+                if (!this.ownsCreate(graph, root, generation, channels)) return;
+                Map<UIKeyframeSheet, List<Keyframe>> selection = this.captureSelection(graph);
+                KeyframeLoop[] created = new KeyframeLoop[1];
+                long[] createdGeneration = new long[1];
+                this.edit(channels, () ->
+                {
+                    if (!this.ownsCreate(graph, root, generation, channels)) return;
+                    KeyframeLoop loop = KeyframeLoops.create(channels, sourceStart, sourceEnd);
+                    if (loop == null || !this.ownsCreate(graph, root, generation, channels)) return;
+                    this.selectLoop(channels.get(0), loop.id());
+                    created[0] = loop;
+                    createdGeneration[0] = this.selectionGeneration;
+                }, true);
+                KeyframeLoop loop = created[0];
+                if (loop != null && this.ownsCreate(graph, root, createdGeneration[0], channels)
+                    && channels.stream().allMatch(channel -> channel.getLoop(loop.id()) != null)
+                    && this.hasSameSelection(graph, selection)) graph.clearSelection();
             });
         }
 
@@ -109,6 +130,51 @@ public final class UIKeyframeLoops
                 });
             }
         }
+    }
+
+    /** Keep stale menu work from replacing a later loop selection or gesture. */
+    private void selectLoop(KeyframeChannel<?> channel, String id)
+    {
+        this.selectionGeneration = this.selectionGeneration == Long.MAX_VALUE ? 1L : this.selectionGeneration + 1L;
+        this.selectedChannel = channel;
+        this.selectedId = id;
+    }
+
+    private boolean ownsCreate(IUIKeyframeGraph graph, UIElement root, long generation, List<KeyframeChannel<?>> channels)
+    {
+        if (this.selectionGeneration != generation || this.view.getGraph() != graph || this.view.getRoot() != root
+            || this.ownership.isActive() || this.view.isInteracting()) return false;
+        for (KeyframeChannel<?> channel : channels)
+        {
+            if (graph.getSheets().stream().noneMatch(sheet -> sheet.channel == channel)) return false;
+        }
+        return true;
+    }
+
+    private Map<UIKeyframeSheet, List<Keyframe>> captureSelection(IUIKeyframeGraph graph)
+    {
+        Map<UIKeyframeSheet, List<Keyframe>> selection = new LinkedHashMap<>();
+        for (UIKeyframeSheet sheet : graph.getSheets())
+        {
+            selection.put(sheet, new ArrayList<>(sheet.selection.getSelected()));
+        }
+        return selection;
+    }
+
+    private boolean hasSameSelection(IUIKeyframeGraph graph, Map<UIKeyframeSheet, List<Keyframe>> selection)
+    {
+        if (graph.getSheets().size() != selection.size()) return false;
+        for (UIKeyframeSheet sheet : graph.getSheets())
+        {
+            List<Keyframe> before = selection.get(sheet);
+            List<Keyframe> current = sheet.selection.getSelected();
+            if (before == null || before.size() != current.size()) return false;
+            for (int i = 0; i < before.size(); i++)
+            {
+                if (before.get(i) != current.get(i)) return false;
+            }
+        }
+        return true;
     }
 
     public void open(KeyframeChannel<?> channel, String id)
@@ -192,8 +258,7 @@ public final class UIKeyframeLoops
             }
 
             this.view.getGraph().clearSelection();
-            this.selectedChannel = sheet.channel;
-            this.selectedId = loop.id();
+            this.selectLoop(sheet.channel, loop.id());
             if (this.doubleClick.hit(loop.id()))
             {
                 this.open(sheet.channel, loop.id());
@@ -219,7 +284,7 @@ public final class UIKeyframeLoops
             }
             return true;
         }
-        this.selectedId = null;
+        this.selectLoop(this.selectedChannel, null);
         return false;
     }
 
@@ -237,7 +302,7 @@ public final class UIKeyframeLoops
             {
                 this.view.getGraph().clearSelection();
                 sheet.selection.add(key);
-                this.selectedId = null;
+                this.selectLoop(this.selectedChannel, null);
                 this.view.pickKeyframe(key);
                 return true;
             }
@@ -269,6 +334,7 @@ public final class UIKeyframeLoops
     public boolean mouseReleased(UIContext context)
     {
         if (!this.isDragging() || context.mouseButton != 0) return false;
+        this.selectLoop(this.selectedChannel, this.selectedId);
         this.ownership.cancel();
         List<KeyframeChannel<?>> channels = new ArrayList<>(this.before.keySet());
         this.before.clear();
@@ -284,6 +350,7 @@ public final class UIKeyframeLoops
 
     private void cancelGesture()
     {
+        this.selectLoop(this.selectedChannel, this.selectedId);
         this.ownership.cancel();
         Map<KeyframeChannel<?>, BaseType> saved = new LinkedHashMap<>(this.before);
         this.before.clear();
@@ -329,8 +396,7 @@ public final class UIKeyframeLoops
         this.ownership.cancel();
         List<KeyframeChannel<?>> channels = new ArrayList<>(this.before.keySet());
         this.before.clear();
-        this.selectedId = null;
-        this.selectedChannel = null;
+        this.selectLoop(null, null);
 
         /* Drag samples already post their edits; end their history scope once. */
         Throwable failure = null;
@@ -352,9 +418,11 @@ public final class UIKeyframeLoops
         if (this.selectedId != null && this.selectedChannel != null && this.view.area.isInside(context)
             && this.view.getGraph().getSelected() == null && context.isPressed(GLFW.GLFW_KEY_DELETE))
         {
-            List<KeyframeChannel<?>> members = this.members(this.selectedChannel, this.selectedId);
-            this.edit(members, () -> KeyframeLoops.remove(members, this.selectedId), true);
-            this.selectedId = null;
+            KeyframeChannel<?> channel = this.selectedChannel;
+            String id = this.selectedId;
+            List<KeyframeChannel<?>> members = this.members(channel, id);
+            this.selectLoop(channel, null);
+            this.edit(members, () -> KeyframeLoops.remove(members, id), true);
             return true;
         }
         return false;
