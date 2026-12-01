@@ -745,6 +745,7 @@ public class UIKeyframes extends UITimelineCanvas
 
     public void editSheet(UIKeyframeSheet sheet)
     {
+        this.motionShift.release(false);
         if (sheet == null)
         {
             this.currentGraph = this.dopeSheet;
