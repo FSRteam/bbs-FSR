@@ -659,6 +659,10 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
     }
 
     public void updateChannelsList() {
+        this.selectedPart = this.replaysList.setBodyPartsReplay(this.replay, this.selectedPart);
+        this.replaysList.resize();
+        if (this.replay != null) this.selectedPartsByReplay.put(this.replay.getId(), this.selectedPart);
+
         UIKeyframeEditor previousEditor = this.keyframeEditor;
         UIKeyframes lastEditor = previousEditor != null ? previousEditor.view : null;
         boolean resetView = lastEditor == null || this.keyframeEditorResetPending;
