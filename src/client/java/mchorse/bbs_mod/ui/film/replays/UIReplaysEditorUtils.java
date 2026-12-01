@@ -148,7 +148,7 @@ public class UIReplaysEditorUtils
         }
     }
 
-    public static void insertPoseKeyframesAtTick(Replay replay, float tick, Set<String> expandedPoseIds)
+    public static void insertPoseKeyframesAtTick(Replay replay, float tick, Set<String> expandedPoseIds, Object... compatibility)
     {
         FoldState<String> expanded = new FoldState<>();
 
