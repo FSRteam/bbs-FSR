@@ -10,10 +10,8 @@ import java.util.List;
 import java.util.UUID;
 
 /** Shared operations for channel loop blocks. */
-public final class KeyframeLoops
+public class KeyframeLoops
 {
-    private KeyframeLoops() {}
-
     public static KeyframeLoop create(List<KeyframeChannel<?>> channels, float start, float sourceEnd)
     {
         if (channels == null || channels.isEmpty() || !Float.isFinite(start) || !Float.isFinite(sourceEnd) || sourceEnd <= start)
