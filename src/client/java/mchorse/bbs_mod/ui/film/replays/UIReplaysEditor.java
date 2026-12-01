@@ -522,7 +522,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
         List<TrackCategory> present = new ArrayList<>();
         List<TrackCategory> categories = TrackCategories.values();
 
-        /* Returning categories can be appended after the buttons already in the bar. */
+        /* Shortcuts follow the registry order restored by updateCategoryButtons. */
         for (UIIcon button : this.iconBar.getChildren(UIIcon.class))
         {
             if (button.getParent() != this.iconBar) continue;
@@ -1022,6 +1022,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
                 || sheets.stream().anyMatch(sheet -> categoryOf(sheet) == candidate);
             if (show && button.getParent() == null) this.iconBar.add(button);
             else if (!show) button.removeFromParent();
+            if (show && button.getParent() == this.iconBar) this.iconBar.moveToFront(button);
         }
         if (!this.visibleCategories().contains(this.category)) this.category = TrackCategories.FORM;
         this.sections.putAll(buildSections());
