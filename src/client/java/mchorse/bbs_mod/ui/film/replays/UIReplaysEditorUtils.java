@@ -1001,7 +1001,31 @@ public class UIReplaysEditorUtils
 
     public static void pickForm(UIKeyframeEditor keyframeEditor, ICursor cursor, Form form, String bone, boolean insert)
     {
-        if (form == null || keyframeEditor == null || bone.isEmpty())
+        if (form == null || keyframeEditor == null)
+        {
+            return;
+        }
+
+        if (!(form instanceof IPosedForm))
+        {
+            UIKeyframeSheet sheet = getPreferredPropertySheet(keyframeEditor.view.getGraph(), FormUtils.getPath(form), "transform");
+
+            if (sheet != null)
+            {
+                if (insert)
+                {
+                    insertIntoPropertySheet(keyframeEditor, cursor, "", sheet);
+                }
+                else
+                {
+                    pickProperty(keyframeEditor, cursor, "", sheet, false);
+                }
+            }
+
+            return;
+        }
+
+        if (bone == null || bone.isEmpty())
         {
             return;
         }
@@ -1174,6 +1198,74 @@ public class UIReplaysEditorUtils
         }
 
         return getPoseSheet(graph, formPath);
+    }
+
+    private static UIKeyframeSheet getPropertySheet(IUIKeyframeGraph graph, String formPath, String property)
+    {
+        for (UIKeyframeSheet sheet : graph.getSheets())
+        {
+            if (isPropertySheet(sheet, formPath, property))
+            {
+                return sheet;
+            }
+        }
+
+        return null;
+    }
+
+    private static UIKeyframeSheet getPreferredPropertySheet(IUIKeyframeGraph graph, String formPath, String property)
+    {
+        Keyframe selected = graph.getSelected();
+        UIKeyframeSheet current = selected != null ? graph.getSheet(selected) : null;
+
+        if (isPropertySheet(current, formPath, property))
+        {
+            return current;
+        }
+
+        UIKeyframeSheet last = graph.getLastSheet();
+
+        if (isPropertySheet(last, formPath, property))
+        {
+            return last;
+        }
+
+        return getPropertySheet(graph, formPath, property);
+    }
+
+    private static boolean isPropertySheet(UIKeyframeSheet sheet, String formPath, String property)
+    {
+        if (sheet == null || sheet.id == null)
+        {
+            return false;
+        }
+
+        String prefix = formPath.isEmpty() ? "" : formPath + FormUtils.PATH_SEPARATOR;
+
+        return sheet.id.equals(prefix + property) || sheet.id.startsWith(prefix + property + "_overlay");
+    }
+
+    private static void insertIntoPropertySheet(UIKeyframeEditor keyframeEditor, ICursor cursor, String bone, UIKeyframeSheet sheet)
+    {
+        keyframeEditor.view.getDopeSheet().revealSheet(sheet);
+        IUIKeyframeGraph graph = keyframeEditor.view.getGraph();
+        float tick = keyframeCursor(keyframeEditor.view, cursor);
+        Keyframe existing = getKeyframeAt(sheet, tick);
+
+        if (existing != null)
+        {
+            if (sheet.selection.getSelected().size() <= 1)
+            {
+                forceSelectInSheet(graph, sheet, existing);
+            }
+        }
+        else
+        {
+            Keyframe keyframe = graph.addKeyframe(sheet, tick, null);
+            graph.selectKeyframe(keyframe);
+        }
+
+        updatePoseEditorBoneSelection(keyframeEditor, bone);
     }
 
     private static void pickProperty(UIKeyframeEditor keyframeEditor, ICursor cursor, String bone, String key, boolean insert)

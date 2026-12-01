@@ -1322,7 +1322,8 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
     private void pickFormBone(Form form, String bone, boolean insert) {
         this.setActionsMode(false);
         if (form != null) this.selectBodyPart(FormUtils.getPath(form));
-        if (form instanceof IPosedForm && bone != null && !bone.isEmpty() && !this.showAllTracks() && this.category != TrackCategories.POSE) {
+        if (form != null && (!(form instanceof IPosedForm) || (bone != null && !bone.isEmpty()))
+            && !this.showAllTracks() && this.category != TrackCategories.POSE) {
             this.setCategory(TrackCategories.POSE);
         }
 
