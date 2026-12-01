@@ -606,6 +606,7 @@ public class UIKeys
     public static final IKey FORMS_CATEGORIES_CONTEXT_ADD_CATEGORY = L10n.lang("bbs.ui.forms.categories.context.add_category");
     public static final IKey FORMS_CATEGORIES_CONTEXT_COPY_COMMAND = L10n.lang("bbs.ui.forms.categories.context.copy_command");
     public static final IKey FORMS_CATEGORIES_CONTEXT_COPY_FORM = L10n.lang("bbs.ui.forms.categories.context.copy_form");
+    public static final IKey FORMS_CATEGORIES_CONTEXT_DUPLICATE_FORM = L10n.lang("bbs.ui.forms.categories.context.duplicate_form");
     public static final IKey FORMS_CATEGORIES_CONTEXT_COPY_TO = L10n.lang("bbs.ui.forms.categories.context.copy_to");
     public static final IKey FORMS_CATEGORIES_CONTEXT_COPY_TO_CATEGORY = L10n.lang("bbs.ui.forms.categories.context.copy_to_category");
     public static final IKey FORMS_CATEGORIES_CONTEXT_EXPORT_MODEL = L10n.lang("bbs.ui.forms.categories.context.export_model");
@@ -712,6 +713,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_LABEL_SHADOW_OFFSET = L10n.lang("bbs.ui.forms.editors.label.shadow_offset");
     public static final IKey FORMS_EDITORS_LABEL_TITLE = L10n.lang("bbs.ui.forms.editors.label.title");
     public static final IKey FORMS_EDITORS_MOB_TITLE = L10n.lang("bbs.ui.forms.editors.mob.title");
+    public static final IKey FORMS_EDITORS_MOB_ID = L10n.lang("bbs.ui.forms.editors.mob.mob_id");
+    public static final IKey FORMS_EDITORS_MOB_NBT = L10n.lang("bbs.ui.forms.editors.mob.nbt");
 
     public static final IKey FORMS_EDITORS_SOUND_AIR_ABSORPTION = L10n.lang("bbs.ui.forms.editors.sound.air_absorption");
     public static final IKey FORMS_EDITORS_SOUND_AUDIO = L10n.lang("bbs.ui.forms.editors.sound.audio");
