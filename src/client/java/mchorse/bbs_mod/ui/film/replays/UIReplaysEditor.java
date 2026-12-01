@@ -171,6 +171,12 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
     private final UIElement partHeader = new UIElement()
     {
         @Override
+        protected boolean subMouseClicked(UIContext context)
+        {
+            return this.area.isInside(context);
+        }
+
+        @Override
         public void render(UIContext context)
         {
             context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.chromeSurface());
