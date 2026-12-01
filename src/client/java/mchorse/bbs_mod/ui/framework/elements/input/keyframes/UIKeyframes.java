@@ -40,6 +40,7 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.context.MenuVerb;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
+import mchorse.bbs_mod.ui.utils.renderers.TimelineRulerRenderer;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Pair;
@@ -58,6 +59,7 @@ public class UIKeyframes extends UITimelineCanvas
     /* Editing states */
 
     private int dragging = -1;
+    private boolean scrubbing;
     private boolean controlFirst;
     private Pair<Keyframe, KeyframeType> draggingData;
     private final MouseGestureOwnership editingOwnership = new MouseGestureOwnership();
@@ -1174,7 +1176,7 @@ public class UIKeyframes extends UITimelineCanvas
     /** Whether the user is in the middle of any mouse interaction (dragging, selecting, navigating, scaling or stacking). */
     public boolean isInteracting()
     {
-        return this.dragging >= 0 || this.isSelecting() || this.navigating || this.scaling || this.stacking
+        return this.scrubbing || this.dragging >= 0 || this.isSelecting() || this.navigating || this.scaling || this.stacking
             || this.loops.isDragging() || this.motionShift.isDragging();
     }
 
@@ -1182,6 +1184,7 @@ public class UIKeyframes extends UITimelineCanvas
 
     public void removeAllSheets()
     {
+        this.releaseScrubbing(0, this.editingGeneration);
         this.motionShift.release(true);
         this.loops.reset();
         this.dopeSheet.removeAllSheets();
@@ -1354,6 +1357,8 @@ public class UIKeyframes extends UITimelineCanvas
     @Override
     protected boolean subMouseClicked(UIContext context)
     {
+        if (this.scrubbing) return true;
+
         this.updateModifierOrder();
 
         if (this.loops.mouseClicked(context)) return true;
@@ -1363,6 +1368,22 @@ public class UIKeyframes extends UITimelineCanvas
         {
             this.xAxis.stopZoom();
             this.currentGraph.stopZoom();
+        }
+
+        if (this.hasCursor() && !this.scaling && !this.stacking
+            && !this.loops.isDragging() && !this.motionShift.isDragging() && context.mouseButton == 0
+            && !Window.isAltPressed() && !Window.isCtrlPressed()
+            && this.graphArea.isInside(context)
+            && context.mouseY < TimelineRulerRenderer.getRulerBottom(this.area))
+        {
+            if (this.beginEditingGesture(context.mouseButton))
+            {
+                this.scrubbing = true;
+                this.discardDeferredPick();
+                this.sampleScrubbing(context, this.editingGeneration);
+            }
+
+            return true;
         }
 
         if (!this.scaling && !this.stacking && context.mouseButton == 0
@@ -1464,6 +1485,35 @@ public class UIKeyframes extends UITimelineCanvas
         this.deferPickCallback = button == 0;
         this.hasDeferredPick = false;
         this.deferredPick = null;
+
+        return true;
+    }
+
+    /** Sample the shared playhead without changing the graph's keyframe selection. */
+    private void sampleScrubbing(UIContext context, long generation)
+    {
+        try
+        {
+            this.moveNoKeyframes(context);
+        }
+        catch (RuntimeException | Error exception)
+        {
+            this.releaseScrubbing(0, generation);
+            throw exception;
+        }
+    }
+
+    /** Retire only this scrub generation; a callback's replacement gesture stays owned. */
+    private boolean releaseScrubbing(int button, long generation)
+    {
+        if (!this.scrubbing || !this.editingOwnership.release(button, generation))
+        {
+            return false;
+        }
+
+        this.scrubbing = false;
+        this.editingGeneration = 0L;
+        this.discardDeferredPick();
 
         return true;
     }
@@ -1637,6 +1687,16 @@ public class UIKeyframes extends UITimelineCanvas
     @Override
     protected boolean subMouseReleased(UIContext context)
     {
+        if (this.scrubbing)
+        {
+            if (this.releaseScrubbing(context.mouseButton, this.editingGeneration))
+            {
+                this.moveNoKeyframes(context);
+            }
+
+            return true;
+        }
+
         if (this.loops.mouseReleased(context)) return true;
         if (context.mouseButton == 0 && this.motionShift.isDragging())
         {
@@ -1712,6 +1772,14 @@ public class UIKeyframes extends UITimelineCanvas
     @Override
     protected void subMouseCanceled(UIContext context)
     {
+        if (this.scrubbing)
+        {
+            this.releaseScrubbing(context.mouseButton, this.editingGeneration);
+            super.subMouseCanceled(context);
+
+            return;
+        }
+
         this.loops.cancel(context);
         if (context.mouseButton == 0) this.motionShift.release(true);
         if (this.editingOwnership.isOwnedBy(context.mouseButton, this.editingGeneration))
@@ -1840,7 +1908,7 @@ public class UIKeyframes extends UITimelineCanvas
     @Override
     protected boolean subMouseScrolled(UIContext context)
     {
-        if (this.motionShift.isDragging()) return true;
+        if (this.scrubbing || this.motionShift.isDragging()) return true;
         if (this.area.isInside(context) && this.stacking)
         {
             this.stackOffset = (float) Math.max(0.05F, this.stackOffset + Math.copySign(Window.isShiftPressed() ? 0.05F : 1, context.mouseWheel));
@@ -1980,6 +2048,11 @@ public class UIKeyframes extends UITimelineCanvas
         if (this.motionShift.isDragging())
         {
             this.motionShift.handleMouse(context);
+            return;
+        }
+        if (this.scrubbing)
+        {
+            this.sampleScrubbing(context, this.editingGeneration);
             return;
         }
 
