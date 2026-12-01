@@ -200,7 +200,7 @@ public class UIKeyframes extends UITimelineCanvas
 
                         for (Keyframe kf : selected)
                         {
-                            kf.setTick(Math.round(kf.getTick()), false);
+                            kf.setTick(sheet.channel.constrainKeyframeTick(kf, Math.round(kf.getTick())), false);
                         }
 
                         sheet.channel.postNotify();
@@ -618,7 +618,7 @@ public class UIKeyframes extends UITimelineCanvas
                             Keyframe kf = current.channel.get(index);
 
                             kf.copy(keyframe);
-                            kf.setTick(tick);
+                            kf.setTick(current.channel.getSourceTick(tick));
                             current.selection.add(index);
                         }
 
@@ -676,7 +676,7 @@ public class UIKeyframes extends UITimelineCanvas
 
             for (Keyframe keyframe : sheet.selection.getSelected())
             {
-                keyframe.setTick(pivot - keyframe.getTick(), false);
+                keyframe.setTick(sheet.channel.constrainKeyframeTick(keyframe, pivot - keyframe.getTick()), false);
             }
 
             sheet.channel.postNotify();
@@ -720,7 +720,7 @@ public class UIKeyframes extends UITimelineCanvas
                 int index = i + min;
                 Keyframe kf = sheet.channel.get(index);
 
-                kf.setTick(minKf.getTick() + i * distance);
+                kf.setTick(sheet.channel.constrainKeyframeTick(kf, minKf.getTick() + i * distance));
             }
 
             sheet.channel.postNotify();
@@ -1081,7 +1081,7 @@ public class UIKeyframes extends UITimelineCanvas
 
         for (Keyframe keyframe : pastedKeyframes.keyframes)
         {
-            keyframe.setTick(keyframe.getTick() - firstX + offset);
+            keyframe.setTick(sheet.channel.getSourceTick(keyframe.getTick() - firstX + offset));
 
             int index = sheet.channel.insert(keyframe.getTick(), keyframe.getValue());
             Keyframe inserted = sheet.channel.get(index);
@@ -2004,7 +2004,7 @@ public class UIKeyframes extends UITimelineCanvas
                     newTick = Math.round(newTick);
                 }
 
-                keyframe.setTick(newTick, true);
+                keyframe.setTick(((KeyframeChannel) keyframe.getParent()).constrainKeyframeTick(keyframe, newTick), true);
             }
         }
         else if (this.dragging == 0 && mouseHasMoved)
