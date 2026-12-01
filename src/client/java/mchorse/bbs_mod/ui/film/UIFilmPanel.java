@@ -3045,11 +3045,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.controller.startRenderFrame(tickDelta);
         this.sceneFrameId++;
-        this.cameraPoseEvaluator.beginFrame(
+        this.cameraPoseEvaluator.beginEditorFrame(
             this.sceneFrameId,
             this.data,
             this.getCursor(),
-            tickDelta,
+            this.runner.getTransition(tickDelta),
             this.runner.isRunning(),
             this.controller.getEntities()
         );
