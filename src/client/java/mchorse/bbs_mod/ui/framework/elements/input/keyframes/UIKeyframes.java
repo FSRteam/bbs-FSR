@@ -1931,7 +1931,6 @@ public class UIKeyframes extends UITimelineCanvas
     {
         this.updateModifierOrder();
         if (this.motionShift.keyPressed(context)) return true;
-        if (this.loops.keyPressed(context)) return true;
 
         if (Window.isCtrlPressed() && (context.isPressed(GLFW.GLFW_KEY_LEFT_ALT) || context.isPressed(GLFW.GLFW_KEY_RIGHT_ALT)))
         {
@@ -1944,6 +1943,7 @@ public class UIKeyframes extends UITimelineCanvas
 
         this.xAxis.stopZoom();
         this.currentGraph.stopZoom();
+        if (this.loops.keyPressed(context)) return true;
 
         if (this.currentGraph != this.dopeSheet && context.isPressed(GLFW.GLFW_KEY_ESCAPE) && !this.single)
         {
