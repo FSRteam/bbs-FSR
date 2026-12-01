@@ -1361,7 +1361,7 @@ public class UIKeyframes extends UITimelineCanvas
 
         this.updateModifierOrder();
 
-        if (this.loops.mouseClicked(context)) return true;
+        if (!this.scaling && !this.stacking && this.loops.mouseClicked(context)) return true;
         if (!this.scaling && !this.stacking && this.motionShift.mouseClicked(context)) return true;
 
         if (this.area.isInside(context))
