@@ -1840,6 +1840,7 @@ public class UIKeyframes extends UITimelineCanvas
     @Override
     protected boolean subMouseScrolled(UIContext context)
     {
+        if (this.motionShift.isDragging()) return true;
         if (this.area.isInside(context) && this.stacking)
         {
             this.stackOffset = (float) Math.max(0.05F, this.stackOffset + Math.copySign(Window.isShiftPressed() ? 0.05F : 1, context.mouseWheel));
