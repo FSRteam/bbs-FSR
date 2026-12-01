@@ -6,6 +6,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.IUIKeyframeGraph;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeGraph;
@@ -122,21 +123,74 @@ public final class UIKeyframeLoops
             });
         }
 
-        UIKeyframeSheet hovered = this.view.getGraph().getSheet(context.mouseY);
+        IUIKeyframeGraph graph = this.view.getGraph();
+        UIKeyframeSheet hovered = graph.getSheet(context.mouseY);
         if (hovered != null)
         {
+            UIElement root = this.view.getRoot();
+            long generation = this.selectionGeneration;
+            KeyframeLoop hit = this.menuHit(context, hovered);
+            if (hit != null) this.addLoopMenu(menu, graph, root, generation, hovered.channel, hit, "");
+
+            int ordinal = 0;
             for (Object entry : hovered.channel.getLoops())
             {
                 KeyframeLoop loop = (KeyframeLoop) entry;
-                String id = loop.id();
-                menu.action(Icons.EDIT, L10n.lang("bbs.ui.keyframes.loop.edit"), () -> this.open(hovered.channel, id));
-                menu.action(Icons.REMOVE, L10n.lang("bbs.ui.keyframes.loop.remove"), () ->
-                {
-                    List<KeyframeChannel<?>> members = this.members(hovered.channel, id);
-                    this.edit(members, () -> KeyframeLoops.remove(members, id), true);
-                });
+                ordinal++;
+                if (hit != null && loop.id().equals(hit.id())) continue;
+                String suffix = " #" + ordinal + " [" + Float.toString(loop.start()) + ", "
+                    + Float.toString(loop.sourceEnd()) + "] → " + Float.toString(loop.end());
+                this.addLoopMenu(menu, graph, root, generation, hovered.channel, loop, suffix);
             }
         }
+    }
+
+    /** Native menu targeting covers the whole loop interval below the ruler. */
+    private KeyframeLoop menuHit(UIContext context, UIKeyframeSheet sheet)
+    {
+        if (!this.view.graphArea.isInside(context)
+            || context.mouseY < this.view.area.y + IUIKeyframeGraph.TOP_MARGIN) return null;
+        for (Object entry : sheet.channel.getLoops())
+        {
+            KeyframeLoop loop = (KeyframeLoop) entry;
+            int start = this.view.toGraphX(loop.start());
+            int end = this.view.toGraphX(sheet.channel.getLoopEnd(loop));
+            if (context.mouseX >= start - 3 && context.mouseX <= end + 4) return loop;
+        }
+        return null;
+    }
+
+    private void addLoopMenu(ContextMenuManager menu, IUIKeyframeGraph graph, UIElement root,
+        long generation, KeyframeChannel<?> channel, KeyframeLoop loop, String suffix)
+    {
+        String id = loop.id();
+        IKey editLabel = L10n.lang("bbs.ui.keyframes.loop.edit");
+        IKey removeLabel = L10n.lang("bbs.ui.keyframes.loop.remove");
+        if (!suffix.isEmpty())
+        {
+            editLabel = IKey.comp(List.of(editLabel, IKey.constant(suffix)));
+            removeLabel = IKey.comp(List.of(removeLabel, IKey.constant(suffix)));
+        }
+        menu.action(Icons.EDIT, editLabel, () ->
+        {
+            if (!this.ownsCreate(graph, root, generation, List.of(channel)) || channel.getLoop(id) == null) return;
+            this.open(channel, id);
+        });
+        menu.action(Icons.REMOVE, removeLabel, () ->
+        {
+            if (!this.ownsCreate(graph, root, generation, List.of(channel)) || channel.getLoop(id) == null) return;
+            List<KeyframeChannel<?>> members = this.members(channel, id);
+            if (id.equals(this.selectedId) && members.stream().anyMatch(member -> member == this.selectedChannel))
+            {
+                this.selectLoop(this.selectedChannel, null);
+            }
+            long removalGeneration = this.selectionGeneration;
+            this.edit(members, () ->
+            {
+                if (!this.ownsCreate(graph, root, removalGeneration, List.of(channel)) || channel.getLoop(id) == null) return;
+                KeyframeLoops.remove(members, id);
+            }, true);
+        });
     }
 
     /** Keep stale menu work from replacing a later loop selection or gesture. */
@@ -186,6 +240,8 @@ public final class UIKeyframeLoops
 
     public void open(KeyframeChannel<?> channel, String id)
     {
+        if (channel == null || channel.getLoop(id) == null) return;
+        this.selectLoop(channel, id);
         UIOverlay.addOverlay(this.view.getContext(), new UIKeyframeLoopOverlay(this, channel, id), 240, 164);
     }
 
