@@ -240,3 +240,208 @@ framebuffer through the existing Minecraft accessor. Keep the latter in client c
 Sound-playing Film clips extend `AudioClip`, as `VideoClip` does; the waveform and
 export paths consume that class. `TrackKind` is the built-in enum of track kinds;
 addon values use their factories and the property tracks described above.
+
+## API 2 recipes: evaluated scenes and editor extensions
+
+These recipes extend the FSR registration and lifecycle rules above. Call
+`BBSApi.requireVersion("my_addon", 2)` before using them. Register subscribers for client events
+from a NeoForge client bootstrap, before BBS client initialization. A bootstrap subscriber can
+register the runtime listeners from `BBSClientReadyEvent`; the early registration events must
+be subscribed before they are posted. The callbacks described here run on the client thread.
+Matrices and UI/render contexts are borrowed: copy the data needed elsewhere and release
+controller-owned resources on shutdown.
+
+### Editor controls and display
+
+`RegisterFormPanelsEvent` accepts a consumer of each `UIForm<?>`. Add a fresh panel with the
+editor's `registerPanel` method. The consumer runs before the shared Material/General panels
+and before a form is assigned, so filter by editor type rather than `editor.form`. The panel
+receives the usual `startEdit` and `finishEdit` calls.
+
+`RegisterReplayActionsEvent` accepts a factory given the film panel and a supplier of the
+currently displayed replay. Multiple selection supplies the first replay; no selection
+supplies null. Resolve the supplier when a control is activated, then capture that replay if a
+dialog should continue editing the same actor after selection changes.
+
+`RegisterTrackStylesEvent.registerLabel(property, IKey)` and the four-argument `register`
+overload add a live localized display label. They do not rename a saved `TrackId` or replace a
+user's configured track style.
+
+`TimelineEvents.OVERLAY` runs over clip and keyframe timelines. Its `toX` function accepts
+absolute film ticks, including fractions; the host includes the clip offset, zoom and scroll.
+`FormPreviewEvents.OVERLAY` runs after the form in both plain and pickable previews. Picking has
+finished, but the preview has not returned to 2D. Restore any GL state changed by the callback.
+
+### Transactions and lifecycle
+
+`FilmEditEvents.CHANGED` receives `(film, values, cause)` once per film in a completed editor
+batch. `cause` is `EDIT`, `UNDO` or `REDO`; undo/redo listeners see the restored values. The list
+is immutable, while its values remain live. Filter by value paths and owners before
+invalidating an addon cache. Intermediate drag samples, loading and playback do not post
+committed edits.
+
+`Films.reset()` detaches and shuts down its controllers, including a recorder. Duplicate
+controller references are shut down once. Pair resources allocated for a controller in
+`FilmEvents.CREATED` with cleanup in `FilmEvents.SHUTDOWN`. Resources owned elsewhere still
+need their own teardown.
+
+### Evaluated transforms, bones and temporary state
+
+`FormPoseEvents` exposes these stages:
+
+| Event | Contribution or observation |
+| --- | --- |
+| `TRANSFORM` | Modify the temporary local `Transform` after saved animation and overlays, before stack or matrix application. The listener's resulting scale is retained. |
+| `PARENT_FRAME` | Observe the parent frame before the form's own transform, with entity, body-part path and transition; model forms participate too. Treat the supplied matrix as read-only. |
+| `MODEL_POSE` | Modify evaluated bones after animation and IK. `RENDER` runs before built-in chain physics; `MATRICES` runs before bone capture and receives a null world-base argument. A walk can reuse a prepared pose, so this is not a once-per-frame notification. |
+| `CLAIM_CHAIN` | Return true to exclude a typed `FormBone` chain from built-in physics. Any claimant wins. Base ownership on the form's current bone settings, which participate in physics-cache invalidation. |
+| `PIVOT_OFFSETS` | Request external offsets in the default pivot-frame walk. Callers choosing an explicit `applyStretch` value keep that choice. |
+| `ANCHOR` | Return a non-null temporary resolved anchor without mutating the saved anchor. Each listener receives the previous listener's result. |
+| `ACTOR_BEFORE` | Prepare state for the actor before its anchors and form matrices are resolved. |
+
+`FormRenderer.createTransform()` returns the animation/overlay result without addon
+`TRANSFORM` contributions. Use `createEvaluatedTransform(transition)` when those contributions
+are required. Edit the temporary transform or evaluated model pose, never saved keys from a
+pose callback.
+
+The same form may be evaluated repeatedly during a displayed frame, for different views or
+matrix walks. Do not advance a simulation in these callbacks. An addon evaluating animation
+targets for its own solver must suppress its own contributions during that evaluation while
+retaining the ancestors it needs. The addon owns that scope and its simulation cache. Restore
+the scope even when evaluation fails, for example:
+
+```java
+boolean previous = evaluatingTargets;
+evaluatingTargets = true;
+try
+{
+    evaluateAnimationTargets();
+}
+finally
+{
+    evaluatingTargets = previous;
+}
+```
+
+The corresponding pose listener checks `evaluatingTargets` before contributing. Scope state to
+the solver that owns the evaluation; an unrelated addon or ancestor must not be disabled by
+that guard. Listeners compose in registration order, and multiple solvers must agree which
+bones they own.
+
+### Viewport tools
+
+A form panel implements `FormEditorTool` to expose its selected `UIPropTransform` and origin
+for LOCAL/PARENT/WORLD space. Null relinquishes control. The animation-state editor takes
+priority, followed by FSR's body-part attachment gizmo mode. Otherwise, an active panel with a
+non-null `getGizmoTransform()` supplies the editable transform and transform hotkeys; a
+non-null `getGizmoOrigin(...)` supplies its origin, while null uses the host's fallback origin.
+The transform's gesture callbacks provide edit/undo boundaries.
+
+`RegisterFilmToolsEvent` registers a factory for a `FilmEditorTool` attached to each scene-owning
+film controller. A tool can supply a `FilmTarget`, answer `startGizmo`, consume click/release/key
+input, update a HUD, draw in the world, and clean up through `stopTool`. Null target/start
+answers leave the built-in tool in control. Target overrides are not queried when the
+controller has no editable target. Input is offered in registration order; tools must honor
+the controller's current editing state and clean up their gestures on stop or removal.
+
+On FSR, `renderTool` receives
+`mchorse.bbs_mod.client.rendering.context.IBbsWorldRenderContext`. Each viewport has its own
+camera, matrices and pass state. `FilmGizmoEvents.DRAW` runs for visual placement and stencil
+picking; use identical placement in both, handle a null stencil in the visual callback, and
+balance `PoseStack` pushes. The first listener returning true owns that draw.
+
+### Structure fragments and renderer attachments
+
+`StructureRenderEvents.RENDER` runs after structure data is loaded, including during picking.
+Return true after drawing a replacement to suppress the original draw. Create a
+`StructureRenderPart` for each independently cached fragment. Its `render(context, matrix)`
+applies a local matrix and uses the structure renderer's block, transparency, shader and block
+entity paths without re-entering `StructureRenderEvents`.
+
+`StructureRenderPart.createData` copies size, block positions and block-entity NBT. Treat shared
+source data as read-only. Recreate a part when its data or biome changes; resource rebakes are
+handled by its renderer.
+
+Use a static typed key for transient renderer-owned state:
+
+```java
+private static final RenderAttachment<Map<String, Object>> CACHE = new RenderAttachment<>();
+
+private static Map<String, Object> cacheFor(FormRenderer<?> renderer)
+{
+    Map<String, Object> cache = CACHE.get(renderer);
+    if (cache == null)
+    {
+        cache = new HashMap<>();
+        CACHE.set(renderer, cache);
+    }
+    return cache;
+}
+```
+
+Here `RenderAttachment` is in `mchorse.bbs_mod.api.client.render`; the other types are
+`java.util.Map`, `java.util.HashMap` and `mchorse.bbs_mod.forms.renderers.FormRenderer`. State
+lives on the renderer and may refer back to its owner without a global owner map. It is not
+saved or copied with a form. `CACHE.remove(renderer)` detaches a value; it does not dispose any
+native resources inside it. Release those resources explicitly at scene/owner teardown before
+removing the attachment. Attachments do not add automatic disposal or saved fields to direct
+`new Form()` templates; those still require the addon's own value/storage design.
+
+### Migrating addon property names
+
+Register read aliases during common addon initialization on both sides, before loading
+documents:
+
+```java
+FormPropertyAliases.register("old_addon_mass", "my_addon:mass");
+```
+
+`FormPropertyAliases` is in `mchorse.bbs_mod.api`. This is a direct old-property-to-namespaced-
+property mapping; neither name may contain a form-path slash. Register consistently before any
+saved forms or tracks are read, and register the new value through the form modifier/factory
+as usual.
+
+Form values, disabled-track names, legacy track maps and structured property tracks read the
+old spelling and write the canonical spelling. Bone and material names are not renamed. When
+both spellings occur, the canonical value/track wins regardless of input order. Unknown value
+factories remain preserved as raw tracks with the migrated address.
+
+Open and save a legacy document once with the updated addon installed. Its namespaced values
+then survive saving while the addon is absent. Without the addon that declares an alias, BBS
+cannot infer ownership of an arbitrary old unnamespaced key.
+
+### Track categories and numeric shortcuts
+
+Subscribe from a NeoForge client bootstrap before BBS posts `RegisterTrackCategoriesEvent`:
+
+```java
+@Subscribe
+public void onTrackCategories(RegisterTrackCategoriesEvent event)
+{
+    event.register(new TrackCategory("my_addon:effects", Icons.PARTICLE,
+        IKey.constant("Effects"), IKey.constant("Effect tracks")),
+        (track, owned) -> owned && track.kind() == TrackKind.PROPERTY
+            && track.subject().startsWith("my_addon:"));
+}
+```
+
+`TrackCategory` and `TrackCategories` live in `mchorse.bbs_mod.api.client.editor`. Register the
+subscriber itself using the `EventBus.INSTANCE.register(...)` bootstrap route described
+above. Category registration finishes before keybind settings load; an API2 runtime callback
+is too late for this event. IDs must be namespaced and unique, and late or duplicate
+registrations are rejected.
+
+Rules receive a `TrackId`, including the owning form path, and whether the track belongs to a
+form. Addon rules run before built-in classification; the first matching rule wins. Addon
+categories follow the built-in categories in registration order. Film and animation-state
+editors both use the registry. An addon button appears only when the selected part has matching
+tracks; animation states still exclude solver tracks. All Tracks includes matching addon
+tracks too, and an active category that becomes empty falls back to Form.
+
+Shortcuts address visible category positions, excluding All Tracks. The first ten defaults
+are `1` through `9`, then `0`; later slots start unbound. BBS creates as many configurable
+slots as registered categories, under the existing replay-editor keybind settings. Existing
+`tab_1` through `tab_5` overrides remain. Visible buttons keep registry order when categories
+disappear and reappear, including when the bar wraps, so the slot sequence follows that visible
+order. No addon key handler is needed. `RegisterKeybindsEvent.register(KeyCombo)` also accepts
+individual dynamically created combos for other addon actions.
