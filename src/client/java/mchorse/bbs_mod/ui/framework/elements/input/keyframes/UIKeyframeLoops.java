@@ -86,7 +86,9 @@ public final class UIKeyframeLoops
             }
         }
 
-        if (complete && KeyframeLoops.canCreate(channels, start, end))
+        boolean canCreate = complete && KeyframeLoops.canCreate(channels, start, end);
+        String problem = end <= start ? "selection_duration" : !complete ? "selection_range" : "selection_overlap";
+        if (!channels.isEmpty())
         {
             float sourceStart = start;
             float sourceEnd = end;
@@ -96,6 +98,11 @@ public final class UIKeyframeLoops
             menu.action(Icons.REFRESH, L10n.lang("bbs.ui.keyframes.loop.create"), () ->
             {
                 if (!this.ownsCreate(graph, root, generation, channels)) return;
+                if (!canCreate)
+                {
+                    context.notify(L10n.lang("bbs.ui.keyframes.loop." + problem), Colors.BLUE);
+                    return;
+                }
                 Map<UIKeyframeSheet, List<Keyframe>> selection = this.captureSelection(graph);
                 KeyframeLoop[] created = new KeyframeLoop[1];
                 long[] createdGeneration = new long[1];
