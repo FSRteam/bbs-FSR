@@ -2003,8 +2003,6 @@ public class UIKeyframes extends UITimelineCanvas
 
             this.renderBackground(context);
             this.currentGraph.render(context);
-            this.loops.render(context);
-            this.motionShift.render(context);
 
             this.renderMarquee(context);
 
@@ -2029,6 +2027,8 @@ public class UIKeyframes extends UITimelineCanvas
 
     protected void renderOverlay(UIContext context)
     {
+        this.loops.render(context);
+        this.motionShift.render(context);
         this.currentGraph.renderTopmostKeyframes(context);
     }
 
