@@ -566,6 +566,12 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
         return this.category;
     }
 
+    /** Preserve the native public name alongside existing FSR callers. */
+    public void pickReplayCategory()
+    {
+        this.pickPlayerCategory();
+    }
+
     public void pickPlayerCategory()
     {
         if (this.actionsMode || this.category != TrackCategories.REPLAY)
