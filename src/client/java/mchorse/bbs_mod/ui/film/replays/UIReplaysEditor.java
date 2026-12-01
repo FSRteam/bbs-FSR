@@ -971,6 +971,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
                     this.sectionsToggle.removeFromParent();
                 }
                 this.actionsToggle.removeFromParent();
+                this.partHeader.removeFromParent();
                 this.add(this.iconBar, this.sectionsToggle, this.actionsToggle, this.replayTransform, this.partHeader);
             }
 
