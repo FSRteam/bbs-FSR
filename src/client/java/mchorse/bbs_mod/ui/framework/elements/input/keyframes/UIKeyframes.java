@@ -1278,6 +1278,11 @@ public class UIKeyframes extends UITimelineCanvas
             }
 
             c = Math.max(c, keyframes.size());
+            if (!property.channel.getLoops().isEmpty())
+            {
+                max = Math.max(max, (int) Math.ceil(property.channel.getLength()));
+                c = Math.max(c, 2);
+            }
         }
 
         if (c <= 1)
