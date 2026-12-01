@@ -1325,7 +1325,7 @@ public class UIFilmController extends UIElement implements GizmoViewport
         return Icons.CAMERA;
     }
 
-    private IKey getOrbitModeLabel(int povMode)
+    public static IKey getOrbitModeLabel(int povMode)
     {
         return CAMERA_MODE_LABELS[Math.floorMod(povMode, CAMERA_MODE_COUNT)];
     }
@@ -1340,7 +1340,7 @@ public class UIFilmController extends UIElement implements GizmoViewport
         UIChoiceMenu.of(CAMERA_MODES)
             .current(this.getPovMode())
             .icon(this::getOrbitModeIcon)
-            .label(this::getOrbitModeLabel)
+            .label(UIFilmController::getOrbitModeLabel)
             .build(menu, this::setPov);
     }
 
