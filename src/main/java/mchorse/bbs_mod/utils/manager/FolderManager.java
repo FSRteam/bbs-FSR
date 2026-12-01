@@ -22,6 +22,8 @@ public abstract class FolderManager <T extends ValueGroup> implements IManager<T
 {
     protected Supplier<File> folder;
 
+    private final ThreadLocal<ResolverRoot> resolverRoot = new ThreadLocal<>();
+
     public FolderManager(Supplier<File> folder)
     {
         this.folder = folder;
@@ -29,7 +31,8 @@ public abstract class FolderManager <T extends ValueGroup> implements IManager<T
 
     public File getFolder()
     {
-        File file = this.folder == null ? null : this.folder.get();
+        ResolverRoot scoped = this.resolverRoot.get();
+        File file = scoped == null ? (this.folder == null ? null : this.folder.get()) : scoped.folder;
 
         if (file == null)
         {
@@ -283,6 +286,13 @@ public abstract class FolderManager <T extends ValueGroup> implements IManager<T
 
     private File getCanonicalRoot()
     {
+        ResolverRoot scoped = this.resolverRoot.get();
+
+        if (scoped != null && scoped.captured)
+        {
+            return scoped.root == null ? null : scoped.root.toFile();
+        }
+
         try
         {
             File root = this.getFolder();
@@ -348,5 +358,93 @@ public abstract class FolderManager <T extends ValueGroup> implements IManager<T
     protected String getExtension()
     {
         return ".json";
+    }
+
+    /** Preserve the raw base folder before applying virtual public-folder policy once. */
+    final RootScope scopedResolverRoot()
+    {
+        ResolverRoot previous = this.resolverRoot.get();
+        File folder = previous == null ? (this.folder == null ? null : this.folder.get()) : previous.folder;
+        ResolverRoot current = new ResolverRoot(folder);
+
+        if (previous != null && previous.captured)
+        {
+            current.root = previous.root;
+            current.captured = true;
+        }
+
+        RootScope scope = new RootScope(previous, current);
+
+        try
+        {
+            this.resolverRoot.set(current);
+
+            if (!current.captured)
+            {
+                File root = this.getCanonicalRoot();
+
+                current.root = root == null ? null : root.toPath();
+                current.captured = true;
+            }
+
+            return scope;
+        }
+        catch (RuntimeException | Error e)
+        {
+            scope.close();
+
+            throw e;
+        }
+    }
+
+    private static final class ResolverRoot
+    {
+        private final File folder;
+        private Path root;
+        private boolean captured;
+
+        private ResolverRoot(File folder)
+        {
+            this.folder = folder;
+        }
+    }
+
+    /** Remove an outermost root or restore the exact outer raw/canonical pair on every unwind. */
+    final class RootScope implements AutoCloseable
+    {
+        private final ResolverRoot previous;
+        private final ResolverRoot current;
+        private boolean closed;
+
+        private RootScope(ResolverRoot previous, ResolverRoot current)
+        {
+            this.previous = previous;
+            this.current = current;
+        }
+
+        Path rootPath()
+        {
+            return this.current.root;
+        }
+
+        @Override
+        public void close()
+        {
+            if (this.closed)
+            {
+                return;
+            }
+
+            this.closed = true;
+
+            if (this.previous == null)
+            {
+                resolverRoot.remove();
+            }
+            else
+            {
+                resolverRoot.set(this.previous);
+            }
+        }
     }
 }
