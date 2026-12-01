@@ -551,7 +551,9 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
 
     public void selectBodyPart(String path)
     {
-        if (this.replay == null || Objects.equals(this.selectedPart, path)) return;
+        if (this.replay == null) return;
+        this.setActionsMode(false);
+        if (Objects.equals(this.selectedPart, path)) return;
         this.selectedPart = this.replaysList.setBodyPartsReplay(this.replay, path);
         this.selectedPartsByReplay.put(this.replay.getId(), this.selectedPart);
         this.updateChannelsList();
