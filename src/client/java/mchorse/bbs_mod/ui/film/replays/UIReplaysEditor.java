@@ -1540,6 +1540,16 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
             || this.transformOverlayCount != BBSSettings.recordingTransformOverlays.get())) this.updateChannelsList();
         this.partHeader.setVisible(!this.actionsMode && this.keyframeEditor != null && !this.keyframeEditor.view.isEditing()
             && this.keyframeEditor.view.getGraph() == this.keyframeEditor.view.getDopeSheet());
+        if (this.partHeader.isVisible())
+        {
+            int width = Math.min(this.keyframeEditor.view.getLabelWidth(), this.keyframeEditor.view.area.w);
+
+            if (this.partHeader.area.w != width)
+            {
+                this.partHeader.w(width).resize();
+            }
+        }
+
         /* Hide category bar while the "edit track" overlay is open */
         boolean barVisible = this.timelineVisible
                 && (this.actionsMode || this.keyframeEditor == null || !this.keyframeEditor.view.isEditing());
