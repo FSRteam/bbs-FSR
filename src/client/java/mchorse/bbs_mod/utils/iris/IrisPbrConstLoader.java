@@ -229,6 +229,11 @@ public class IrisPbrConstLoader implements PBRTextureLoader
         private final Texture texture;
         private Runnable release;
 
+        public SharedTexture(Texture texture)
+        {
+            this(texture, null);
+        }
+
         public SharedTexture(Texture texture, Runnable release)
         {
             this.texture = texture;
