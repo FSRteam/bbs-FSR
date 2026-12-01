@@ -180,7 +180,9 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
         public void render(UIContext context)
         {
             context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.chromeSurface());
-            context.batcher.text(UIReplaysEditor.this.getSelectedPartName(), this.area.x + 5, this.area.y + 6);
+            context.batcher.text(context.batcher.getFont().limitToWidth(
+                UIReplaysEditor.this.getSelectedPartName(), Math.max(0, this.area.w - 14)),
+                this.area.x + 5, this.area.y + 6);
             super.render(context);
         }
     };
@@ -443,6 +445,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
 
         TrackCategories.registerShortcuts(this.keys(), this::visibleCategories, this::setCategory);
 
+        this.partHeader.tooltip(() -> L10n.lang("bbs.ui.film.replays.selected_body_part").format(this.getSelectedPartName()).get());
         this.add(this.iconBar, this.sectionsToggle, this.actionsToggle, this.replayTransform, this.partHeader);
         this.keys().register(Keys.TRANSFORMATIONS_TRANSLATE, () -> this.startReplayHotkey(TransformOp.TRANSLATE))
             .active(this::isReplayGizmo).category(UIKeys.FILM_REPLAY_TITLE);
