@@ -449,12 +449,19 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
     public boolean addKeyframe(int mouseX, int mouseY)
     {
         float tick = (float) this.keyframes.fromGraphX(mouseX);
-        UIKeyframeSheet sheet = this.sheet;
 
         if (!Window.isShiftPressed())
         {
             tick = Math.round(tick);
         }
+
+        return this.addKeyframeAt(tick, mouseY);
+    }
+
+    @Override
+    public boolean addKeyframeAt(float tick, int mouseY)
+    {
+        UIKeyframeSheet sheet = this.sheet;
 
         if (sheet != null)
         {
