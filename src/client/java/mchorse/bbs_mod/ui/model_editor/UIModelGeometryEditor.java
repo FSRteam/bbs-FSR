@@ -210,7 +210,7 @@ public class UIModelGeometryEditor extends UIElement
         this.tree.context(this::fillNodeMenu);
         this.search = new UISearchList<>(this.tree);
         this.search.label(UIKeys.GENERAL_SEARCH);
-        this.search.h(20 + UIModelTree.ROW * 6);
+        this.search.h(20 + UIModelTree.ROW * 6).expand();
 
         /* The verbs over the tree, the list idiom of the panel: adding goes under the picked row —
          * a group, or a cube in its group. Duplicating and removing work on the pick from the row's
@@ -981,10 +981,13 @@ public class UIModelGeometryEditor extends UIElement
         Vector3f turned = new Vector3f(this.anchor.rotate).sub(this.anchorApplied.rotate);
         boolean euler = this.anchor.rotationMode == Transform.RotationMode.EULER && this.anchorApplied.rotationMode == Transform.RotationMode.EULER;
         boolean scaled = !this.anchor.scale.equals(this.anchorApplied.scale);
+        boolean translated = step.x != 0F || step.y != 0F || step.z != 0F;
+        boolean rotated = !group.initial.rotate.equals(degrees, EPSILON);
+        boolean changed = translated || rotated;
 
         this.anchorApplied.copy(this.anchor);
 
-        if (step.x != 0F || step.y != 0F || step.z != 0F)
+        if (translated)
         {
             if (typed)
             {
@@ -1012,7 +1015,7 @@ public class UIModelGeometryEditor extends UIElement
             group.initial.translate.set(this.anchor.translate);
         }
 
-        if (!group.initial.rotate.equals(degrees, EPSILON))
+        if (rotated)
         {
             group.initial.rotate.set(degrees);
         }
@@ -1050,7 +1053,13 @@ public class UIModelGeometryEditor extends UIElement
             if (this.branchScale.scale(this.anchor.scale))
             {
                 this.dirty.addAll(this.branchScale.groups());
+                changed = true;
             }
+        }
+
+        if (changed && gesture && this.transformGestureBefore != null && this.groupGestureUndoLabel == null)
+        {
+            this.groupGestureUndoLabel = this.groupUndoLabel(group.id, this.transform.getOp() == TransformOp.SCALE);
         }
     }
 
@@ -1721,21 +1730,29 @@ public class UIModelGeometryEditor extends UIElement
             return;
         }
 
-        int picked = this.pickedGroups().size();
-
         this.applyAnchor();
 
         /* A scale of the branch is a step of its own, by its own name: the steps of a gesture merge
          * under the first one's, and a gesture can switch from scaling to moving on the way. */
         boolean scaling = this.transform.isEditing() && this.transform.getOp() == TransformOp.SCALE;
-        IKey label = scaling
-            ? UIKeys.MODEL_EDITOR_MODEL_UNDO_SCALE.format(group.id)
-            : picked > 1
-                ? UIKeys.MODEL_EDITOR_MODEL_UNDO_TRANSFORM_MANY.format(picked)
-                : UIKeys.MODEL_EDITOR_MODEL_UNDO_TRANSFORM.format(group.id);
+        IKey label = this.groupUndoLabel(group.id, scaling);
 
         this.modelPanel.pushModelEdit(new ModelEditUndo(this.modelPanel, label.get(), (scaling ? "scale:" : "transform:") + group.id, this.before, this.snapshot()));
         this.before = null;
+    }
+
+    private IKey groupUndoLabel(String group, boolean scaling)
+    {
+        if (scaling)
+        {
+            return UIKeys.MODEL_EDITOR_MODEL_UNDO_SCALE.format(group);
+        }
+
+        int picked = this.pickedGroups().size();
+
+        return picked > 1
+            ? UIKeys.MODEL_EDITOR_MODEL_UNDO_TRANSFORM_MANY.format(picked)
+            : UIKeys.MODEL_EDITOR_MODEL_UNDO_TRANSFORM.format(group);
     }
 
     /** A change of the cube rows: every cube of the pick by it. */
@@ -1821,17 +1838,22 @@ public class UIModelGeometryEditor extends UIElement
 
     private MapType cubeGestureBefore;
     private MapType transformGestureBefore;
+    /* The active operation can change during a gesture and is cleared before the finish callback. */
+    private IKey groupGestureUndoLabel;
 
     private void beginTransformGesture()
     {
         this.endEdit();
         this.transformGestureBefore = this.model == null ? null : this.snapshot();
+        this.groupGestureUndoLabel = null;
     }
 
     private void finishTransformGesture(boolean accept)
     {
         MapType before = this.transformGestureBefore;
+        IKey groupLabel = this.groupGestureUndoLabel;
         this.transformGestureBefore = null;
+        this.groupGestureUndoLabel = null;
 
         if (before == null || this.model == null) return;
 
@@ -1841,9 +1863,15 @@ public class UIModelGeometryEditor extends UIElement
             ModelNode leader = this.leaderNode();
             if (!before.equals(after) && leader != null)
             {
-                IKey label = leader.isCube()
-                    ? this.cubesLabel(UIKeys.MODEL_EDITOR_MODEL_UNDO_CUBE_TRANSFORM, this.pickedCubes().size())
-                    : UIKeys.MODEL_EDITOR_MODEL_UNDO_TRANSFORM.format(leader.group());
+                IKey label = groupLabel;
+
+                if (label == null)
+                {
+                    label = leader.isCube()
+                        ? this.cubesLabel(UIKeys.MODEL_EDITOR_MODEL_UNDO_CUBE_TRANSFORM, this.pickedCubes().size())
+                        : this.groupUndoLabel(leader.group(), false);
+                }
+
                 this.modelPanel.pushModelEdit(new ModelEditUndo(this.modelPanel, label.get(), null, before, after));
             }
             this.endEdit();
