@@ -14,8 +14,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.DataPath;
 import mchorse.bbs_mod.utils.repos.IRepository;
 
-import java.util.Comparator;
-
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -68,7 +66,7 @@ public class UIFilmOverlayPanel extends UIDataOverlayPanel<Film>
             Map<String, String> versions = new LinkedHashMap<>();
             String name = id.substring(id.lastIndexOf('/') + 1);
 
-            keys.stream().sorted(Comparator.reverseOrder()).forEach((key) ->
+            keys.forEach((key) ->
             {
                 String date = key.substring(key.lastIndexOf('/') + name.length() + 2);
                 String[] parts = date.split("_");

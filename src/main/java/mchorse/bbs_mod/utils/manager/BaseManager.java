@@ -108,9 +108,9 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
             }
 
             return Arrays.stream(files)
+                .sorted(Comparator.comparing(File::getName).reversed())
                 .map((file) -> this.getBackupKey(prefixes, file, rootPath))
                 .filter((key) -> key != null)
-                .sorted(Comparator.reverseOrder())
                 .toList();
         }
         catch (IOException | SecurityException e)
