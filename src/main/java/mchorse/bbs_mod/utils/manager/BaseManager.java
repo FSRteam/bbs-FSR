@@ -313,9 +313,9 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
                     return key;
                 }
             }
-            catch (IOException | SecurityException e)
+            catch (IOException | RuntimeException e)
             {
-                /* An unreadable address must not turn another entry into a loader key. */
+                /* A loader may reject a candidate; keep trying exact contained addresses. */
             }
         }
 
