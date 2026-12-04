@@ -1125,20 +1125,35 @@ public class UIModelConfigEditor extends UIElement
 
     private void removeItem(ArmorSlotValue slot)
     {
-        if (slot == null)
+        ModelConfig config = this.data;
+
+        if (config == null || slot == null)
         {
             return;
         }
 
         ModelConfig.ItemSlotList list = this.itemsList();
+        int index = CollectionUtils.getIndex(list.getAllTyped(), slot);
+
+        if (index < 0)
+        {
+            return;
+        }
 
         BaseValue.edit(list, (v) ->
         {
-            list.getAllTyped().remove(this.items.list.indexOf(slot));
+            /* Pre-notify listeners can reorder or remove slots before this edit runs. */
+            int currentIndex = CollectionUtils.getIndex(list.getAllTyped(), slot);
+
+            if (currentIndex >= 0)
+            {
+                list.getAllTyped().remove(currentIndex);
+            }
+
             list.sync();
         });
 
-        this.data.rebuild();
+        config.rebuild();
         this.fillItems();
     }
 
