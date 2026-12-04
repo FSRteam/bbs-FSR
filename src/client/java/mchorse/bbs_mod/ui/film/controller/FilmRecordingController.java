@@ -5,6 +5,7 @@ import java.util.List;
 import org.joml.Vector2i;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.api.client.editor.TrackCategories;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.data.types.BaseType;
@@ -346,7 +347,7 @@ public class FilmRecordingController
             UIKeys.FILM_CONTROLLER_RECORD_TITLE,
             UIKeys.FILM_CONTROLLER_RECORD_DESCRIPTION,
             this::startRecording,
-            this.controller.panel.replayEditor.getCategory() == UIReplaysEditor.ReplayCategory.POSE
+            this.controller.panel.replayEditor.getCategory() == TrackCategories.POSE
         );
         UIIcon icon = new UIIcon(Icons.UPLOAD, (b) -> panel.submit(Arrays.asList("outside")));
 
