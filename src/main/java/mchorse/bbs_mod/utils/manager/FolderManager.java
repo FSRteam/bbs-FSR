@@ -305,7 +305,7 @@ public abstract class FolderManager <T extends ValueGroup> implements IManager<T
         }
     }
 
-    private File getContainedFile(Path root, File candidate, boolean allowRoot)
+    final File getContainedFile(Path root, File candidate, boolean allowRoot)
     {
         try
         {

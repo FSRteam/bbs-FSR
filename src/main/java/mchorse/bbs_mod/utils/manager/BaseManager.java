@@ -92,7 +92,7 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
 
             String name = StringUtils.fileName(id.replace('\\', '/'));
             List<String> prefixes = this.getBackupPrefixes(id, original, rootPath);
-            File folder = this.getBackupFolder(prefixes, new File(original.getParentFile(), "_" + name), rootPath);
+            File folder = this.getBackupFolder(new File(original.getParentFile(), "_" + name), rootPath);
 
             if (folder == null)
             {
@@ -236,9 +236,8 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
                     }
 
                     String filename = StringUtils.fileName(id.replace('\\', '/'));
-                    List<String> prefixes = this.getBackupPrefixes(id, file, rootPath);
                     File backupFolder = new File(parent, "_" + filename);
-                    File validatedParent = this.getBackupFolder(prefixes, backupFolder, rootPath);
+                    File validatedParent = this.getBackupFolder(backupFolder, rootPath);
                     File backupFile = new File(backupFolder, filename + "." + backupFileName + this.getExtension());
 
                     if (validatedParent == null)
@@ -296,27 +295,10 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
         return logicalPrefix.equals(physicalPrefix) ? List.of(logicalPrefix) : List.of(logicalPrefix, physicalPrefix);
     }
 
-    /** Validate a public folder address against the archive parent selected by the original file. */
-    private File getBackupFolder(List<String> prefixes, File expected, Path rootPath) throws IOException
+    /** Validate the physical archive while keeping its raw storage path. Public keys are checked by the loader. */
+    private File getBackupFolder(File expected, Path rootPath)
     {
-        File canonicalExpected = expected.getCanonicalFile();
-
-        if (!canonicalExpected.toPath().startsWith(rootPath))
-        {
-            return null;
-        }
-
-        for (String prefix : prefixes)
-        {
-            File folder = this.getFolder(prefix);
-
-            if (folder != null && canonicalExpected.equals(folder.getCanonicalFile()))
-            {
-                return folder;
-            }
-        }
-
-        return null;
+        return this.getContainedFile(rootPath, expected, true) == null ? null : expected;
     }
 
     /** Return only a public key whose virtual loader reaches this exact contained archive entry. */
