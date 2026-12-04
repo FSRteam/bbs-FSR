@@ -45,6 +45,7 @@ public class FilmRecordingController
     List<String> recordingGroups;
 
     BaseType recordingOld;
+    private Replay recordingReplay;
 
 
     public boolean isRecording()
@@ -111,6 +112,13 @@ public class FilmRecordingController
             return;
         }
 
+        Replay replay = this.controller.getReplay();
+
+        if (replay == null)
+        {
+            return;
+        }
+
         boolean transformRecording = groups != null && groups.contains(ReplayKeyframes.GROUP_TRANSFORM);
 
         if (transformRecording && this.controller.controlled != null)
@@ -122,8 +130,8 @@ public class FilmRecordingController
         this.recording = true;
         this.recordingCountdown = Math.max(0, TimeUtils.toTick(BBSSettings.recordingCountdown.get()));
         this.recordingGroups = groups;
-
-        this.recordingOld = transformRecording ? this.controller.getReplay().properties.toData() : this.controller.getReplay().keyframes.toData();
+        this.recordingReplay = replay;
+        this.recordingOld = transformRecording ? replay.properties.toData() : replay.keyframes.toData();
 
         if (transformRecording)
         {
@@ -194,10 +202,24 @@ public class FilmRecordingController
             return;
         }
 
+        if (this.discardIfReplayReplaced())
+        {
+            if (this.controller.controlled != null)
+            {
+                this.controller.toggleControl();
+            }
+
+            return;
+        }
+
         boolean transformRecording = this.hasTransformRecordingGroup();
+        Replay replay = this.recordingReplay;
+        BaseType oldData = this.recordingOld;
 
         this.recording = false;
         this.recordingGroups = null;
+        this.recordingReplay = null;
+        this.recordingOld = null;
 
         if (!transformRecording && this.controller.controlled != null)
         {
@@ -216,9 +238,7 @@ public class FilmRecordingController
             return;
         }
 
-        Replay replay = this.controller.getReplay();
-
-        if (replay != null && this.recordingOld != null)
+        if (oldData != null)
         {
             if (transformRecording)
             {
@@ -232,7 +252,7 @@ public class FilmRecordingController
 
                 BaseType newData = replay.properties.toData();
 
-                replay.properties.fromData(this.recordingOld);
+                replay.properties.fromData(oldData);
                 replay.properties.preNotify();
                 replay.properties.fromData(newData);
                 replay.properties.postNotify();
@@ -251,16 +271,52 @@ public class FilmRecordingController
 
                 BaseType newData = replay.keyframes.toData();
 
-                replay.keyframes.fromData(this.recordingOld);
+                replay.keyframes.fromData(oldData);
                 replay.keyframes.preNotify();
                 replay.keyframes.fromData(newData);
                 replay.keyframes.postNotify();
             }
-
-            this.recordingOld = null;
         }
 
         this.controller.setMouseMode(ClientNetwork.isIsBBSModOnServer() ? 0 : 1);
+    }
+
+    /** A replaced replay no longer owns the in-progress take or its starting cursor. */
+    boolean discardIfReplayReplaced()
+    {
+        if (!this.recording)
+        {
+            return false;
+        }
+
+        Film film = this.controller.panel.getData();
+        Replay replay = film == null ? null : film.replays.getById(this.recordingReplay.getId());
+
+        if (replay == this.recordingReplay && replay.enabled.get())
+        {
+            return false;
+        }
+
+        this.recording = false;
+        this.recordingCountdown = 0;
+        this.recordingGroups = null;
+        this.recordingReplay = null;
+        this.recordingOld = null;
+
+        RunnerCameraController runner = this.controller.panel.getRunner();
+
+        if (runner.isRunning())
+        {
+            float cursor = runner.getCursor(0F);
+
+            this.controller.panel.togglePlayback();
+            runner.setCursor(cursor);
+        }
+
+        this.controller.setMouseMode(ClientNetwork.isIsBBSModOnServer() ? 0 : 1);
+        this.controller.toggleMousePointer(false);
+
+        return true;
     }
 
     public void pickRecording()

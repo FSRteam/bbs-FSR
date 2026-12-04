@@ -538,11 +538,11 @@ public class UIFilmController extends UIElement implements GizmoViewport
         entities.clear();
         entities.putAll(this.editorController.getEntities());
 
-        this.restoreControl(controlledKey);
+        this.restoreControl(controlledKey, this.recorder.discardIfReplayReplaced());
     }
 
-    /** Rebind control by replay ID after stubs change; only a missing body ends the take. */
-    private void restoreControl(String key)
+    /** Rebind control by replay ID after stubs change, or release it when the take was discarded. */
+    private void restoreControl(String key, boolean recordingDiscarded)
     {
         if (key == null)
         {
@@ -551,7 +551,7 @@ public class UIFilmController extends UIElement implements GizmoViewport
 
         IEntity rebuilt = this.getEntities().get(key);
 
-        if (rebuilt == null)
+        if (rebuilt == null || recordingDiscarded)
         {
             if (this.previousEntity != null)
             {

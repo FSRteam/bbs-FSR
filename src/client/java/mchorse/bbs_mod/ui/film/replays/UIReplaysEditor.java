@@ -1621,11 +1621,19 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
         super.applyUndoData(data);
 
         List<Integer> selection = DataStorageUtils.intListFromData(data.getList("selection"));
-        List<Integer> currentIndices = this.replaysList.replays.getCurrentIndices();
-
         Replay savedReplay = data.has("replay_id") ? this.film.replays.getById(data.getString("replay_id"))
             : CollectionUtils.getSafe(this.film.replays.getList(), data.getInt("replay"));
-        if (savedReplay != null) this.selectedPartsByReplay.put(savedReplay.getId(), data.getString("body_part"));
+
+        if (savedReplay != null)
+        {
+            this.selectedPartsByReplay.put(savedReplay.getId(), data.getString("body_part"));
+        }
+        else
+        {
+            /* With no focused replay, setReplay will skip the list refresh in scrollToReplay. */
+            this.replaysList.replays.refreshReplayList();
+        }
+
         this.setReplay(
                 savedReplay,
                 true,
@@ -1650,6 +1658,8 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
         }
         else
         {
+            List<Integer> currentIndices = this.replaysList.replays.getCurrentIndices();
+
             currentIndices.clear();
             currentIndices.addAll(selection);
         }

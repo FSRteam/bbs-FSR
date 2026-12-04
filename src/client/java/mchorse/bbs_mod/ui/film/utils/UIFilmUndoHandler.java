@@ -1,7 +1,11 @@
 package mchorse.bbs_mod.ui.film.utils;
 
 import mchorse.bbs_mod.client.film.collaboration.BBSFilmCollaborationBridge;
+import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.FormProperties;
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
@@ -17,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 public class UIFilmUndoHandler extends UIFormUndoHandler
@@ -84,25 +89,52 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
     @Override
     protected void handleUndoApplied(IUndo<ValueGroup> undo, boolean redo)
     {
+        UIFilmPanel panel = (UIFilmPanel) this.uiElement;
         List<List<String>> paths = new ArrayList<>();
 
-        collectPaths(undo, paths);
-        BBSFilmCollaborationBridge.captureCommittedPaths((UIFilmPanel) this.uiElement, paths);
+        /* Replay membership and copied forms must follow the restored data at the restored cursor. */
+        if (collectPaths(undo, paths, panel.getController().isRecording()))
+        {
+            panel.getController().createEntities();
+        }
+
+        BBSFilmCollaborationBridge.captureCommittedPaths(panel, paths);
     }
 
-    private static void collectPaths(IUndo<?> undo, List<List<String>> paths)
+    private static boolean collectPaths(IUndo<?> undo, List<List<String>> paths, boolean recording)
     {
         if (undo instanceof ValueChangeUndo change)
         {
             paths.add(List.copyOf(change.getName().strings));
+
+            BaseValue value = change.getAppliedValue();
+
+            if (value instanceof Film film && change.oldValue instanceof MapType before && change.newValue instanceof MapType after)
+            {
+                String replays = film.replays.getId();
+
+                /* Loading the whole Film replaces the live Replay objects, even for a camera edit. */
+                return recording || !Objects.equals(before.get(replays), after.get(replays));
+            }
+
+            return value instanceof Replays || value instanceof Replay
+                || (value != null && value.getParent() instanceof Replay replay
+                    && (value == replay.enabled || value == replay.form));
         }
-        else if (undo instanceof CompoundUndo<?> compound)
+
+        if (undo instanceof CompoundUndo<?> compound)
         {
+            boolean rebuild = false;
+
             for (IUndo<?> child : compound.getUndos())
             {
-                collectPaths(child, paths);
+                rebuild |= collectPaths(child, paths, recording);
             }
+
+            return rebuild;
         }
+
+        return false;
     }
 
     /** New property channels need their factory metadata before the server can resolve child ids. */
