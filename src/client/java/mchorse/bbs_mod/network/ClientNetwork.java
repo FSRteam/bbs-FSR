@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.network;
 
+import io.netty.buffer.ByteBufUtil;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
@@ -43,6 +44,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.VarInt;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -68,13 +70,12 @@ public class ClientNetwork
     private static boolean lifecycleListenerRegistered;
 
     private static volatile boolean isBBSModOnServer;
-    private static final int STRUCTURE_CUT_CAPABILITY_MAGIC = 0x46535243;
-    private static final int STRUCTURE_CUT_CAPABILITY_VERSION = 1;
     private static final int ACTOR_MERGE_TRAILER_MAGIC = 0x46535241;
     private static final int ACTOR_MERGE_TRAILER_VERSION = 1;
     private static Connection cutCapabilityConnection;
     private static UUID cutCapabilityGeneration;
     private static boolean cutRequestIdsSupported;
+    private static boolean longStructurePathsSupported;
 
     public static void resetHandshake()
     {
@@ -83,6 +84,7 @@ public class ClientNetwork
         cutCapabilityConnection = null;
         cutCapabilityGeneration = null;
         cutRequestIdsSupported = false;
+        longStructurePathsSupported = false;
         client.execute(StructureCut::releaseRetired);
 
         crusher.clearOwner(previous);
@@ -336,6 +338,21 @@ public class ClientNetwork
             return this.isCurrent() && cutRequestIdsSupported && this.scope.connection() == cutCapabilityConnection
                 && this.scope.generation().equals(cutCapabilityGeneration);
         }
+
+        /** Check the negotiated path length and the raw request envelope before reserving a cut. */
+        public boolean acceptsPath(String path)
+        {
+            if (!this.isCurrent() || path.length() > structurePathLength())
+            {
+                return false;
+            }
+
+            int fixedBytes = 2 * Long.BYTES + (this.supportsRequestIds() ? 2 * Long.BYTES : 0);
+            int pathBytes = ByteBufUtil.utf8Bytes(path);
+
+            return pathBytes + VarInt.getByteSize(pathBytes) + fixedBytes
+                <= NetworkCompat.MAX_SERVERBOUND_RAW_PAYLOAD_BYTES;
+        }
     }
 
     /* Handlers */
@@ -549,6 +566,7 @@ public class ClientNetwork
     private static void handleHandshakePacket(Minecraft client, ClientPayloadScope scope, FriendlyByteBuf buf)
     {
         boolean supportsIds = false;
+        boolean supportsLongPaths = false;
 
         try
         {
@@ -556,20 +574,22 @@ public class ClientNetwork
 
             if (buf.isReadable())
             {
-                if (buf.readableBytes() != 6 || buf.readInt() != STRUCTURE_CUT_CAPABILITY_MAGIC
-                    || buf.readUnsignedByte() != STRUCTURE_CUT_CAPABILITY_VERSION)
+                if (buf.readableBytes() != 6 || buf.readInt() != ServerNetwork.STRUCTURE_CUT_CAPABILITY_MAGIC)
                 {
                     return;
                 }
 
+                int version = buf.readUnsignedByte();
                 int capability = buf.readUnsignedByte();
 
-                if (capability > 1)
+                if ((version != ServerNetwork.STRUCTURE_CUT_CAPABILITY_VERSION
+                    && version != ServerNetwork.STRUCTURE_PATH_CAPABILITY_VERSION) || capability > 1)
                 {
                     return;
                 }
 
                 supportsIds = capability == 1;
+                supportsLongPaths = supportsIds && version == ServerNetwork.STRUCTURE_PATH_CAPABILITY_VERSION;
             }
         }
         catch (RuntimeException e)
@@ -583,12 +603,14 @@ public class ClientNetwork
         }
 
         boolean acceptedCapability = supportsIds;
+        boolean acceptedLongPaths = supportsLongPaths;
         executeIfCurrent(client, scope, false, () ->
         {
             isBBSModOnServer = true;
             cutCapabilityConnection = scope.connection();
             cutCapabilityGeneration = scope.generation();
             cutRequestIdsSupported = acceptedCapability;
+            longStructurePathsSupported = acceptedLongPaths;
         });
     }
 
@@ -1214,7 +1236,7 @@ public class ClientNetwork
         try
         {
             saved = buf.readBoolean();
-            name = buf.readUtf(256);
+            name = buf.readUtf(ServerNetwork.MAX_STRUCTURE_PATH_LENGTH);
         }
         catch (RuntimeException e)
         {
@@ -1234,7 +1256,7 @@ public class ClientNetwork
         try
         {
             saved = buf.readBoolean();
-            name = buf.readUtf(256);
+            name = buf.readUtf(ServerNetwork.MAX_STRUCTURE_PATH_LENGTH);
 
             if (buf.readableBytes() == 0)
             {
@@ -1457,7 +1479,7 @@ public class ClientNetwork
     {
         FriendlyByteBuf buf = NetworkCompat.createBuffer();
 
-        buf.writeUtf(name, 256);
+        buf.writeUtf(name, structurePathLength());
         buf.writeBlockPos(from);
         buf.writeBlockPos(to);
 
@@ -1474,7 +1496,7 @@ public class ClientNetwork
     {
         FriendlyByteBuf buf = NetworkCompat.createBuffer();
 
-        buf.writeUtf(name, 256);
+        buf.writeUtf(name, structurePathLength());
         buf.writeBlockPos(from);
         buf.writeBlockPos(to);
 
@@ -1484,6 +1506,17 @@ public class ClientNetwork
         }
 
         NetworkCompatClient.sendToServer(ServerNetwork.SERVER_CUT_STRUCTURE, buf);
+    }
+
+    private static int structurePathLength()
+    {
+        if (longStructurePathsSupported && cutCapabilityConnection == getCurrentTransport(Minecraft.getInstance())
+            && connectionGate.isCurrent(cutCapabilityGeneration))
+        {
+            return ServerNetwork.MAX_STRUCTURE_PATH_LENGTH;
+        }
+
+        return ServerNetwork.LEGACY_STRUCTURE_PATH_LENGTH;
     }
 
     public static void sendPauseFilm(String filmId)

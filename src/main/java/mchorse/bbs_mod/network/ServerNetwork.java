@@ -68,8 +68,11 @@ import java.util.concurrent.TimeUnit;
 
 public class ServerNetwork
 {
-    private static final int STRUCTURE_CUT_CAPABILITY_MAGIC = 0x46535243;
-    private static final int STRUCTURE_CUT_CAPABILITY_VERSION = 1;
+    static final int STRUCTURE_CUT_CAPABILITY_MAGIC = 0x46535243;
+    static final int STRUCTURE_CUT_CAPABILITY_VERSION = 1;
+    static final int STRUCTURE_PATH_CAPABILITY_VERSION = 2;
+    static final int LEGACY_STRUCTURE_PATH_LENGTH = 256;
+    static final int MAX_STRUCTURE_PATH_LENGTH = NetworkCompat.MAX_SERVERBOUND_RAW_PAYLOAD_BYTES;
     private static final int ACTOR_MERGE_TRAILER_MAGIC = 0x46535241;
     private static final int ACTOR_MERGE_TRAILER_VERSION = 1;
     private static final Logger LOGGER = LoggerFactory.getLogger("bbs-network");
@@ -2106,7 +2109,7 @@ public class ServerNetwork
 
         try
         {
-            name = buf.readUtf(256);
+            name = buf.readUtf(MAX_STRUCTURE_PATH_LENGTH);
             from = buf.readBlockPos();
             to = buf.readBlockPos();
         }
@@ -2128,7 +2131,7 @@ public class ServerNetwork
             FriendlyByteBuf reply = NetworkCompat.createBuffer();
 
             reply.writeBoolean(saved);
-            reply.writeUtf(name, 256);
+            reply.writeUtf(name, MAX_STRUCTURE_PATH_LENGTH);
 
             NetworkCompat.sendToPlayer(player, CLIENT_STRUCTURE_SAVED, reply);
         });
@@ -2153,7 +2156,7 @@ public class ServerNetwork
 
         try
         {
-            name = buf.readUtf(256);
+            name = buf.readUtf(MAX_STRUCTURE_PATH_LENGTH);
             from = buf.readBlockPos();
             to = buf.readBlockPos();
 
@@ -2193,7 +2196,7 @@ public class ServerNetwork
             FriendlyByteBuf reply = NetworkCompat.createBuffer();
 
             reply.writeBoolean(saved);
-            reply.writeUtf(name, 256);
+            reply.writeUtf(name, MAX_STRUCTURE_PATH_LENGTH);
 
             if (requestId != null)
             {
@@ -3106,7 +3109,11 @@ public class ServerNetwork
         LOGGER.info("[BBS-SEM] topic=net.handshake player={} state=send_start", player.getGameProfile().getName());
         NetworkCompat.sendToPlayer(player, ServerNetwork.CLIENT_HANDSHAKE, createHandshakeBuf(server));
         /* Old clients reject a trailer; the first packet still completes their exact legacy handshake. */
-        NetworkCompat.sendToPlayer(player, ServerNetwork.CLIENT_HANDSHAKE, createStructureCutCapabilityHandshakeBuf(server));
+        NetworkCompat.sendToPlayer(player, ServerNetwork.CLIENT_HANDSHAKE,
+            createStructureCutCapabilityHandshakeBuf(server, STRUCTURE_CUT_CAPABILITY_VERSION));
+        /* Clients that only understand version 1 still negotiate request IDs. */
+        NetworkCompat.sendToPlayer(player, ServerNetwork.CLIENT_HANDSHAKE,
+            createStructureCutCapabilityHandshakeBuf(server, STRUCTURE_PATH_CAPABILITY_VERSION));
         LOGGER.info("[BBS-SEM] topic=net.handshake player={} state=send_done", player.getGameProfile().getName());
     }
 
@@ -3126,11 +3133,11 @@ public class ServerNetwork
         return buf;
     }
 
-    private static FriendlyByteBuf createStructureCutCapabilityHandshakeBuf(MinecraftServer server)
+    private static FriendlyByteBuf createStructureCutCapabilityHandshakeBuf(MinecraftServer server, int version)
     {
         FriendlyByteBuf buf = createHandshakeBuf(server);
         buf.writeInt(STRUCTURE_CUT_CAPABILITY_MAGIC);
-        buf.writeByte(STRUCTURE_CUT_CAPABILITY_VERSION);
+        buf.writeByte(version);
         buf.writeBoolean(true);
         return buf;
     }

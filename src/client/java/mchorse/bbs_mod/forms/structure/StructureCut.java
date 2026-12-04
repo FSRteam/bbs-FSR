@@ -141,12 +141,12 @@ public class StructureCut
 
         ClientNetwork.StructureCutScope scope = ClientNetwork.captureStructureCutScope();
 
-        if (scope == null)
+        if (scope == null || !scope.acceptsPath(Objects.requireNonNull(name)))
         {
             return false;
         }
 
-        Pending accepted = new Pending(UUID.randomUUID(), scope.supportsRequestIds(), Objects.requireNonNull(name),
+        Pending accepted = new Pending(UUID.randomUUID(), scope.supportsRequestIds(), name,
             Objects.requireNonNull(min).immutable(), Objects.requireNonNull(max).immutable(), selectionRevision, callback, scope);
 
         if (!reservedNames.computeIfAbsent(scope.connection(), (connection) -> new HashSet<>()).add(name))
