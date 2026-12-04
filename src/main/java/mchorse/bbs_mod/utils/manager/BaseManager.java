@@ -283,13 +283,7 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
         String physicalParent = rootPath.relativize(original.getParentFile().getCanonicalFile().toPath())
             .toString().replace(File.separatorChar, '/');
 
-        /* A physical path is only a second address candidate, never the public key by itself. */
-        if (physicalParent.indexOf('\\') >= 0 || (physicalParent.length() >= 2
-            && Character.isLetter(physicalParent.charAt(0)) && physicalParent.charAt(1) == ':'))
-        {
-            return List.of(logicalPrefix);
-        }
-
+        /* The virtual loader and same-file check decide whether this physical address is a public key. */
         String physicalPrefix = (physicalParent.isEmpty() ? "" : physicalParent + "/") + "_" + name + "/";
 
         return logicalPrefix.equals(physicalPrefix) ? List.of(logicalPrefix) : List.of(logicalPrefix, physicalPrefix);
