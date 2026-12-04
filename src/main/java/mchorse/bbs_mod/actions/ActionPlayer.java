@@ -881,6 +881,11 @@ public class ActionPlayer
 
     public void apply(LivingEntity actor, Replay replay, float tick, boolean ticking)
     {
+        if (this.stopping)
+        {
+            return;
+        }
+
         if (!this.hasRuntimeAuthority())
         {
             this.requestForcedStop();
@@ -901,6 +906,11 @@ public class ActionPlayer
             actorEntity.setPickUpItems(replay.actorPickup.get());
         }
 
+        return this.applyPoseSafely(actor, replay, tick, ticking);
+    }
+
+    private boolean applyPoseSafely(LivingEntity actor, Replay replay, float tick, boolean ticking)
+    {
         double x = replay.keyframes.x.interpolate(tick);
         double y = replay.keyframes.y.interpolate(tick);
         double z = replay.keyframes.z.interpolate(tick);
@@ -1073,6 +1083,13 @@ public class ActionPlayer
 
     private void applyAction()
     {
+        if (this.stopping)
+        {
+            this.closeAllContainerLids();
+
+            return;
+        }
+
         boolean authorityRequired = FilmActionAuthorityPolicy.requiresAdministrator(this.film);
 
         if (!this.hasRuntimeAuthority(authorityRequired))
@@ -1090,6 +1107,11 @@ public class ActionPlayer
         {
             for (int i = 0; i < list.size(); i++)
             {
+                if (this.stopping)
+                {
+                    break;
+                }
+
                 Replay replay = list.get(i);
 
                 if (i == this.exception)
@@ -1126,9 +1148,14 @@ public class ActionPlayer
                             this.fakePlayer,
                         this.film,
                         replay.getTick(this.tick),
-                        () -> this.hasRuntimeAuthority(authorityRequired)
+                        () -> !this.stopping && this.hasRuntimeAuthority(authorityRequired)
                     );
                 });
+
+                if (this.stopping)
+                {
+                    break;
+                }
 
                 if (!continued || !this.hasRuntimeAuthority(authorityRequired))
                 {
@@ -1138,6 +1165,21 @@ public class ActionPlayer
                 }
             }
         })));
+
+        if (this.stopping)
+        {
+            this.closeAllContainerLids();
+
+            return;
+        }
+
+        if (!this.hasRuntimeAuthority(authorityRequired))
+        {
+            this.requestForcedStop();
+            this.closeAllContainerLids();
+
+            return;
+        }
 
         /* Chests the clips of this tick still hold open go up, the rest come
          * down - including when the film was scrubbed rather than played */
@@ -1358,25 +1400,102 @@ public class ActionPlayer
     {
         if (this.stopping || !this.hasRuntimeAuthority())
         {
-            this.requestForcedStop();
+            if (!this.stopping)
+            {
+                this.requestForcedStop();
+            }
 
             return;
         }
 
         this.tick = tick;
 
-        for (Map.Entry<String, LivingEntity> entry : this.actors.entrySet())
+        /* Pickup is sampled before ranges, whose callbacks may override it. */
+        for (Map.Entry<String, LivingEntity> entry : new ArrayList<>(this.actors.entrySet()))
         {
+            if (this.stopping)
+            {
+                return;
+            }
+
+            if (!this.hasRuntimeAuthority())
+            {
+                this.requestForcedStop();
+
+                return;
+            }
+
+            if (this.actors.get(entry.getKey()) != entry.getValue())
+            {
+                continue;
+            }
+
+            Replay replay = (Replay) this.film.replays.get(entry.getKey());
+
+            if (replay != null && entry.getValue() instanceof ActorEntity actor)
+            {
+                actor.setPickUpItems(replay.actorPickup.get());
+            }
+        }
+
+        if (this.stopping)
+        {
+            return;
+        }
+
+        if (!this.hasRuntimeAuthority())
+        {
+            this.requestForcedStop();
+
+            return;
+        }
+
+        this.applySeekRanges(tick);
+
+        if (this.stopping)
+        {
+            return;
+        }
+
+        if (!this.hasRuntimeAuthority())
+        {
+            this.requestForcedStop();
+
+            return;
+        }
+
+        /* Ranges finish before the full destination pose. Only current bodies
+         * receive it; the pose helper does not resample pickup. */
+        for (Map.Entry<String, LivingEntity> entry : new ArrayList<>(this.actors.entrySet()))
+        {
+            if (this.stopping)
+            {
+                return;
+            }
+
+            if (!this.hasRuntimeAuthority())
+            {
+                this.requestForcedStop();
+
+                return;
+            }
+
+            if (this.actors.get(entry.getKey()) != entry.getValue())
+            {
+                continue;
+            }
+
             Replay replay = (Replay) this.film.replays.get(entry.getKey());
 
             if (replay != null)
             {
-                this.applySafely(entry.getValue(), replay, tick, false);
+                float poseTick = this.tick;
+                poseTick = replay.getTick((int) poseTick) + (poseTick - (int) poseTick);
+                this.applyPoseSafely(entry.getValue(), replay, poseTick, false);
             }
         }
 
-        this.applySeekRanges(tick);
-        this.currentTickActionApplied = tick >= 0;
+        this.currentTickActionApplied = this.tick >= 0;
     }
 
     /** Seek updates held range state without replaying one-shot mutations. */
@@ -1403,6 +1522,11 @@ public class ActionPlayer
 
                 for (Clip clip : replay.actions.getClips(replayTick))
                 {
+                    if (this.stopping)
+                    {
+                        return;
+                    }
+
                     if (!this.hasRuntimeAuthority())
                     {
                         this.requestForcedStop();
@@ -1416,10 +1540,37 @@ public class ActionPlayer
                         && relative >= 0L && relative < clip.duration.get())
                     {
                         action.applyRange(actor, this.fakePlayer, this.film, replay, replayTick);
+
+                        if (this.stopping)
+                        {
+                            return;
+                        }
+
+                        if (!this.hasRuntimeAuthority())
+                        {
+                            this.requestForcedStop();
+
+                            return;
+                        }
                     }
                 }
             }
         })));
+
+        if (this.stopping)
+        {
+            this.closeAllContainerLids();
+
+            return;
+        }
+
+        if (!this.hasRuntimeAuthority())
+        {
+            this.requestForcedStop();
+            this.closeAllContainerLids();
+
+            return;
+        }
 
         this.fakePlayer.flushLids();
     }
@@ -1439,7 +1590,7 @@ public class ActionPlayer
     /** Nothing asks for a lid any more, so every one the film opened closes. */
     private void closeAllContainerLids()
     {
-        this.fakePlayer.flushLids();
+        this.fakePlayer.closeLids();
     }
 
     private void requestFullResync()

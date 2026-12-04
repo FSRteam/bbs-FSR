@@ -206,7 +206,7 @@ public class Replay extends ValueGroup
         List<Clip> clips = this.actions.getClips(tick);
 
         return applyAuthorizedActions(clips, continueAuthorized, (action) ->
-            action.apply(actor, fakePlayer, film, this, tick));
+            action.apply(actor, fakePlayer, film, this, tick, continueAuthorized));
     }
 
     static boolean applyAuthorizedActions(

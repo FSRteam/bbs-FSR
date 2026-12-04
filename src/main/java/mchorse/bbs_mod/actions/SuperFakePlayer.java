@@ -108,6 +108,13 @@ public class SuperFakePlayer extends ServerPlayer
         this.wantedLids.clear();
     }
 
+    /** Cancel pending opens before closing the lids owned by this runtime. */
+    void closeLids()
+    {
+        this.wantedLids.clear();
+        this.flushLids();
+    }
+
     protected SuperFakePlayer(ServerLevel world, GameProfile profile)
     {
         super(world.getServer(), world, profile, ClientInformation.createDefault());
