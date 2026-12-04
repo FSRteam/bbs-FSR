@@ -57,6 +57,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.pose.UIPoseEditor;
 import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
 import mchorse.bbs_mod.ui.utils.values.UIValues;
+import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.Pose;
@@ -1633,16 +1634,23 @@ public class UIModelConfigEditor extends UIElement
 
     private void removeWeld(WeldValue weld)
     {
-        if (weld == null)
+        ModelConfig config = this.data;
+
+        if (config == null || weld == null)
         {
             return;
         }
 
-        ModelConfig config = this.data;
+        int index = CollectionUtils.getIndex(config.welds.getAllTyped(), weld);
+
+        if (index < 0)
+        {
+            return;
+        }
 
         BaseValue.edit(config.welds, (v) ->
         {
-            config.welds.getAllTyped().remove(this.weldList.indexOf(weld));
+            config.welds.getAllTyped().remove(index);
             config.welds.sync();
         });
 
