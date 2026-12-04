@@ -108,7 +108,8 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
             }
 
             return Arrays.stream(files)
-                .sorted(Comparator.comparing(File::getName).reversed())
+                .sorted(Comparator.comparing((File file) ->
+                    file.getName().substring(0, file.getName().length() - this.getExtension().length())).reversed())
                 .map((file) -> this.getBackupKey(prefixes, file, rootPath))
                 .filter((key) -> key != null)
                 .toList();
