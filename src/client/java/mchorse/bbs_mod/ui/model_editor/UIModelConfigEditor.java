@@ -1095,7 +1095,7 @@ public class UIModelConfigEditor extends UIElement
         ArmorSlotValue copy = new ArmorSlotValue("");
 
         copy.fromData(this.presetData(slot));
-        this.insertItem(copy, this.items.list.indexOf(slot) + 1);
+        this.insertItem(copy, CollectionUtils.getIndex(this.itemsList().getAllTyped(), slot) + 1);
     }
 
     /** Put a slot into the shown hand's list (at the end for {@code index < 0}) and pick it, so its settings are up at once. */
@@ -1619,7 +1619,7 @@ public class UIModelConfigEditor extends UIElement
         WeldValue copy = new WeldValue("");
 
         copy.fromData(weld.toData());
-        this.insertWeld(copy, this.weldList.indexOf(weld) + 1);
+        this.insertWeld(copy, CollectionUtils.getIndex(this.data.welds.getAllTyped(), weld) + 1);
     }
 
     /** Put a weld into the list (at the end for {@code index < 0}) and pick it, so its settings are up at once. */
@@ -1665,7 +1665,14 @@ public class UIModelConfigEditor extends UIElement
 
         BaseValue.edit(config.welds, (v) ->
         {
-            config.welds.getAllTyped().remove(index);
+            /* Pre-notify listeners can reorder or remove welds before this edit runs. */
+            int currentIndex = CollectionUtils.getIndex(config.welds.getAllTyped(), weld);
+
+            if (currentIndex >= 0)
+            {
+                config.welds.getAllTyped().remove(currentIndex);
+            }
+
             config.welds.sync();
         });
 
