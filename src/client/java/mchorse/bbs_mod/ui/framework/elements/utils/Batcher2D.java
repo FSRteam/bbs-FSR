@@ -144,6 +144,7 @@ public class Batcher2D
             BufferUploader.drawWithShader(mesh);
         }
 
+        this.context.flush();
         this.restoreDepth();
     }
 
@@ -1464,6 +1465,7 @@ public class Batcher2D
 
         BBSProfiler.count(BBSProfiler.Section.UI_DRAW_CALLS);
         this.context.drawString(this.font.getRenderer(), label, drawX, drawY, color, shadow);
+        this.context.flush();
         /* drawString() calls flushIfUnmanaged() internally which calls flush().
          * flush() re-enables depth test and may change depth func via the text
          * RenderType's setupRenderState().  Restore the depth func BBS expects. */
