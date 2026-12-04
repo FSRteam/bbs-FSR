@@ -702,18 +702,26 @@ public class ActionPlayer
         return true;
     }
 
-    /** Re-send the existing full map when a player starts tracking one of this film's bodies. */
+    /** Refresh the current cast for a player who starts tracking one of its bodies. */
     boolean sendActorsToTrackingPlayer(ServerPlayer player, ActorEntity actor)
     {
-        for (LivingEntity body : this.actors.values())
+        if (this.stopping || !actor.isPlaybackVisibleTo(player))
         {
-            if (body == actor)
-            {
-                ServerNetwork.sendActors(player, this.film.getId(), this.actors);
+            return false;
+        }
 
-                if (!this.film.getId().equals(actor.getFilmId())
-                    || this.actors.get(actor.getReplayId()) != actor)
+        for (Map.Entry<String, LivingEntity> entry : this.actors.entrySet())
+        {
+            if (entry.getValue() == actor)
+            {
+                String filmId = this.film.getId();
+                String replayId = entry.getKey();
+
+                ServerNetwork.sendActorsForTracking(player, filmId, this.actors);
+
+                if (!filmId.equals(actor.getFilmId()) || !replayId.equals(actor.getReplayId()))
                 {
+                    ServerNetwork.sendActor(player, filmId, replayId, actor.getId());
                     actor.sendReplayPairing(player);
                 }
 

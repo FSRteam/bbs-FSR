@@ -150,6 +150,7 @@ public class ClientNetwork
         registerClientReceiver(ServerNetwork.CLIENT_SHARED_FORM, ClientNetwork::handleShareFormPacket);
         registerClientReceiver(ServerNetwork.CLIENT_ENTITY_FORM, ClientNetwork::handleEntityFormPacket);
         registerClientReceiver(ServerNetwork.CLIENT_ACTORS, ClientNetwork::handleActorsPacket);
+        registerClientReceiver(NetworkCompat.ACTOR_TRACKING_S2C, (client, scope, buf) -> handleActorsPacket(client, scope, buf, true));
         registerClientReceiver(ServerNetwork.CLIENT_GUN_PROPERTIES, ClientNetwork::handleGunPropertiesPacket);
         registerClientReceiver(ServerNetwork.CLIENT_PAUSE_FILM, ClientNetwork::handlePauseFilmPacket);
         registerClientReceiver(ServerNetwork.CLIENT_SELECTED_SLOT, ClientNetwork::handleSelectedSlotPacket);
@@ -908,6 +909,11 @@ public class ClientNetwork
 
     private static void handleActorsPacket(Minecraft client, ClientPayloadScope scope, FriendlyByteBuf buf)
     {
+        handleActorsPacket(client, scope, buf, false);
+    }
+
+    private static void handleActorsPacket(Minecraft client, ClientPayloadScope scope, FriendlyByteBuf buf, boolean tracking)
+    {
         ClientLevel level = client.level;
         Map<String, Integer> actors = new HashMap<>();
         String filmId;
@@ -934,7 +940,7 @@ public class ClientNetwork
 
             if (buf.isReadable())
             {
-                if (count != 1 || buf.readableBytes() != Integer.BYTES + Byte.BYTES
+                if (tracking || count != 1 || buf.readableBytes() != Integer.BYTES + Byte.BYTES
                     || buf.readInt() != ACTOR_MERGE_TRAILER_MAGIC
                     || buf.readUnsignedByte() != ACTOR_MERGE_TRAILER_VERSION)
                 {
@@ -963,13 +969,19 @@ public class ClientNetwork
                 return;
             }
 
-            if (mergeActors)
+            Films films = BBSModClient.getFilms();
+
+            if (tracking)
             {
-                BBSModClient.getFilms().updateActors(filmId, actors, true);
+                films.seedActorMappings(filmId, actors);
+            }
+            else if (mergeActors)
+            {
+                films.updateActors(filmId, actors, true);
             }
             else
             {
-                BBSModClient.getFilms().updateActors(filmId, actors);
+                films.updateActors(filmId, actors);
             }
 
             if (BBSModClient.getDashboardIfCreated() == null)
@@ -981,7 +993,7 @@ public class ClientNetwork
 
             if (panel != null)
             {
-                panel.updateActors(filmId, BBSModClient.getFilms().getActors(filmId));
+                panel.updateActors(filmId, films.getActors(filmId));
             }
         });
     }

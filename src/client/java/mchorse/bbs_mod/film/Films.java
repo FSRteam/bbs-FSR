@@ -480,6 +480,14 @@ public class Films
         }
     }
 
+    /** Fill in the cast for a late watcher without overwriting individually tracked pairings. */
+    public void seedActorMappings(String filmId, Map<String, Integer> actors)
+    {
+        Map<String, Integer> knownActors = this.actors.computeIfAbsent(filmId, key -> new HashMap<>());
+
+        actors.forEach(knownActors::putIfAbsent);
+    }
+
     public Map<String, Integer> getActors(String filmId)
     {
         return this.actors.get(filmId);

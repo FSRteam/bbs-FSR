@@ -3179,6 +3179,17 @@ public class ServerNetwork
 
     public static void sendActors(ServerPlayer player, String filmId, Map<String, LivingEntity> actors)
     {
+        sendActors(player, filmId, actors, false);
+    }
+
+    /** Refresh the cast for a late watcher, retaining any independent pairings the client knows. */
+    public static void sendActorsForTracking(ServerPlayer player, String filmId, Map<String, LivingEntity> actors)
+    {
+        sendActors(player, filmId, actors, true);
+    }
+
+    private static void sendActors(ServerPlayer player, String filmId, Map<String, LivingEntity> actors, boolean tracking)
+    {
         if (actors.size() > MAX_ACTOR_ENTRIES)
         {
             LOGGER.warn("[BBS-SEM] topic=net.actors phase=send result=reject reason=entry_limit film={} entries={} max={}",
@@ -3199,7 +3210,10 @@ public class ServerNetwork
             buf.writeInt(entry.getValue().getId());
         }
 
-        NetworkCompat.sendToPlayer(player, CLIENT_ACTORS, buf);
+        if (!tracking || !NetworkCompat.trySendActorTrackingMap(player, buf))
+        {
+            NetworkCompat.sendToPlayer(player, CLIENT_ACTORS, buf);
+        }
     }
 
     /** Send one replay pairing using the versioned merge trailer on the legacy c12 envelope. */
