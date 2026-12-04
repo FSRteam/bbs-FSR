@@ -51,7 +51,7 @@ public class UIWeldList extends UIEntryList<WeldValue>
         int textY = y + (this.scroll.scrollItemSize - font.getHeight()) / 2;
         int iconY = y + this.scroll.scrollItemSize / 2;
         int arrow = font.getWidth(ARROW);
-        int x0 = x + 4;
+        int x0 = x + this.rowContentX(element);
 
         /* Both ends get the same slice of what's left once the arrow and the two side icons are paid for. */
         int name = Math.max(0, this.rowContentEnd(x) - x0 - arrow - 2 * (ICON_GAP + ICON_SIZE)) / 2;
