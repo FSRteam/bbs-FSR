@@ -586,13 +586,13 @@ public class BBSModClient
         PlayerSkins.init(new File(parentFile, "skin_cache"));
         provider.register(new PlayerSkinSourcePack());
 
+        postAddonEvent(new RegisterTrackCategoriesEvent());
+        TrackCategories.finishRegistration();
         KeybindSettings.registerClasses();
 
         /* Before the settings file below is built: it reads the classes, and the addon combos
          * have to be among them. */
         postAddonEvent(new RegisterKeybindsEvent());
-        postAddonEvent(new RegisterTrackCategoriesEvent());
-        TrackCategories.finishRegistration();
 
         BBSMod.setupConfig(Icons.KEY_CAP, "keybinds", new File(BBSMod.getSettingsFolder(), "keybinds.json"), KeybindSettings::register);
 
@@ -613,7 +613,6 @@ public class BBSModClient
         postAddonEvent(new RegisterFormRenderersEvent());
         postAddonEvent(new RegisterFormEditorsEvent());
         postAddonEvent(new RegisterFormPanelsEvent());
-        postAddonEvent(new RegisterPreviewOverlaysEvent());
         postAddonEvent(new RegisterReplayActionsEvent());
         postAddonEvent(new RegisterClipPanelsEvent());
         UIKeyframeFactory.setup();
@@ -622,9 +621,10 @@ public class BBSModClient
         postAddonEvent(new RegisterValueWidgetsEvent());
         postAddonEvent(new RegisterClipRenderersEvent());
         postAddonEvent(new RegisterTrackStylesEvent());
-        postAddonEvent(new RegisterFilmToolsEvent());
         FrameOverlays.setup();
         postAddonEvent(new RegisterFrameOverlaysEvent());
+        postAddonEvent(new RegisterPreviewOverlaysEvent());
+        postAddonEvent(new RegisterFilmToolsEvent());
         postAddonEvent(new RegisterImportersEvent());
 
         BBSSettings.language.postCallback((v, f) -> reloadLanguage(getLanguageKey()));
