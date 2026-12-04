@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.utils.bones;
 
+import mchorse.bbs_mod.cubic.IBoneHierarchy;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -136,6 +137,11 @@ public class UIBoneTreeList extends UIStringList
      */
     public void setHierarchy(IModel model, Predicate<String> hidden)
     {
+        this.setHierarchy((IBoneHierarchy) model, hidden);
+    }
+
+    public void setHierarchy(IBoneHierarchy model, Predicate<String> hidden)
+    {
         this.metas.clear();
 
         if (model != null)
@@ -180,6 +186,11 @@ public class UIBoneTreeList extends UIStringList
      * lists used to just remove disabled bones from the hierarchy-ordered key list.
      */
     public void fillBones(IModel model, Collection<String> hidden)
+    {
+        this.fillBones((IBoneHierarchy) model, hidden);
+    }
+
+    public void fillBones(IBoneHierarchy model, Collection<String> hidden)
     {
         this.clear();
         this.metas.clear();
@@ -273,7 +284,7 @@ public class UIBoneTreeList extends UIStringList
     /* Building the intermediate node tree */
 
     /** A bone (and its visible subtree); a hidden bone dissolves into its children in place. */
-    private static List<Node> boneNodes(IModel model, Collection<String> bones, Predicate<String> hidden)
+    private static List<Node> boneNodes(IBoneHierarchy model, Collection<String> bones, Predicate<String> hidden)
     {
         List<Node> nodes = new ArrayList<>();
 
