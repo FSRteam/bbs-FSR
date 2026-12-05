@@ -1556,6 +1556,10 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             for (Object value : child.channel.getKeyframes())
             {
                 int x = this.keyframes.toGraphX(((Keyframe) value).getTick());
+
+                if (x < cullMinX) continue;
+                if (x > cullMaxX) break;
+
                 context.batcher.fillRect(builder, matrix, x - 2, my - 2, 4, 4, color, color, color, color);
             }
         }
@@ -1680,6 +1684,10 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                 for (Object value : sheet.channel.getKeyframes())
                 {
                     int x = this.keyframes.toGraphX(((Keyframe) value).getTick());
+
+                    if (x < area.x - CULL_MARGIN) continue;
+                    if (x > area.ex() + CULL_MARGIN) break;
+
                     int color = section.color() | Colors.A100;
 
                     context.batcher.fillRect(builder, matrix, x - 3, y - 3, 6, 6, color, color, color, color);
