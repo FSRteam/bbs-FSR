@@ -1308,6 +1308,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         public boolean consume(FormRenderingContext context, ModelInstance model)
         {
             boolean matches = this.available
+                && !FormPoseEvents.MODEL_POSE.hasListeners()
                 && context.modelRenderer
                 && context.isPicking()
                 && this.context == context
@@ -1414,7 +1415,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
                 pose.capture();
             }
 
-            this.available = true;
+            this.available = !FormPoseEvents.MODEL_POSE.hasListeners();
         }
 
         public void invalidate()
@@ -1424,6 +1425,8 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         private boolean matches(Object owner, IEntity entity, ModelInstance model, float transition)
         {
+            this.available &= !FormPoseEvents.MODEL_POSE.hasListeners();
+
             return this.available
                 && this.owner == owner
                 && this.entity == entity
@@ -1760,16 +1763,15 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
                         ModelConstraintsRuntime.apply(model);
 
                         this.applyIK(model, modelSemanticBase, allowWorldTargetOverrides);
+                    }
 
-                        /* Bones are solved but not captured yet: a walk-side contributor writes here and
-                         * the capture below picks it up. No base transform is offered - this pass has no
-                         * absolute world frame, and a listener must not invent one from the render stack. */
-                        FormPoseEvents.MODEL_POSE.invoker().apply(this.form, entity, model, transition, null, FormPoseEvents.Pass.MATRICES);
+                    /* Every matrix walk, including rest, gives contributors a turn before capture. */
+                    model.form = this.form;
+                    FormPoseEvents.MODEL_POSE.invoker().apply(this.form, entity, model, transition, null, FormPoseEvents.Pass.MATRICES);
 
-                        if (modelSemanticBase != null)
-                        {
-                            this.physicsRuntime.apply(entity, owner, model, transition, modelSemanticBase, allowWorldTargetOverrides, allowWorldCollisions);
-                        }
+                    if (!this.rest && modelSemanticBase != null)
+                    {
+                        this.physicsRuntime.apply(entity, owner, model, transition, modelSemanticBase, allowWorldTargetOverrides, allowWorldCollisions);
                     }
                 }
 
