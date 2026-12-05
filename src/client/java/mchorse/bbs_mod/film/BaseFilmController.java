@@ -53,6 +53,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,6 +69,11 @@ public abstract class BaseFilmController
 
     public boolean paused;
     public int exception = -1;
+
+
+    /* Present only while invoking frame track hooks; nested frames restore the outer pass. */
+    private Map<Replay, List<TrackApplication>> frameTracks;
+    private TrackApplication frameTrackInvocation;
 
     private static final Matrix4f IDENTITY = new Matrix4f();
     private static final Vector3f TEMP_VECTOR = new Vector3f();
@@ -442,140 +450,161 @@ public abstract class BaseFilmController
             return;
         }
 
-        /* Phase 1: every replay receives this frame's ordinary properties and
-         * scalar procedural controls before any target channel samples another
-         * replay's bones. This removes replay iteration order from simulation. */
-        List<Replay> replays = this.film.replays.getList();
+        Map<Replay, List<TrackApplication>> previousTracks = this.frameTracks;
+        TrackApplication previousInvocation = this.frameTrackInvocation;
+        Map<Replay, List<TrackApplication>> tracks = new IdentityHashMap<>();
 
-        for (int i = 0; i < replays.size(); i++)
+        try
         {
-            Replay replay = replays.get(i);
-            IEntity entity = this.entities.get(replay.getId());
+            this.frameTracks = tracks;
+            this.frameTrackInvocation = null;
 
-            if (entity == null)
+            /* Phase 1: every replay receives this frame's ordinary properties and
+             * scalar procedural controls before any target channel samples another
+             * replay's bones. This removes replay iteration order from simulation. */
+            List<Replay> replays = this.film.replays.getList();
+
+            for (int i = 0; i < replays.size(); i++)
             {
-                continue;
-            }
+                Replay replay = replays.get(i);
+                IEntity entity = this.entities.get(replay.getId());
 
-            Entity anEntity = this.getReplayActor(replay);
-
-            FilmMatrices.markRelativeReplayEntity(entity, replay.relative.get());
-
-            if (!replay.enabled.get())
-            {
-                FormUtilsClient.release(entity.getForm());
-                this.clearActorTimeline(anEntity);
-
-                continue;
-            }
-
-            if (!this.canUpdate(i, replay, entity, UpdateMode.PROPERTIES))
-            {
-                FormUtilsClient.release(entity.getForm());
-                this.clearActorTimeline(anEntity);
-
-                continue;
-            }
-
-            float delta = this.getTransition(entity, transition);
-            int tick = replay.getTick(this.getTick());
-
-            /* Apply property */
-            Form form1 = entity.getForm();
-            applyReplayChannels(replay, form1, tick + delta);
-
-            /* Item-use consumers read fractional elapsed time during this render frame.
-             * Publish to both the replay body and its live actor without ticking effects. */
-            LivingEntity user = ItemUsePose.livingOf(entity);
-            ItemUsePose.Use use = ReplayItemUse.compute(replay, tick + delta, true, user);
-            ItemUsePose.Use offUse = ReplayItemUse.compute(replay, tick + delta, false, user);
-
-            ThirdPersonItemUse.set(ThirdPersonItemUse.keyOf(entity), use, offUse);
-            LivingEntity actorUser = anEntity instanceof LivingEntity living ? living : user;
-            ItemUsePose.Use actorUse = actorUser == user ? use : ReplayItemUse.compute(replay, tick + delta, true, actorUser);
-            ItemUsePose.Use actorOffUse = actorUser == user ? offUse : ReplayItemUse.compute(replay, tick + delta, false, actorUser);
-
-            ThirdPersonItemUse.set(anEntity, actorUse, actorOffUse);
-
-            if (anEntity instanceof ActorEntity actor)
-            {
-                Form form = actor.getForm();
-
-                applyReplayChannels(replay, form, tick + delta);
-            }
-            else if (anEntity instanceof Player player)
-            {
-                LivePlayerItemUse.apply(player, actorUse, actorOffUse);
-
-                Morph morph = Morph.getMorph(player);
-
-                if (morph != null)
+                if (entity == null)
                 {
-                    Form form = morph.getForm();
-
-                    applyReplayChannels(replay, form, tick + delta);
+                    continue;
                 }
 
-                float yawHead = replay.keyframes.headYaw.interpolate(tick + delta).floatValue();
-                float yawBody = replay.keyframes.bodyYaw.interpolate(tick + delta).floatValue();
-                float pitch = replay.keyframes.pitch.interpolate(tick + delta).floatValue();
+                Entity anEntity = this.getReplayActor(replay);
 
-                player.setYRot(yawHead);
-                player.setYHeadRot(yawHead);
-                player.setXRot(pitch);
-                player.setYBodyRot(yawBody);
-                player.yRotO = yawHead;
-                player.yHeadRotO = yawHead;
-                player.xRotO = pitch;
-                player.yBodyRotO = yawBody;
-            }
+                FilmMatrices.markRelativeReplayEntity(entity, replay.relative.get());
 
-            if (replay.actor.get())
-            {
-                FilmActorTimeline.update(this, anEntity, replay.properties, tick + delta, this.isTimelinePlaying());
-            }
-            else
-            {
-                this.clearActorTimeline(anEntity);
-            }
-        }
-
-        /* Phase 2: target maps are now assembled without advancing current-age
-         * physics. Placement-aware sampling happens only after this phase. */
-        List<Replay> phaseTwoReplays = this.film.replays.getList();
-
-        for (int i = 0; i < phaseTwoReplays.size(); i++)
-        {
-            Replay replay = phaseTwoReplays.get(i);
-            IEntity entity = this.entities.get(replay.getId());
-
-            if (entity == null || !replay.enabled.get() || !this.canUpdate(i, replay, entity, UpdateMode.PROPERTIES))
-            {
-                continue;
-            }
-
-            float delta = this.getTransition(entity, transition);
-            int tick = replay.getTick(this.getTick());
-
-            applyReplayTargets(replay, entity.getForm(), tick + delta, delta, this.entities);
-
-            Entity anEntity = this.getReplayActor(replay);
-
-            if (anEntity instanceof ActorEntity actor)
-            {
-                applyReplayTargets(replay, actor.getForm(), tick + delta, delta, this.entities);
-            }
-            else if (anEntity instanceof Player player)
-            {
-                Morph morph = Morph.getMorph(player);
-
-                if (morph != null)
+                if (!replay.enabled.get())
                 {
-                    applyReplayTargets(replay, morph.getForm(), tick + delta, delta, this.entities);
+                    FormUtilsClient.release(entity.getForm());
+                    this.clearActorTimeline(anEntity);
+
+                    continue;
+                }
+
+                if (!this.canUpdate(i, replay, entity, UpdateMode.PROPERTIES))
+                {
+                    FormUtilsClient.release(entity.getForm());
+                    this.clearActorTimeline(anEntity);
+
+                    continue;
+                }
+
+                float delta = this.getTransition(entity, transition);
+                int tick = replay.getTick(this.getTick());
+
+                /* Apply property */
+                Form form1 = entity.getForm();
+                this.applyFrameTracks(replay, form1, tick + delta, delta, 0);
+
+                /* Item-use consumers read fractional elapsed time during this render frame.
+                 * Publish to both the replay body and its live actor without ticking effects. */
+                LivingEntity user = ItemUsePose.livingOf(entity);
+                ItemUsePose.Use use = ReplayItemUse.compute(replay, tick + delta, true, user);
+                ItemUsePose.Use offUse = ReplayItemUse.compute(replay, tick + delta, false, user);
+
+                ThirdPersonItemUse.set(ThirdPersonItemUse.keyOf(entity), use, offUse);
+                LivingEntity actorUser = anEntity instanceof LivingEntity living ? living : user;
+                ItemUsePose.Use actorUse = actorUser == user ? use : ReplayItemUse.compute(replay, tick + delta, true, actorUser);
+                ItemUsePose.Use actorOffUse = actorUser == user ? offUse : ReplayItemUse.compute(replay, tick + delta, false, actorUser);
+
+                ThirdPersonItemUse.set(anEntity, actorUse, actorOffUse);
+
+                if (anEntity instanceof ActorEntity actor)
+                {
+                    Form form = actor.getForm();
+
+                    this.applyFrameTracks(replay, form, tick + delta, delta, 1);
+                }
+                else if (anEntity instanceof Player player)
+                {
+                    LivePlayerItemUse.apply(player, actorUse, actorOffUse);
+
+                    Morph morph = Morph.getMorph(player);
+
+                    if (morph != null)
+                    {
+                        Form form = morph.getForm();
+
+                        this.applyFrameTracks(replay, form, tick + delta, delta, 2);
+                    }
+
+                    float yawHead = replay.keyframes.headYaw.interpolate(tick + delta).floatValue();
+                    float yawBody = replay.keyframes.bodyYaw.interpolate(tick + delta).floatValue();
+                    float pitch = replay.keyframes.pitch.interpolate(tick + delta).floatValue();
+
+                    player.setYRot(yawHead);
+                    player.setYHeadRot(yawHead);
+                    player.setXRot(pitch);
+                    player.setYBodyRot(yawBody);
+                    player.yRotO = yawHead;
+                    player.yHeadRotO = yawHead;
+                    player.xRotO = pitch;
+                    player.yBodyRotO = yawBody;
+                }
+
+                if (replay.actor.get())
+                {
+                    FilmActorTimeline.update(this, anEntity, replay.properties, tick + delta, this.isTimelinePlaying());
+                }
+                else
+                {
+                    this.clearActorTimeline(anEntity);
                 }
             }
-        }
 
+            /* Target callbacks are complete calls, not additions to the finished hook pass. */
+            this.frameTracks = null;
+            this.frameTrackInvocation = null;
+
+            /* Phase 2: target maps are now assembled without advancing current-age
+             * physics. Placement-aware sampling happens only after this phase. */
+            List<Replay> phaseTwoReplays = this.film.replays.getList();
+
+            for (int i = 0; i < phaseTwoReplays.size(); i++)
+            {
+                Replay replay = phaseTwoReplays.get(i);
+                IEntity entity = this.entities.get(replay.getId());
+
+                if (entity == null || !replay.enabled.get() || !this.canUpdate(i, replay, entity, UpdateMode.PROPERTIES))
+                {
+                    continue;
+                }
+
+                List<TrackApplication> applications = tracks.remove(replay);
+
+                float delta = this.getTransition(entity, transition);
+                int tick = replay.getTick(this.getTick());
+
+                this.applyFrameTargets(applications, replay, entity.getForm(), tick + delta, delta, 0);
+
+                Entity anEntity = this.getReplayActor(replay);
+
+                if (anEntity instanceof ActorEntity actor)
+                {
+                    this.applyFrameTargets(applications, replay, actor.getForm(), tick + delta, delta, 1);
+                }
+                else if (anEntity instanceof Player player)
+                {
+                    Morph morph = Morph.getMorph(player);
+
+                    if (morph != null)
+                    {
+                        this.applyFrameTargets(applications, replay, morph.getForm(), tick + delta, delta, 2);
+                    }
+                }
+            }
+
+        }
+        finally
+        {
+            this.frameTracks = previousTracks;
+            this.frameTrackInvocation = previousInvocation;
+        }
     }
 
     private Entity getReplayActor(Replay replay)
@@ -626,6 +655,141 @@ public abstract class BaseFilmController
             || kind == TrackKind.PHYSICS_CONTROLS || kind == TrackKind.WIND_CONTROLS);
         replay.properties.apply(TrackContext.frame(root, 0F, null), tick, 1F, track -> track.kind() == TrackKind.IK_CONTROLS
             || track.kind() == TrackKind.PHYSICS_CONTROLS || track.kind() == TrackKind.WIND_CONTROLS);
+    }
+
+
+    /**
+     * Evaluate one replay's tracks. Frame playback invokes this hook once for each replay body,
+     * actor form or player morph. Its default target work waits until all frame values are ready;
+     * a direct call outside a frame hook applies values and targets immediately.
+     */
+    protected void applyTracks(Replay replay, Form root, float tick, float transition)
+    {
+        TrackApplication invocation = this.frameTrackInvocation;
+        boolean deferred = this.frameTracks != null && invocation != null;
+        boolean frameArguments = deferred && replay == invocation.replay() && root == invocation.root()
+            && Float.floatToIntBits(tick) == Float.floatToIntBits(invocation.tick())
+            && Float.floatToIntBits(transition) == Float.floatToIntBits(invocation.transition());
+
+        if (replay == null || root == null)
+        {
+            /* A normal frame call still owns a fresh target-phase form. Explicit null calls
+             * and direct calls retain the native no-op; an override that omits super owns all. */
+            if (!frameArguments)
+            {
+                return;
+            }
+        }
+        else
+        {
+            applyReplayChannels(replay, root, tick);
+        }
+
+        if (!deferred)
+        {
+            applyReplayTargets(replay, root, tick, transition, this.entities);
+
+            return;
+        }
+
+        this.frameTracks.computeIfAbsent(invocation.replay(), key -> new ArrayList<>())
+            .add(new TrackApplication(replay, root, tick, transition, invocation.slot(), frameArguments, true));
+    }
+
+    /** Invoke the overridable entry once; retain the caller while a nested frame runs. */
+    private void applyFrameTracks(Replay replay, Form root, float tick, float transition, int slot)
+    {
+        TrackApplication previous = this.frameTrackInvocation;
+        this.frameTrackInvocation = new TrackApplication(replay, root, tick, transition, slot, true, false);
+
+        if (this.frameTracks != null)
+        {
+            /* Record dispatch separately from super: absent hooks use the original fresh
+             * target route, while a non-delegating override must not receive default work. */
+            this.frameTracks.computeIfAbsent(replay, key -> new ArrayList<>()).add(this.frameTrackInvocation);
+        }
+
+        try
+        {
+            this.applyTracks(replay, root, tick, transition);
+        }
+        finally
+        {
+            this.frameTrackInvocation = previous;
+        }
+    }
+
+    /**
+     * Consume this body's default calls only while the original target-phase route is eligible.
+     * Ordinary frame calls keep its fresh form/tick/transition. Explicit super arguments are
+     * retained, as are repeated calls and their order; a hook without super owns its target work.
+     */
+    private void applyFrameTargets(List<TrackApplication> applications, Replay replay, Form root,
+        float tick, float transition, int slot)
+    {
+        boolean invoked = false;
+
+        if (applications != null)
+        {
+            Iterator<TrackApplication> iterator = applications.iterator();
+
+            while (iterator.hasNext())
+            {
+                TrackApplication application = iterator.next();
+
+                if (application.slot() != slot)
+                {
+                    continue;
+                }
+
+                iterator.remove();
+                invoked = true;
+
+                if (!application.delegated())
+                {
+                    continue;
+                }
+
+                if (application.frameArguments())
+                {
+                    applyReplayTargets(replay, root, tick, transition, this.entities);
+                }
+                else
+                {
+                    applyReplayTargets(application.replay(), application.root(), application.tick(),
+                        application.transition(), this.entities);
+                }
+            }
+        }
+
+        if (!invoked)
+        {
+            /* A replay body or morph can first become eligible in this phase. Preserve the
+             * existing fresh route; it is distinct from a hook that deliberately skipped super. */
+            applyReplayTargets(replay, root, tick, transition, this.entities);
+        }
+    }
+
+    /** The body slot keeps two callers distinct even when they share the same form instance. */
+    private record TrackApplication(Replay replay, Form root, float tick, float transition,
+        int slot, boolean frameArguments, boolean delegated)
+    {}
+
+
+    /**
+     * The same resolution over any set of entities — the live ones above, or a headless sample's
+     * (see {@link IKBake}). The position comes back in a shared holder, good until the next call.
+     */
+    public static Vector3f resolveAnchor(Map<String, IEntity> entities, Anchor anchor, float transition)
+    {
+        if (entities.get(anchor.replay) == null)
+        {
+            return null;
+        }
+
+        Pair<Matrix4f, Float> matrix = FilmMatrices.getTotalMatrix(entities, anchor, IDENTITY, 0D, 0D, 0D, transition, 0, true);
+
+        return (matrix.a != null ? matrix.a : IDENTITY).getTranslation(TEMP_VECTOR);
     }
 
     protected float getTransition(IEntity entity, float transition)
