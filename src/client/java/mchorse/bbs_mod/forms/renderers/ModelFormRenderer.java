@@ -299,6 +299,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
     private Pose getPose(Pose pose)
     {
+        this.form.syncOverlayTracks();
         BBSProfiler.count(BBSProfiler.Section.POSE_COPY);
 
         pose.copy(this.form.pose.get());
