@@ -484,6 +484,19 @@ public abstract class BaseFilmController
             Form form1 = entity.getForm();
             applyReplayChannels(replay, form1, tick + delta);
 
+            /* Item-use consumers read fractional elapsed time during this render frame.
+             * Publish to both the replay body and its live actor without ticking effects. */
+            LivingEntity user = ItemUsePose.livingOf(entity);
+            ItemUsePose.Use use = ReplayItemUse.compute(replay, tick + delta, true, user);
+            ItemUsePose.Use offUse = ReplayItemUse.compute(replay, tick + delta, false, user);
+
+            ThirdPersonItemUse.set(ThirdPersonItemUse.keyOf(entity), use, offUse);
+            LivingEntity actorUser = anEntity instanceof LivingEntity living ? living : user;
+            ItemUsePose.Use actorUse = actorUser == user ? use : ReplayItemUse.compute(replay, tick + delta, true, actorUser);
+            ItemUsePose.Use actorOffUse = actorUser == user ? offUse : ReplayItemUse.compute(replay, tick + delta, false, actorUser);
+
+            ThirdPersonItemUse.set(anEntity, actorUse, actorOffUse);
+
             if (anEntity instanceof ActorEntity actor)
             {
                 Form form = actor.getForm();
@@ -492,6 +505,8 @@ public abstract class BaseFilmController
             }
             else if (anEntity instanceof Player player)
             {
+                LivePlayerItemUse.apply(player, actorUse, actorOffUse);
+
                 Morph morph = Morph.getMorph(player);
 
                 if (morph != null)
