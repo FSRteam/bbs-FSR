@@ -356,7 +356,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
         this.statesEditor.full(this);
         this.statesEditor.setVisible(false);
         this.statesKeyframes = new UIAnimationStateEditor(this);
-        this.statesKeyframes.relative(this.statesEditor).y(1F).w(1F, -20).h(BBSSettings.editorLayoutSettings.getStateEditorSizeV()).anchorY(1F);
+        this.statesKeyframes.relative(this.statesEditor).w(1F, -20).h(1F);
 
         this.openStates = new UIIcon(Icons.MORE, (b) ->
         {
@@ -1366,7 +1366,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor, IBo
     {
         UIContext context = this.getContext();
 
-        return this.cursor + (this.playing && context != null ? context.getTransition() : 0F);
+        return this.getCursor(context == null ? 0F : context.getTransition());
     }
 
     public void applyStateForSampling(float tick)
