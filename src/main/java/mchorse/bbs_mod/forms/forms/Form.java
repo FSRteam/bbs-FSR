@@ -41,6 +41,7 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
+import java.util.IdentityHashMap;
 
 public abstract class Form extends ValueGroup
 {
@@ -126,6 +127,7 @@ public abstract class Form extends ValueGroup
 
     private final List<StatePlayer> statePlayers = new ArrayList<>();
 
+    private Set<BaseValue> globalOverlayValues;
     private int poseVersion;
 
     public int getPoseVersion()
@@ -221,34 +223,142 @@ public abstract class Form extends ValueGroup
     /** Apply global overlay counts to existing forms as well as newly created ones. */
     public final void syncOverlayTracks()
     {
-        int previousTransforms = this.additionalTransforms.size();
+        this.forgetOrphanedGlobalOverlays();
         int transforms = BBSSettings.recordingTransformOverlays == null ? 0 : BBSSettings.recordingTransformOverlays.get();
-        while (this.additionalTransforms.size() > transforms)
-            this.remove(this.additionalTransforms.remove(this.additionalTransforms.size() - 1));
-        while (this.additionalTransforms.size() < transforms)
-        {
-            ValueTransform value = new ValueTransform("transform_overlay" + this.additionalTransforms.size(), new Transform());
-            this.additionalTransforms.add(value);
-            this.add(value);
-        }
+        boolean changed = this.syncGlobalTransformOverlays(transforms);
 
         List<ValuePose> overlays = this instanceof IPosedForm ? this.additionalOverlays : null;
         int poses = overlays != null && super.get("pose") != null && BBSSettings.recordingPoseOverlays != null
             ? BBSSettings.recordingPoseOverlays.get() : 0;
-        if (overlays == null)
+
+        if (overlays != null) changed |= this.syncGlobalPoseOverlays(poses);
+        if (changed) this.bumpPoseVersion();
+    }
+
+    private int countGlobalOverlays(List<? extends BaseValue> values, String prefix)
+    {
+        int count = 0;
+
+        for (int i = 0; i < values.size(); i++)
         {
-            if (previousTransforms != transforms) this.bumpPoseVersion();
-            return;
+            if (this.isGlobalOverlay(values.get(i), prefix)) count++;
         }
-        int previousPoses = overlays.size();
-        while (overlays.size() > poses) this.remove(overlays.remove(overlays.size() - 1));
-        while (overlays.size() < poses)
+
+        return count;
+    }
+
+    private int lastGlobalOverlay(List<? extends BaseValue> values, String prefix)
+    {
+        for (int i = values.size() - 1; i >= 0; i--)
         {
-            ValuePose value = new ValuePose("pose_overlay" + overlays.size(), new Pose());
-            overlays.add(value);
+            if (this.isGlobalOverlay(values.get(i), prefix)) return i;
+        }
+
+        return -1;
+    }
+
+
+    private void rememberGlobalOverlay(BaseValue value)
+    {
+        if (this.globalOverlayValues == null)
+            this.globalOverlayValues = Collections.newSetFromMap(new IdentityHashMap<>());
+
+        this.globalOverlayValues.add(value);
+    }
+
+    private boolean hasOverlayIdentity(List<? extends BaseValue> values, BaseValue value)
+    {
+        for (int i = 0; i < values.size(); i++)
+        {
+            if (values.get(i) == value) return true;
+        }
+
+        return false;
+    }
+
+    private void forgetOrphanedGlobalOverlays()
+    {
+        if (this.globalOverlayValues == null) return;
+        Iterator<BaseValue> iterator = this.globalOverlayValues.iterator();
+
+        while (iterator.hasNext())
+        {
+            BaseValue value = iterator.next();
+
+            if (!this.hasOverlayIdentity(this.additionalTransforms, value)
+                && !this.hasOverlayIdentity(this.additionalOverlays, value)) iterator.remove();
+        }
+    }
+
+    /** Registered canonical global tracks are distinct from overlays appended by extensions. */
+    private boolean isGlobalOverlay(BaseValue value, String prefix)
+    {
+        if (value == null) return false;
+        if (this.globalOverlayValues != null && this.globalOverlayValues.contains(value)) return true;
+        if (value.getParent() != this) return false;
+        String id = value.getId();
+
+        if (id == null || !id.startsWith(prefix) || id.length() == prefix.length() || super.get(id) != value)
+            return false;
+
+        for (int i = prefix.length(); i < id.length(); i++)
+        {
+            if (id.charAt(i) < '0' || id.charAt(i) > '9') return false;
+        }
+
+        return true;
+    }
+
+    private boolean syncGlobalTransformOverlays(int desired)
+    {
+        int previous = this.countGlobalOverlays(this.additionalTransforms, "transform_overlay");
+
+        while (this.countGlobalOverlays(this.additionalTransforms, "transform_overlay") > desired)
+        {
+            int index = this.lastGlobalOverlay(this.additionalTransforms, "transform_overlay");
+            if (index < 0) throw new IndexOutOfBoundsException(index);
+            ValueTransform value = this.additionalTransforms.remove(index);
+            if (this.globalOverlayValues != null) this.globalOverlayValues.remove(value);
+            this.remove(value);
+        }
+
+        int count;
+
+        while ((count = this.countGlobalOverlays(this.additionalTransforms, "transform_overlay")) < desired)
+        {
+            ValueTransform value = new ValueTransform("transform_overlay" + count, new Transform());
+            this.rememberGlobalOverlay(value);
+            this.additionalTransforms.add(value);
             this.add(value);
         }
-        if (previousTransforms != transforms || previousPoses != poses) this.bumpPoseVersion();
+
+        return previous != this.countGlobalOverlays(this.additionalTransforms, "transform_overlay");
+    }
+
+    private boolean syncGlobalPoseOverlays(int desired)
+    {
+        int previous = this.countGlobalOverlays(this.additionalOverlays, "pose_overlay");
+
+        while (this.countGlobalOverlays(this.additionalOverlays, "pose_overlay") > desired)
+        {
+            int index = this.lastGlobalOverlay(this.additionalOverlays, "pose_overlay");
+            if (index < 0) throw new IndexOutOfBoundsException(index);
+            ValuePose value = this.additionalOverlays.remove(index);
+            if (this.globalOverlayValues != null) this.globalOverlayValues.remove(value);
+            this.remove(value);
+        }
+
+        int count;
+
+        while ((count = this.countGlobalOverlays(this.additionalOverlays, "pose_overlay")) < desired)
+        {
+            ValuePose value = new ValuePose("pose_overlay" + count, new Pose());
+            this.rememberGlobalOverlay(value);
+            this.additionalOverlays.add(value);
+            this.add(value);
+        }
+
+        return previous != this.countGlobalOverlays(this.additionalOverlays, "pose_overlay");
     }
 
     @Override
