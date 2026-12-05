@@ -62,7 +62,7 @@ public abstract class BaseFilmController
     public final Film film;
 
     /** Keyed by each replay's stable id (never by index), in replay-list order. */
-    protected Map<String, IEntity> entities = new LinkedHashMap<>();
+    public Map<String, IEntity> entities = new LinkedHashMap<>();
 
     public boolean paused;
     public int exception = -1;
