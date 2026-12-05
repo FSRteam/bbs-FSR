@@ -1538,7 +1538,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
     public void render(UIContext context) {
         if (this.replay != null && (this.poseOverlayCount != BBSSettings.recordingPoseOverlays.get()
             || this.transformOverlayCount != BBSSettings.recordingTransformOverlays.get())) this.updateChannelsList();
-        this.partHeader.setVisible(!this.actionsMode && this.keyframeEditor != null && !this.keyframeEditor.view.isEditing()
+        this.partHeader.setVisible(this.timelineVisible && !this.actionsMode && this.keyframeEditor != null && !this.keyframeEditor.view.isEditing()
             && this.keyframeEditor.view.getGraph() == this.keyframeEditor.view.getDopeSheet());
         if (this.partHeader.isVisible())
         {
@@ -1602,7 +1602,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
 
         this.iconBar.w(width);
         int labelWidth = this.keyframeEditor == null ? 0 : Math.min(this.keyframeEditor.view.getLabelWidth(), this.keyframeEditor.view.area.w);
-        this.partHeader.relative(this).x(width).y(0).w(labelWidth).h(20);
+        this.partHeader.relative(this).x(width).y(0).w(labelWidth).h(TimelineRulerRenderer.RULER_BLOCK_HEIGHT);
 
         if (this.keyframeEditor != null) {
             this.keyframeEditor.x(width).w(1F, -width);
