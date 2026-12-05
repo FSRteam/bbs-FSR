@@ -556,7 +556,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
     {
         for (UIForms.FormEntry entry : this.replaysList.bodyParts.getList())
             if (entry.getPath().equals(this.selectedPart)) return entry.toString();
-        return "";
+        return "-";
     }
 
     public String getSelectedPart() { return this.selectedPart; }
@@ -566,6 +566,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
         if (this.replay == null) return;
         this.setActionsMode(false);
         if (Objects.equals(this.selectedPart, path)) return;
+        this.cancelViewportPick(this.pendingPickOwner, this.pendingPickGeneration);
         this.selectedPart = this.replaysList.setBodyPartsReplay(this.replay, path);
         this.selectedPartsByReplay.put(this.replay.getId(), this.selectedPart);
         this.updateChannelsList();
