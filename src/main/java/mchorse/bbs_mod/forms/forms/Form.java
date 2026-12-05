@@ -214,6 +214,8 @@ public abstract class Form extends ValueGroup
 
         this.add(this.parts);
         this.add(this.states);
+
+        this.syncOverlayTracks();
     }
 
     /** Apply global overlay counts to existing forms as well as newly created ones. */

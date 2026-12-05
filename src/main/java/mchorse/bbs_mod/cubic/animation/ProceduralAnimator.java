@@ -281,10 +281,6 @@ public class ProceduralAnimator implements IAnimator
                 {
                     torso = group;
                 }
-                else if (!assignments.containsKey(ProceduralBone.TORSO.id) && group.id.equals("body"))
-                {
-                    body = group;
-                }
                 else if (!rightLegName.isEmpty() && group.id.equals(rightLegName))
                 {
                     group.current.rotate.x = MathUtils.toDeg(Mth.cos(limbPhase * 0.6662F + 3.1415927F) * 1.4F * limbSpeed / coefficient);
@@ -296,6 +292,10 @@ public class ProceduralAnimator implements IAnimator
                     group.current.rotate.x = MathUtils.toDeg(Mth.cos(limbPhase * 0.6662F) * 1.4F * limbSpeed / coefficient);
 
                     leftLeg = group;
+                }
+                else if (!assignments.containsKey(ProceduralBone.TORSO.id) && group.id.equals("body"))
+                {
+                    body = group;
                 }
             }
 
