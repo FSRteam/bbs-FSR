@@ -591,6 +591,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
 
     public void setFilm(Film film) {
         this.expandedTracksByReplay.clear();
+        this.sectionFoldsByReplay.clear();
         this.selectedPartsByReplay.clear();
         this.film = film;
 
@@ -692,7 +693,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
         this.poseOverlayCount = BBSSettings.recordingPoseOverlays.get();
         this.transformOverlayCount = BBSSettings.recordingTransformOverlays.get();
         List<UIKeyframeSheet> sheets = new ArrayList<>();
-        if (this.selectedPart.isEmpty()) this.collectCuratedSheets(sheets);
+        this.collectCuratedSheets(sheets);
         List<TrackDescriptor> catalog = TrackCatalog.forPart(this.replay.form.get(), this.replay.properties, this.selectedPart);
         UIReplaysEditorUtils.buildSheets(catalog, sheets);
         this.updateCategoryButtons(sheets);
