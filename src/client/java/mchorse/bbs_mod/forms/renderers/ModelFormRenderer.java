@@ -605,6 +605,10 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
                 this.applyIK(model, baseTransform, allowWorldTargetOverrides);
                 this.applyPhysics(target, simulationOwner, model, transition, baseTransform, allowWorldTargetOverrides, allowWorldCollisions);
             }
+            else if (solvePose)
+            {
+                FormPoseEvents.MODEL_POSE.invoker().apply(this.form, target, model, transition, baseTransform, FormPoseEvents.Pass.RENDER);
+            }
 
             /* Default texture for materials without their own: the form's texture override, else the
              * model's default. Per-material textures (folder defaults now, animation tracks later)
