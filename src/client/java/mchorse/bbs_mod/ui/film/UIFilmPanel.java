@@ -1602,7 +1602,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             return;
         }
 
-        double replayScroll = 0D;
+        Double replayScroll = null;
 
         if (this.replayEditor.keyframeEditor != null)
         {
@@ -1634,7 +1634,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.cameraEditor.clips.restoreVerticalScroll(scroll.camera);
         this.actionEditor.clips.restoreVerticalScroll(scroll.action);
 
-        if (this.replayEditor.keyframeEditor != null)
+        if (scroll.replay != null && this.replayEditor.keyframeEditor != null)
         {
             this.replayEditor.keyframeEditor.view.getDopeSheet().getYAxis().setScroll(scroll.replay);
         }

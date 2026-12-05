@@ -21,19 +21,26 @@ final class FilmEditorMigrationLogic
         private final ScrollMemory<String> action = new ScrollMemory<>();
         private final ScrollMemory<String> replay = new ScrollMemory<>();
 
-        void capture(String filmId, double camera, double action, double replay)
+        void capture(String filmId, double camera, double action, Double replay)
         {
             if (filmId != null)
             {
                 this.camera.save(filmId, camera);
                 this.action.save(filmId, action);
-                this.replay.save(filmId, replay);
+
+                if (replay != null)
+                {
+                    this.replay.save(filmId, replay);
+                }
             }
         }
 
         TimelineScroll get(String filmId)
         {
-            return !this.camera.has(filmId) ? null : new TimelineScroll(this.camera.get(filmId), this.action.get(filmId), this.replay.get(filmId));
+            return !this.camera.has(filmId) ? null : new TimelineScroll(
+                this.camera.get(filmId), this.action.get(filmId),
+                this.replay.has(filmId) ? this.replay.get(filmId) : null
+            );
         }
     }
 
@@ -41,9 +48,9 @@ final class FilmEditorMigrationLogic
     {
         final double camera;
         final double action;
-        final double replay;
+        final Double replay;
 
-        TimelineScroll(double camera, double action, double replay)
+        TimelineScroll(double camera, double action, Double replay)
         {
             this.camera = camera;
             this.action = action;
