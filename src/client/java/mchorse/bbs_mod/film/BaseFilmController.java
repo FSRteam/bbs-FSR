@@ -667,6 +667,29 @@ public abstract class BaseFilmController
     {
         TrackApplication invocation = this.frameTrackInvocation;
         boolean deferred = this.frameTracks != null && invocation != null;
+
+        if (!deferred)
+        {
+            if (replay == null || root == null)
+            {
+                return;
+            }
+
+            TrackBehaviours.clearOverrides(root);
+            TrackContext context = TrackContext.frame(root, transition, (anchor, fraction) ->
+            {
+                Map<String, IEntity> entities = this.entities;
+
+                if (!anchor.hasTarget() || !entities.containsKey(anchor.replay)
+                    || FilmMatrices.hasRelativeAnchorTarget(entities, anchor)) return null;
+                Pair<Matrix4f, Float> result = FilmMatrices.getTotalMatrix(entities, anchor, IDENTITY,
+                    0D, 0D, 0D, fraction, 0, true, false);
+                return (result.a == null ? IDENTITY : result.a).getTranslation(new Vector3f());
+            });
+            replay.properties.apply(context, tick, 1F);
+
+            return;
+        }
         boolean frameArguments = deferred && replay == invocation.replay() && root == invocation.root()
             && Float.floatToIntBits(tick) == Float.floatToIntBits(invocation.tick())
             && Float.floatToIntBits(transition) == Float.floatToIntBits(invocation.transition());
@@ -683,13 +706,6 @@ public abstract class BaseFilmController
         else
         {
             applyReplayChannels(replay, root, tick);
-        }
-
-        if (!deferred)
-        {
-            applyReplayTargets(replay, root, tick, transition, this.entities);
-
-            return;
         }
 
         this.frameTracks.computeIfAbsent(invocation.replay(), key -> new ArrayList<>())
