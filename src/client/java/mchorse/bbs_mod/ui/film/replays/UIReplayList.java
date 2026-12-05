@@ -1998,6 +1998,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
         {
             if (CategoryPath.isInside(Replay.normalizeCategory(replay.category.get()), path)) selected.add(replay);
         }
-        this.restoreReplaySelection(selected);
+        this.restoreReplaySelection(selected, false);
     }
 }
