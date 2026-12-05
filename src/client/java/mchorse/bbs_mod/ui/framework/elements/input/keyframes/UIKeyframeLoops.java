@@ -25,6 +25,7 @@ import mchorse.bbs_mod.ui.utils.DoubleClick;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.renderers.TimelineRulerRenderer;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.overlays.UIKeyframeLoopOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -129,7 +130,7 @@ public final class UIKeyframeLoops
         {
             UIElement root = this.view.getRoot();
             long generation = this.selectionGeneration;
-            KeyframeLoop hit = this.menuHit(context, hovered);
+            KeyframeLoop hit = this.loopAt(context, hovered);
             if (hit != null) this.addLoopMenu(menu, graph, root, generation, hovered.channel, hit, "");
 
             int ordinal = 0;
@@ -145,8 +146,7 @@ public final class UIKeyframeLoops
         }
     }
 
-    /** Native menu targeting covers the whole loop interval below the ruler. */
-    private KeyframeLoop menuHit(UIContext context, UIKeyframeSheet sheet)
+    private KeyframeLoop loopAt(UIContext context, UIKeyframeSheet sheet)
     {
         if (!this.view.graphArea.isInside(context)
             || context.mouseY < this.view.area.y + IUIKeyframeGraph.TOP_MARGIN) return null;
@@ -292,66 +292,89 @@ public final class UIKeyframeLoops
             ? this.view.getDopeSheet().getDopeSheetY(sheet) : this.view.area.y + IUIKeyframeGraph.TOP_MARGIN;
     }
 
-    private int rowHeight()
+    private int rowHeight(UIKeyframeSheet sheet)
     {
-        return this.view.getGraph() == this.view.getDopeSheet() ? (int) this.view.getDopeSheet().getTrackHeight() : 16;
+        return this.view.getGraph() == this.view.getDopeSheet() ? this.view.getDopeSheet().getTrackHeight(sheet) : 16;
+    }
+
+    private boolean connectsTo(UIKeyframeSheet sheet, KeyframeLoop loop, int neighborY)
+    {
+        if (this.view.getGraph() != this.view.getDopeSheet()) return false;
+        UIKeyframeSheet neighbor = this.view.getDopeSheet().getSheet(neighborY);
+        if (neighbor == null || neighbor == sheet) return false;
+        KeyframeLoop other = neighbor.channel.getLoop(loop.id());
+
+        return other != null && loop.start() == other.start() && loop.sourceEnd() == other.sourceEnd()
+            && sheet.channel.getLoopEnd(loop) == neighbor.channel.getLoopEnd(other)
+            && this.members(sheet.channel, loop.id()).stream().anyMatch(member -> member == neighbor.channel);
+    }
+
+    private boolean onResizeHandle(UIContext context, UIKeyframeSheet sheet, KeyframeLoop loop, int y, int height)
+    {
+        return context.mouseY >= y && context.mouseY < y + height
+            && Math.abs(context.mouseX - this.view.toGraphX(sheet.channel.getLoopEnd(loop))) <= 5;
     }
 
     public boolean mouseClicked(UIContext context)
     {
         if (context.mouseButton != 0 || !this.view.graphArea.isInside(context)
             || context.mouseY < this.view.area.y + IUIKeyframeGraph.TOP_MARGIN) return false;
-        UIKeyframeSheet sheet = this.view.getGraph().getSheet(context.mouseY);
+        IUIKeyframeGraph graph = this.view.getGraph();
+        UIKeyframeSheet sheet = graph.getSheet(context.mouseY);
         if (sheet == null) return false;
-
-        for (Object entry : sheet.channel.getLoops())
+        KeyframeLoop loop = this.loopAt(context, sheet);
+        if (loop == null)
         {
-            KeyframeLoop loop = (KeyframeLoop) entry;
-            int start = this.view.toGraphX(loop.start());
-            int end = this.view.toGraphX(sheet.channel.getLoopEnd(loop));
-            int y = this.rowY(sheet);
-            int height = this.rowHeight();
-            boolean edge = Math.abs(context.mouseX - end) <= 5;
-            boolean bar = context.mouseY >= y + height - 6 && context.mouseY < y + height;
-            if (context.mouseX < start || context.mouseX > end + 5) continue;
-            if (!edge && !bar)
-            {
-                if (this.pickGhost(context, sheet, loop)) return true;
-                continue;
-            }
+            this.selectLoop(this.selectedChannel, null);
+            return false;
+        }
+        int y = this.rowY(sheet);
+        int height = this.rowHeight(sheet);
+        boolean handle = this.onResizeHandle(context, sheet, loop, y, height);
+        if (!handle && (Window.isCtrlPressed() || Window.isAltPressed() || Window.isShiftPressed())) return false;
 
-            this.view.getGraph().clearSelection();
-            this.selectLoop(sheet.channel, loop.id());
-            if (this.doubleClick.hit(loop.id()))
+        boolean border = context.mouseY >= y && context.mouseY < y + height
+            && ((context.mouseY < y + 4 && !this.connectsTo(sheet, loop, y - 1))
+                || (context.mouseY >= y + height - 3 && !this.connectsTo(sheet, loop, y + height)));
+        if (!handle && !border)
+        {
+            if (graph.findKeyframe(context.mouseX, context.mouseY) != null)
             {
-                this.open(sheet.channel, loop.id());
-                return true;
+                this.selectLoop(this.selectedChannel, null);
+                return false;
             }
-            if (this.ownership.acquireToken(0) == 0L) return false;
-            this.pressTick = (float) this.view.fromGraphX(context.mouseX);
-            this.originalEnd = sheet.channel.getLoopEnd(loop);
-            this.resizing = edge;
-            try
-            {
-                for (KeyframeChannel<?> member : this.members(sheet.channel, loop.id()))
-                {
-                    this.before.put(member, member.toData());
-                    member.preNotify(IValueListener.FLAG_UNMERGEABLE);
-                }
-            }
-            catch (RuntimeException | Error exception)
-            {
-                this.ownership.cancel();
-                this.before.clear();
-                throw exception;
-            }
+            if (this.pickGhost(context, sheet, loop, y + height / 2)) return true;
+        }
+
+        graph.clearSelection();
+        this.selectLoop(sheet.channel, loop.id());
+        if (this.doubleClick.hit(loop.id()))
+        {
+            this.open(sheet.channel, loop.id());
             return true;
         }
-        this.selectLoop(this.selectedChannel, null);
-        return false;
+        if (this.ownership.acquireToken(0) == 0L) return false;
+        this.pressTick = (float) this.view.fromGraphX(context.mouseX);
+        this.originalEnd = sheet.channel.getLoopEnd(loop);
+        this.resizing = handle;
+        try
+        {
+            for (KeyframeChannel<?> member : this.members(sheet.channel, loop.id()))
+            {
+                this.before.put(member, member.toData());
+                member.preNotify(IValueListener.FLAG_UNMERGEABLE);
+            }
+        }
+        catch (RuntimeException | Error exception)
+        {
+            this.ownership.cancel();
+            this.before.clear();
+            throw exception;
+        }
+        return true;
     }
 
-    private boolean pickGhost(UIContext context, UIKeyframeSheet sheet, KeyframeLoop loop)
+    private boolean pickGhost(UIContext context, UIKeyframeSheet sheet, KeyframeLoop loop, int centerY)
     {
         float tick = (float) this.view.fromGraphX(context.mouseX);
         if (tick <= loop.sourceEnd() || tick > sheet.channel.getLoopEnd(loop)) return false;
@@ -359,7 +382,7 @@ public final class UIKeyframeLoops
         for (Object entry : sheet.channel.getKeyframes())
         {
             Keyframe<?> key = (Keyframe<?>) entry;
-            int y = this.view.getGraph() instanceof UIKeyframeGraph graph ? graph.toGraphY(key.getY(0)) : this.rowY(sheet) + this.rowHeight() / 2;
+            int y = this.view.getGraph() instanceof UIKeyframeGraph graph ? graph.toGraphY(key.getY(0)) : centerY;
             if (loop.containsSource(key.getTick()) && Math.abs(this.view.toGraphX(local) - this.view.toGraphX(key.getTick())) <= 5
                 && Math.abs(context.mouseY - y) <= 5)
             {
@@ -377,7 +400,7 @@ public final class UIKeyframeLoops
     {
         if (!this.isDragging()) return;
         float delta = (float) this.view.fromGraphX(context.mouseX) - this.pressTick;
-        if (!Window.isAltPressed()) delta = Math.round(delta);
+        if (this.view.isSnappingToTicks() && !Window.isAltPressed()) delta = Math.round(delta);
         List<KeyframeChannel<?>> channels = new ArrayList<>(this.before.keySet());
         final float amount = delta;
         this.edit(channels, () ->
@@ -493,25 +516,57 @@ public final class UIKeyframeLoops
 
     public void render(UIContext context)
     {
-        context.batcher.clip(this.view.graphArea, context);
-        for (UIKeyframeSheet sheet : this.view.getGraph().getSheets())
+        IUIKeyframeGraph graph = this.view.getGraph();
+        UIKeyframeSheet hoveredSheet = graph.getSheet(context.mouseY);
+        KeyframeLoop hoveredLoop = hoveredSheet == null ? null : this.loopAt(context, hoveredSheet);
+        List<KeyframeChannel<?>> hoveredMembers = List.of();
+        if (hoveredLoop != null)
+        {
+            int y = this.rowY(hoveredSheet);
+            int height = this.rowHeight(hoveredSheet);
+            if (context.mouseY >= y && context.mouseY < y + height)
+            {
+                hoveredMembers = this.members(hoveredSheet.channel, hoveredLoop.id());
+                if (!this.isDragging() && this.onResizeHandle(context, hoveredSheet, hoveredLoop, y, height))
+                {
+                    context.requestCursor(GLFW.GLFW_HRESIZE_CURSOR);
+                }
+            }
+        }
+        List<KeyframeChannel<?>> selectedMembers = this.selectedId == null
+            ? List.of() : this.members(this.selectedChannel, this.selectedId);
+        int rulerBottom = TimelineRulerRenderer.getRulerBottom(this.view.area);
+        context.batcher.clip(this.view.graphArea.x, rulerBottom, this.view.graphArea.w, this.view.graphArea.ey() - rulerBottom, context);
+        for (UIKeyframeSheet sheet : graph.getSheets())
         {
             int y = this.rowY(sheet);
-            int height = this.rowHeight();
-            if (this.view.getGraph() == this.view.getDopeSheet()
-                && this.view.getGraph().getSheet(y + height / 2) != sheet) continue;
+            int height = this.rowHeight(sheet);
+            if (graph == this.view.getDopeSheet() && graph.getSheet(y + height / 2) != sheet) continue;
+            if (y + height <= rulerBottom || y >= this.view.graphArea.ey()) continue;
             for (Object entry : sheet.channel.getLoops())
             {
                 KeyframeLoop loop = (KeyframeLoop) entry;
                 int x = this.view.toGraphX(loop.start());
                 int sourceEnd = this.view.toGraphX(loop.sourceEnd());
                 int end = this.view.toGraphX(sheet.channel.getLoopEnd(loop));
-                boolean selected = sheet.channel == this.selectedChannel && loop.id().equals(this.selectedId);
+                if (end < this.view.graphArea.x || x > this.view.graphArea.ex()) continue;
+                boolean selected = loop.id().equals(this.selectedId)
+                    && selectedMembers.stream().anyMatch(member -> member == sheet.channel);
+                boolean hovered = hoveredLoop != null && loop.id().equals(hoveredLoop.id())
+                    && hoveredMembers.stream().anyMatch(member -> member == sheet.channel);
                 int color = selected ? BBSSettings.highlightColor() : BBSSettings.primaryColor(Colors.A100);
-                context.batcher.box(x, y + 1, end, y + height - 1, Colors.setA(color, 0.12F));
-                context.batcher.box(x, y + height - 5, end, y + height - 1, Colors.setA(color, 0.7F));
-                context.batcher.box(end - 2, y + 1, end + 2, y + height - 1, color);
-                context.batcher.box(sourceEnd, y + 1, sourceEnd + 1, y + height - 1, color);
+                int outline = selected || hovered ? BBSSettings.textColor() : color;
+                boolean joinsAbove = this.connectsTo(sheet, loop, y - 1);
+                boolean joinsBelow = this.connectsTo(sheet, loop, y + height);
+                int top = joinsAbove ? y : y + 1;
+                int bottom = joinsBelow ? y + height : y + height - 1;
+                context.batcher.box(x, top, end, bottom, Colors.setA(color, 0.12F));
+                if (!joinsAbove) context.batcher.box(x, top, end, top + 1, outline);
+                if (!joinsBelow) context.batcher.box(x, bottom - 1, end, bottom, outline);
+                context.batcher.box(x, top, x + 1, bottom, outline);
+                context.batcher.box(sourceEnd, joinsAbove ? top : y + 3,
+                    sourceEnd + 1, joinsBelow ? bottom : y + height - 2, Colors.setA(color, 0.5F));
+                context.batcher.box(end - 2, top, end + 2, bottom, outline);
                 this.renderGhosts(context, sheet, loop, y + height / 2);
             }
         }
@@ -555,7 +610,7 @@ public final class UIKeyframeLoops
         if (!this.isDragging()) return;
         KeyframeLoop loop = this.selectedChannel.getLoop(this.selectedId);
         if (loop == null) return;
-        context.requestCursor(GLFW.GLFW_HRESIZE_CURSOR);
+        context.requestCursor(this.resizing ? GLFW.GLFW_HRESIZE_CURSOR : GLFW.GLFW_HAND_CURSOR);
         String label = L10n.lang("bbs.ui.keyframes.loop.status").format(
             String.format(Locale.ROOT, "%.2f", loop.end()),
             String.format(Locale.ROOT, "%.2f", loop.passes())).get();
