@@ -1461,7 +1461,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             context.batcher.box(area.x, y, area.ex(), y + bh, Colors.setA(sheet.color, 0.12F));
         }
 
-        if (keyframes.size() <= 1)
+        if (keyframes.isEmpty())
         {
             return;
         }
@@ -1507,6 +1507,40 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         }
 
         this.renderMotionShiftBars(context, builder, matrix, area, sheet, my, trackWidth + 2);
+
+        /* Duration markers belong under the range shading; keyframe shapes use the topmost pass. */
+        int forcedIndex = 0;
+
+        for (int j = 0; j < keyframes.size(); j++)
+        {
+            Keyframe frame = (Keyframe) keyframes.get(j);
+            float tick = frame.getTick();
+            int x1 = this.keyframes.toGraphX(tick);
+            int x2 = this.keyframes.toGraphX(tick + frame.getDuration());
+
+            if (x1 > cullMaxX)
+            {
+                break;
+            }
+
+            if (x1 == x2)
+            {
+                continue;
+            }
+
+            /* Count offscreen duration markers too, keeping the zigzag stable while scrolling. */
+            if (Math.max(x1, x2) >= cullMinX)
+            {
+                int y1 = my - 8 + (forcedIndex % 2 == 1 ? -4 : 0);
+                int color = sheet.selection.has(j) ? Colors.WHITE : Colors.setA(Colors.mulRGB(sheet.color, 0.9F), 0.75F);
+
+                context.batcher.fillRect(builder, matrix, x1, y1 - 2, 1, 5, color, color, color, color);
+                context.batcher.fillRect(builder, matrix, x2, y1 - 2, 1, 5, color, color, color, color);
+                context.batcher.fillRect(builder, matrix, x1 + 1, y1, x2 - x1, 1, color, color, color, color);
+            }
+
+            forcedIndex += 1;
+        }
 
         RenderSystem.enableBlend();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
@@ -1610,7 +1644,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         List keyframes = sheet.channel.getKeyframes();
         int my = y + height / 2;
-        int forcedIndex = 0;
         int cullMinX = area.x - CULL_MARGIN;
         int cullMaxX = area.ex() + CULL_MARGIN;
 
@@ -1640,32 +1673,10 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             Keyframe frame = (Keyframe) keyframes.get(j);
             float tick = frame.getTick();
             int x1 = this.keyframes.toGraphX(tick);
-            int x2 = this.keyframes.toGraphX(tick + frame.getDuration());
 
             if (x1 > cullMaxX)
             {
                 break;
-            }
-
-            if (Math.max(x1, x2) < cullMinX)
-            {
-                /* Preserve the existing duration zigzag as earlier markers scroll out. */
-                if (x1 != x2) forcedIndex += 1;
-
-                continue;
-            }
-
-            /* Render custom duration markers */
-            if (x1 != x2)
-            {
-                int y1 = my - 8 + (forcedIndex % 2 == 1 ? -4 : 0);
-                int color = sheet.selection.has(j) ? Colors.WHITE :  Colors.setA(Colors.mulRGB(sheet.color, 0.9F), 0.75F);
-
-                context.batcher.fillRect(builder, matrix, x1, y1 - 2, 1, 5, color, color, color, color);
-                context.batcher.fillRect(builder, matrix, x2, y1 - 2, 1, 5, color, color, color, color);
-                context.batcher.fillRect(builder, matrix, x1 + 1, y1, x2 - x1, 1, color, color, color, color);
-
-                forcedIndex += 1;
             }
 
             if (x1 < cullMinX)
