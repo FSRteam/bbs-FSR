@@ -30,6 +30,11 @@ public class UIReplayPropTransform extends UIPropTransform
     private double bodyYawOffset;
     private BaseType snapshot;
 
+    public Replay getReplay()
+    {
+        return this.replay;
+    }
+
     public UIReplayPropTransform()
     {
         this.callbacks(() ->

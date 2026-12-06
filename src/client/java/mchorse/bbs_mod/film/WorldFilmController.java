@@ -75,6 +75,11 @@ public class WorldFilmController extends BaseFilmController
         return this.context;
     }
 
+    public CameraClipContext getContext()
+    {
+        return this.context;
+    }
+
     public Position getOutputCameraPosition(float transition)
     {
         float delta = this.paused ? 0F : transition;
