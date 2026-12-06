@@ -936,12 +936,34 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     {
         this.folds.set(sheet.id, expanded);
 
+        if (!expanded)
+        {
+            sheet.selection.clear();
+        }
+
+        if (!branch)
+        {
+            if (!expanded)
+            {
+                clearSelectionBelow(sheet);
+            }
+
+            return;
+        }
+
         for (UIKeyframeSheet child : sheet.children)
         {
-            if (branch)
-            {
-                this.setFolded(child, expanded, true);
-            }
+            this.setFolded(child, expanded, true);
+        }
+    }
+
+    private static void clearSelectionBelow(UIKeyframeSheet sheet)
+    {
+        for (UIKeyframeSheet child : sheet.children)
+        {
+            child.selection.clear();
+
+            clearSelectionBelow(child);
         }
     }
 
