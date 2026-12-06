@@ -52,9 +52,8 @@ public class FilmBoneWorldProvider implements IWorldTransformProvider
             return false;
         }
 
-        float transition = this.panel.getRunner().isRunning() && replayEditor.getContext() != null
-            ? replayEditor.getContext().getTransition()
-            : 0F;
+        float transition = this.panel.getRunner().getTransition(
+            replayEditor.getContext() == null ? 0F : replayEditor.getContext().getTransition());
         float tick = replay.getTick(this.panel.getCursor()) + transition;
         Form form = entity.getForm();
 
