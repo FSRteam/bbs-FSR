@@ -256,8 +256,16 @@ public class UIAnimationStateEditor extends UIElement
         }
         if (this.root != null)
         {
+            UIForms.FormEntry selected = this.bodyParts.getCurrentFirst();
+            double scroll = this.bodyParts.scroll.getScroll();
+
             this.bodyParts.setForm(this.root);
             this.selectedPart = this.bodyParts.setCurrentPath(this.selectedPart);
+
+            if (selected != null && selected.getPath().equals(this.selectedPart))
+            {
+                this.bodyParts.scroll.setScroll(scroll);
+            }
         }
         this.bodyPartsSection.setVisible(state != null);
         this.poseOverlayCount = BBSSettings.recordingPoseOverlays.get();
@@ -265,6 +273,8 @@ public class UIAnimationStateEditor extends UIElement
 
         if (this.state == null)
         {
+            this.resize();
+
             return;
         }
 
@@ -517,8 +527,7 @@ public class UIAnimationStateEditor extends UIElement
             {
                 return UIReplaysEditorUtils.pickFormWithOffers(context, pair, (form, bone, insert) ->
                 {
-                    this.selectForm(form);
-                    UIReplaysEditorUtils.pickForm(this.keyframeEditor, this.editor, form, bone, insert);
+                    this.pickFormBone(form, bone, insert);
                 });
             }
         }
@@ -535,8 +544,18 @@ public class UIAnimationStateEditor extends UIElement
 
     public void pickForm(Form form, String bone)
     {
+        this.pickFormBone(form, bone, false);
+    }
+
+    private void pickFormBone(Form form, String bone, boolean insert)
+    {
         this.selectForm(form);
-        UIReplaysEditorUtils.pickForm(this.keyframeEditor, this.editor, form, bone, false);
+        if (!this.allMode && this.category != TrackCategory.POSE && form != null
+            && (!(form instanceof IPosedForm) || (bone != null && !bone.isEmpty())))
+        {
+            this.setCategory(TrackCategory.POSE);
+        }
+        UIReplaysEditorUtils.pickForm(this.keyframeEditor, this.editor, form, bone, insert);
     }
 
     private GizmoDrag buildGizmoDrag(UIPropTransform transform, float transition)
