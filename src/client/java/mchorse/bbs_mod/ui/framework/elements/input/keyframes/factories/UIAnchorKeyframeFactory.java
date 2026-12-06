@@ -12,6 +12,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.controller.ReplayContextAction;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -19,6 +20,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIconToggles;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.context.UISimpleContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
@@ -51,9 +53,14 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
         List<UIFilmPanel> children = context.menu.main.getChildren(UIFilmPanel.class);
         UIFilmPanel panel = children.isEmpty() ? null : children.get(0);
         List<Replay> replays = panel != null ? panel.getData().replays.getList() : null;
+        UISimpleContextMenu replayMenu = new UISimpleContextMenu();
+
+        replayMenu.actions.scroll.scrollItemSize = 30;
 
         context.replaceContextMenu((menu) ->
         {
+            menu.custom(replayMenu);
+            menu.autoKeys();
             menu.action(Icons.CLOSE, UIKeys.GENERAL_NONE, BBSSettings.negativeColor() & Colors.RGB, () -> callback.accept(Anchor.NO_ATTACHMENT));
 
             if (replays == null)
@@ -61,12 +68,8 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
                 return;
             }
 
-            /* Walked by list position, not by the entity map. The rows still show the replay's list
-             * position — that is how the animator counts actors — but what the choice hands back
-             * (and what the data stores) is the id. Disabled replays have no entity and are skipped. */
-            for (int i = 0; i < replays.size(); i++)
+            for (Replay replay : replays)
             {
-                Replay replay = replays.get(i);
                 IEntity entity = entities.get(replay.getId());
 
                 if (entity == null)
@@ -74,10 +77,9 @@ public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
                     continue;
                 }
 
-                String stringLabel = i + " - " + replay.getName();
-                IKey label = IKey.constant(stringLabel);
+                int color = replay.getId().equals(value) ? BBSSettings.primaryColor(0) : 0;
 
-                menu.action(Icons.CLOSE, label, replay.getId().equals(value), () -> callback.accept(replay.getId()));
+                menu.action(new ReplayContextAction(replay, IKey.raw(replay.getName()), () -> callback.accept(replay.getId()), color));
             }
         });
     }
