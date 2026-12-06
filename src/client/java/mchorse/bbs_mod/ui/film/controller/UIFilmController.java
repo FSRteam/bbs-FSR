@@ -884,7 +884,7 @@ public class UIFilmController extends UIElement implements GizmoViewport
             }
         }
 
-        float gizmoTransition = this.isPlaying() ? context.getTransition() : 0F;
+        float gizmoTransition = this.panel.getRunner().getTransition(context.getTransition());
 
         return UIReplaysEditorUtils.startFilmGizmo(this.panel, this.getViewCamera(), this.getViewArea(), context, stencilIndex, gizmoTransition);
     }
@@ -1254,6 +1254,13 @@ public class UIFilmController extends UIElement implements GizmoViewport
             {
                 return true;
             }
+        }
+
+        if (this.picker.isPickingTarget() && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        {
+            this.picker.cancelTargetPick();
+
+            return true;
         }
 
         if (this.canControl())
