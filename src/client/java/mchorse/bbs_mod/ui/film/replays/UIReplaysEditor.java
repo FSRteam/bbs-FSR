@@ -633,6 +633,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
         this.settingReplay = true;
 
         try {
+            this.cancelViewportPick(this.pendingPickOwner, this.pendingPickGeneration);
             this.replay = replay;
             this.selectedPart = this.replaysList.setBodyPartsReplay(replay,
                 replay == null ? "" : this.selectedPartsByReplay.getOrDefault(replay.getId(), ""));
