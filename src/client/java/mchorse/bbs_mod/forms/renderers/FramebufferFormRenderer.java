@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.utils.profiler.BBSProfiler;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexSorting;
+import com.mojang.math.Axis;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.FormRenderLast;
@@ -28,6 +29,7 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.Quad;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.joml.Vectors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.LightTexture;
@@ -82,6 +84,34 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         {
             int size = 32;
             context.batcher.scaledIcon(Icons.PLAYER, Colors.WHITE, (x1 + x2 - size) / 2F, (y1 + y2 - size) / 2F, size);
+        }
+        else
+        {
+            context.batcher.flush();
+
+            PoseStack stack = context.batcher.getContext().pose();
+            Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
+
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            stack.pushPose();
+
+            try
+            {
+                this.applyTransforms(uiMatrix, context.getTransition());
+                MatrixStackUtils.multiply(stack, uiMatrix);
+                stack.mulPose(Axis.YN.rotationDegrees(180F));
+                stack.last().normal().getScale(Vectors.EMPTY_3F);
+                stack.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
+
+                this.renderBodyParts(new FormRenderingContext()
+                    .set(FormRenderType.ENTITY, this.getUITickEntity(), stack, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, context.getTransition())
+                    .inUI());
+            }
+            finally
+            {
+                stack.popPose();
+                RenderSystem.depthFunc(GL11.GL_ALWAYS);
+            }
         }
     }
 
