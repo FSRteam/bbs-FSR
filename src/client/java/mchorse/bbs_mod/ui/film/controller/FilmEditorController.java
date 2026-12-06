@@ -32,6 +32,7 @@ public class FilmEditorController extends BaseFilmController
     public UIFilmController controller;
 
     private int lastTick;
+    private boolean fractionalPreview;
 
     public FilmEditorController(Film film, UIFilmController controller)
     {
@@ -134,9 +135,45 @@ public class FilmEditorController extends BaseFilmController
     protected float getTransition(IEntity entity, float transition)
     {
         boolean current = this.isCurrent(entity) && this.controller.isControlling();
-        float delta = !this.controller.isPlaying() && !current ? 0F : transition;
 
-        return delta;
+        if (current || this.controller.isPlaying())
+        {
+            return this.controller.panel.isRunning() ? this.controller.panel.getRunner().getTransition(transition) : transition;
+        }
+
+        return this.controller.panel.getRunner().getTransition(0F);
+    }
+
+    @Override
+    public void startRenderFrame(float transition)
+    {
+        boolean fractional = this.controller.panel.getRunner().getTransition(0F) != 0F;
+
+        if (this.film != null && !this.controller.isPlaying() && (fractional || this.fractionalPreview))
+        {
+            for (int i = 0; i < this.film.replays.getList().size(); i++)
+            {
+                Replay replay = this.film.replays.getList().get(i);
+                IEntity entity = this.entities.get(replay.getId());
+
+                if (entity != null && entity != this.controller.getControlled() && this.canUpdate(i, replay, entity, UpdateMode.PROPERTIES))
+                {
+                    float tick = replay.getTick(this.getTick()) + this.getTransition(entity, transition);
+
+                    replay.keyframes.apply(tick, entity);
+                    entity.setPrevX(entity.getX());
+                    entity.setPrevY(entity.getY());
+                    entity.setPrevZ(entity.getZ());
+                    entity.setPrevYaw(entity.getYaw());
+                    entity.setPrevHeadYaw(entity.getHeadYaw());
+                    entity.setPrevBodyYaw(entity.getBodyYaw());
+                    entity.setPrevPitch(entity.getPitch());
+                }
+            }
+        }
+
+        this.fractionalPreview = fractional;
+        super.startRenderFrame(transition);
     }
 
     @Override
@@ -192,8 +229,8 @@ public class FilmEditorController extends BaseFilmController
                     this.renderOnion(replay, pose.getKeyframes().indexOf(segment.a), -1, pose, onionSkin.preColor.get(), onionSkin.preFrames.get(), context, isPlaying, entity);
                     this.renderOnion(replay, pose.getKeyframes().indexOf(segment.b), 1, pose, onionSkin.postColor.get(), onionSkin.postFrames.get(), context, isPlaying, entity);
 
-                    replay.keyframes.apply(ticks, entity);
                     float tick = ticks + this.getTransition(entity, context.tickDelta());
+                    replay.keyframes.apply(isPlaying ? ticks : tick, entity);
                     Form form = entity.getForm();
                     replay.properties.applyProperties(form, tick);
                     RenderFrame.invalidate();
