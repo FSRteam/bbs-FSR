@@ -522,6 +522,17 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             this.setSectionExpanded(section, expanded);
         }
 
+        if (!expanded)
+        {
+            for (UIKeyframeSheet sheet : this.sheets)
+            {
+                if (sheet.section != null)
+                {
+                    sheet.selection.clear();
+                }
+            }
+        }
+
         this.updateScrollSize();
         this.pickSelected();
     }
