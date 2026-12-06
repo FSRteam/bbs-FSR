@@ -127,7 +127,7 @@ public class FormProperties extends ValueGroup
                                 public KeyframeChannel setValue(KeyframeChannel value)
                                 {
                                     KeyframeChannel previous = FormProperties.this.properties.put(this.getKey(), value);
-                                    current = value;
+                                    if (current == previous) current = value;
                                     super.setValue(value);
                                     return previous;
                                 }
