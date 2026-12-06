@@ -303,7 +303,7 @@ public class UIDashboard extends UIBaseMenu
         if (oldMenu != this)
         {
             this.panels.open();
-            this.setPanel(this.panels.panel);
+            this.setPanel(this.panels.panel == null ? this.getPanel(UIFilmPanel.class) : this.panels.panel);
             this.restoreCurrentPanelControls();
         }
 
@@ -392,7 +392,7 @@ public class UIDashboard extends UIBaseMenu
             {
                 this.panels.registerPanel(new UIDebugPanel(this), IKey.raw("Sandbox"), Icons.CODE);
             }
-            this.setPanel(this.getPanel(UIFilmPanel.class));
+            /* The first open selects the default after all contributions are registered. */
         });
         this.buildStep("add-ons", () ->
         {
@@ -888,7 +888,7 @@ public class UIDashboard extends UIBaseMenu
 
         /* The world shows through the tint (and through the image, tinted) — blur it, unless
          * the tint is solid and there is nothing to see */
-        if (background == null || Colors.getA(color) < 1F)
+        if (background != null || Colors.getA(color) < 1F)
         {
             InterfaceBlur.applyUnder();
         }
