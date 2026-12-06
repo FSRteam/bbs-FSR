@@ -7,6 +7,7 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.IInterp;
@@ -122,6 +123,32 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
         }
     }
 
+    @Override
+    public void renderTopmostKeyframes(UIContext context)
+    {
+        Matrix4f matrix = context.batcher.getContext().pose().last().pose();
+        Area area = this.keyframes.graphArea;
+
+        context.batcher.clip(area, context);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+
+        for (int axis = 0; axis < 3; axis++)
+        {
+            this.renderGraphPoints(context, builder, matrix, axis);
+        }
+
+        RenderSystem.enableBlend();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        MeshData mesh = builder.build();
+
+        if (mesh != null)
+        {
+            BufferUploader.drawWithShader(mesh);
+        }
+
+        context.batcher.unclip(context);
+    }
+
     private void renderGraphLine(UIContext context, int axis, KeyframeSegment segment)
     {
         List<Keyframe> keyframes = this.sheet.channel.getKeyframes();
@@ -168,7 +195,7 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
             lineBuilder.add(x, py);
             lineBuilder.push();
         }
-        else if (interp != Interpolations.LINEAR)
+        else if (interp != Interpolations.LINEAR || prev.getMotionShift() != 0F)
         {
             boolean visible = Math.max(px, x) >= this.keyframes.area.x - 20 && Math.min(px, x) <= this.keyframes.area.ex() + 20;
 
@@ -240,7 +267,7 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
             int y = this.toGraphY(this.getValue(frame.getValue(), axis));
             
             boolean isPointHover = this.isNear(this.keyframes.toGraphX(frame.getTick()), y, context.mouseX, context.mouseY);
-            boolean toRemove = Window.isCtrlPressed() && isPointHover;
+            boolean toRemove = this.keyframes.isRemovingKeyframe() && isPointHover;
 
             if (this.keyframes.isSelecting())
             {
@@ -358,7 +385,7 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
             float fx = (float) this.keyframes.fromGraphX(context.mouseX) - offsetX;
             double fy = this.fromGraphY(context.mouseY) - offsetY;
 
-            if (!Window.isShiftPressed())
+            if (this.keyframes.isSnappingToTicks())
             {
                 fx = Math.round(this.keyframes.fromGraphX(context.mouseX) - offsetX);
             }
@@ -448,14 +475,7 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
     @Override
     public boolean addKeyframe(int mouseX, int mouseY)
     {
-        float tick = (float) this.keyframes.fromGraphX(mouseX);
-
-        if (!Window.isShiftPressed())
-        {
-            tick = Math.round(tick);
-        }
-
-        return this.addKeyframeAt(tick, mouseY);
+        return this.addKeyframeAt(this.keyframes.fromGraphCursor(mouseX), mouseY);
     }
 
     @Override
