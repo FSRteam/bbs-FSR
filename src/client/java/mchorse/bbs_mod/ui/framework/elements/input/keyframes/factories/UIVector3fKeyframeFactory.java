@@ -51,7 +51,7 @@ public class UIVector3fKeyframeFactory extends UIKeyframeFactory<Vector3f>
         this.handlesY = new UIBezierHandles(keyframe, 1);
         this.handlesZ = new UIBezierHandles(keyframe, 2);
 
-        if (group.equals("rotate") || group.equals("rotate2"))
+        if (group.equals("rotate"))
         {
             this.x.degrees();
             this.y.degrees();
@@ -77,14 +77,22 @@ public class UIVector3fKeyframeFactory extends UIKeyframeFactory<Vector3f>
     {
         super.update();
 
-        Vector3f value = this.keyframe.getValue();
+        Vector3f value = this.getDisplayValue();
 
-        this.x.setValue(value.x);
-        this.y.setValue(value.y);
-        this.z.setValue(value.z);
+        this.fill(this.x, value.x);
+        this.fill(this.y, value.y);
+        this.fill(this.z, value.z);
         this.handlesX.update();
         this.handlesY.update();
         this.handlesZ.update();
+    }
+
+    private void fill(UITrackpad trackpad, float value)
+    {
+        if (!trackpad.isUserEditing())
+        {
+            trackpad.setValue(value);
+        }
     }
 
     private Vector3f getValue()
@@ -108,7 +116,7 @@ public class UIVector3fKeyframeFactory extends UIKeyframeFactory<Vector3f>
 
         String group = sheet.id.substring(index + 1);
 
-        return group.equals("translate") || group.equals("scale") || group.equals("rotate") || group.equals("rotate2") ? group : "";
+        return group.equals("translate") || group.equals("scale") || group.equals("rotate") ? group : "";
     }
 
     private Icon getIcon(String group)
@@ -117,7 +125,7 @@ public class UIVector3fKeyframeFactory extends UIKeyframeFactory<Vector3f>
         {
             case "translate" -> Icons.ALL_DIRECTIONS;
             case "scale" -> Icons.SCALE;
-            case "rotate", "rotate2" -> Icons.REFRESH;
+            case "rotate" -> Icons.REFRESH;
             default -> null;
         };
     }
@@ -129,9 +137,7 @@ public class UIVector3fKeyframeFactory extends UIKeyframeFactory<Vector3f>
             case "translate" -> UIKeys.TRANSFORMS_TRANSLATE;
             case "scale" -> UIKeys.TRANSFORMS_SCALE;
             case "rotate" -> UIKeys.TRANSFORMS_ROTATE;
-            case "rotate2" -> UIKeys.TRANSFORMS_ROTATE2;
             default -> null;
         };
     }
 }
-

@@ -163,6 +163,11 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
     {
         super(dashboard);
 
+        this.onOpen(this::onPanelOpened);
+        this.onClose(this::onPanelClosed);
+        this.onAppear(this::onPanelAppeared);
+        this.onDisappear(this::onPanelDisappeared);
+
         this.keyDude = new UIElement().noCulling();
         this.keyDude.keys().register(Keys.MODEL_BLOCKS_MOVE_TO, () ->
         {
@@ -189,7 +194,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
 
         this.modelBlocksSearch = new UISearchList<>(this.modelBlocks);
         this.modelBlocksSearch.label(UIKeys.GENERAL_SEARCH);
-        this.modelBlocksSearch.h(20 + UIModelBlockEntityList.ROW * 9);
+        this.modelBlocksSearch.h(20 + UIModelBlockEntityList.ROW * 4).expand();
 
         this.pickEdit = new UINestedEdit((editing) ->
         {
@@ -376,19 +381,19 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         this.editor = UI.column(this.pickEdit, this.enabled, this.shadow, this.global, this.lookAt, this.renderLast, this.transform);
 
         this.scrollView = UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING, this.modelBlocksSearch, this.editor, this.bodySection, this.equipmentSection);
-        this.scrollView.scroll.opposite().cancelScrolling();
+        this.scrollView.scroll.cancelScrolling();
 
         /* The sidebar resizes like the form editor's options column: a draggable
          * splitter whose share is remembered, double click resets it. */
         this.draggable = UISplitter.fraction("model_blocks.options", 0.2F, 0F, 0.5F);
-        this.draggable.measure(this).onChange(() ->
+        this.draggable.measure(this).fromEnd().onChange(() ->
         {
             this.scrollView.w(this.draggable.getValue()).resize();
             this.draggable.resize();
         });
 
-        this.scrollView.relative(this).w(this.draggable.getValue()).minW(120).h(1F);
-        this.draggable.relative(this.scrollView).x(1F).y(0.5F).w(6).h(40).anchor(0.5F, 0.5F);
+        this.scrollView.relative(this).x(1F).anchorX(1F).w(this.draggable.getValue()).minW(120).h(1F);
+        this.draggable.relative(this.scrollView).x(0F).y(0.5F).w(6).h(40).anchor(0.5F, 0.5F);
 
         this.fill(null, false);
 
@@ -413,11 +418,8 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         }
     }
 
-    @Override
-    public void appear()
+    private void onPanelAppeared()
     {
-        super.appear();
-
         this.getContext().menu.main.add(this.keyDude);
 
         this.orbit.enabled = true;
@@ -429,14 +431,13 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         }
     }
 
-    @Override
-    public void disappear()
+    private void onPanelDisappeared()
     {
-        super.disappear();
-
         this.keyDude.removeFromParent();
         this.gizmo.cancel();
 
+        this.orbit.stop();
+        this.orbit.resetVelocity();
         this.orbit.enabled = false;
         BBSModClient.getCameraController().remove(this.orbit);
 
@@ -522,6 +523,8 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
                 transform,
                 () -> MatrixStackUtils.stripScale(transform.createMatrix())
             ));
+            /* Axis-key cycling also needs the block's local frame when its handles use world axes. */
+            drag.setFrameAxes(new Matrix4f().set(transform.createRotationMatrix()), new Matrix4f());
         }
 
         return drag;
@@ -620,6 +623,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
 
         this.gizmoStencil.setup(Link.bbs("stencil_model_block"));
 
+        int[] previousViewport = UIUtils.currentViewport();
         int w = mc.getWindow().getWidth();
         int h = mc.getWindow().getHeight();
         Texture texture = this.gizmoStencil.getFramebuffer().getMainTexture();
@@ -655,7 +659,8 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
                 this.gizmoStencil.unbind(this.gizmoStencilMap);
             }
 
-            Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
+            Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
+            UIUtils.restoreViewport(previousViewport);
         }
     }
 
@@ -696,11 +701,8 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         return false;
     }
 
-    @Override
-    public void open()
+    private void onPanelOpened()
     {
-        super.open();
-
         this.updateList();
 
         if (this.modelBlock != null && this.modelBlock.isRemoved())
@@ -709,11 +711,8 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         }
     }
 
-    @Override
-    public void close()
+    private void onPanelClosed()
     {
-        super.close();
-
         this.gizmo.cancel();
         this.closeFormPalettes();
         this.removeCameraController();
@@ -936,7 +935,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
     {
         boolean consumed = this.gizmo.mouseReleased(context);
 
-        this.orbit.stop();
+        this.orbit.stop(context.mouseButton);
 
         return super.subMouseReleased(context) || consumed;
     }
@@ -984,7 +983,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements GizmoViewport
         String label = UIKeys.FILM_CONTROLLER_SPEED.format(this.dashboard.orbit.speed.getValue()).get();
         FontRenderer font = context.batcher.getFont();
         int w = font.getWidth(label);
-        int x = this.area.w - w - 5;
+        int x = (this.scrollView.isVisible() ? this.scrollView.area.x : this.area.ex()) - w - 5;
         int y = this.area.ey() - font.getHeight() - 5;
 
         context.batcher.textCard(label, x, y, BBSSettings.textColor(), Colors.A50);

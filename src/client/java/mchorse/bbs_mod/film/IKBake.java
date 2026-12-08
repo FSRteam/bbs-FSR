@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.utils.RenderFrame;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.joml.Matrices;
@@ -158,6 +159,9 @@ public class IKBake
                 sampler.sample(tick, bones, keys, moved);
             }
         }
+
+        /* The next render must evaluate its own frame after the scratch samples. */
+        RenderFrame.invalidate();
 
         /* Read before the bake's own keys extend it: where the replay's authored motion ends. */
         float lastKeyframe = replay.getLastKeyframeTick();
@@ -477,6 +481,9 @@ public class IKBake
          */
         void sample(int tick, Set<String> bones, Map<String, List<Keyed>> keys, Set<String> moved)
         {
+            /* Scratch entities advance without changing every form pose version. */
+            RenderFrame.invalidate();
+
             /* This frame's tracks, laid the way a rendered frame lays them: every replay's own
              * properties and controls first, every replay's resolved targets second. The split is
              * not cosmetic — a target anchored to another replay reads that replay's bones, so a
@@ -520,7 +527,7 @@ public class IKBake
                     }
                 }
 
-                this.renderer.solveIK(model, world, 0F);
+                this.renderer.solveIK(model, this.replay.relative.get() ? null : world, 0F);
 
                 /* The solved pivot frames, collected once and only when a BOBJ bone stretched —
                  * its share has to be brought into its own frame (see stretchTranslate). */

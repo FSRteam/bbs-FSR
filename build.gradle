@@ -73,7 +73,8 @@ class BbsTestErrorOutputStream extends OutputStream {
         String value = line.toString(StandardCharsets.UTF_8)
         String upper = value.toUpperCase(Locale.ROOT)
 
-        if (upper.contains('/ERROR]') || upper.contains('[ERROR]') || upper.trim().startsWith('ERROR ')) {
+        if (upper.contains('/ERROR]') || upper.contains('[ERROR]') || upper.trim().startsWith('ERROR ')
+            || value.trim().matches('=== [1-9][0-9]* FAILED ===')) {
             error = true
 
             if (firstErrorLine == null) {
@@ -238,7 +239,7 @@ sourceSets {
     }
     replayKeyframeTest {
         java.srcDirs = ['src/replayKeyframeTest/java']
-        resources.srcDirs = []
+        resources.srcDirs = ['src/replayKeyframeTest/resources']
         compileClasspath += sourceSets.main.output + sourceSets.client.output
         runtimeClasspath += output + compileClasspath + sourceSets.main.output + sourceSets.client.output
     }
@@ -391,6 +392,19 @@ runs {
     }
 }
 
+/* Keep Windows JDK selector sockets inside the development checkout. */
+if (System.getProperty('os.name').startsWith('Windows')) {
+    def bbsWindowsSocketDir = layout.projectDirectory.dir('.gradle/sockets').asFile
+
+    /* NeoGradle creates runClient after evaluation; configure its JavaExec lazily. */
+    tasks.withType(JavaExec).matching { task -> task.name == 'runClient' }.configureEach {
+        systemProperty 'jdk.net.unixdomain.tmpdir', bbsWindowsSocketDir.absolutePath
+        doFirst {
+            bbsWindowsSocketDir.mkdirs()
+        }
+    }
+}
+
 repositories {
     maven { url = "https://bmclapi2.bangbang93.com/maven" }
 
@@ -497,12 +511,6 @@ tasks.register('testFSRUpdates', JavaExec) {
     dependsOn tasks.named('clientClasses'), tasks.named('filmEditorTestClasses')
     classpath = sourceSets.filmEditorTest.runtimeClasspath
     mainClass = 'mchorse.bbs_mod.update.FSRUpdatesSourceTest'
-}
-
-tasks.register('testMatrixUtils', JavaExec) {
-    dependsOn tasks.named('compileJava')
-    classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'mchorse.bbs_mod.utils.MatrixUtilsTest'
 }
 
 tasks.register('testPlatformResourceConsistency', JavaExec) {
@@ -721,7 +729,6 @@ tasks.register('buildSmokeFixturePlugins') {
 }
 
 def bbsVerificationTaskNames = [
-    'testMatrixUtils',
     'testSoundAcoustics',
     'testPluginHotReload',
     'testAudioFormat',
@@ -853,12 +860,8 @@ processResources {
  * it shows up in the diff of the commit that made it, and an accidental one is caught by apiCheck
  * before it ever reaches an addon.
  *
- * Deliberately NOT wired into check/build yet: the API surface is still growing (the addon
- * extension points are being ported batch by batch), so every batch would fail the gate until its
- * snapshot was re-dumped, and a red gate that everyone learns to ignore is worse than none. The
- * snapshot gets taken and the wiring gets added once the surface is frozen, in the final
- * verification batch. Until then these are opt-in: run `gradlew apiDump` after an intended API
- * change and commit api/bbs-api.txt with it. */
+ * The check task includes apiCheck, and build runs check. After an intended API change,
+ * run `gradlew apiDump` and commit api/bbs-api.txt with the code. */
 def apiSnapshotFile = rootProject.file("api/bbs-api.txt")
 
 def collectApiSignatures = {

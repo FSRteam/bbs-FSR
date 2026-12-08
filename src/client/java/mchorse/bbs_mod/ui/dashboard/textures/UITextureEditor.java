@@ -20,6 +20,9 @@ import mchorse.bbs_mod.utils.resources.Pixels;
 import org.joml.Vector2i;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -84,7 +87,7 @@ public class UITextureEditor extends UIPixelsEditor
             return file != null;
         });
 
-        UIOverlay.addOverlay(this.getContext(), panel, 480, 320);
+        UIOverlay.addOverlay(this.getContext(), panel, 530, 340);
     }
 
     /** Called from UITexturePainter resize icon. Opens the resize overlay. */
@@ -173,6 +176,18 @@ public class UITextureEditor extends UIPixelsEditor
     }
 
     @Override
+    protected boolean captureGestureDirtyState()
+    {
+        return this.isDirty();
+    }
+
+    @Override
+    protected void restoreGestureDirtyState(boolean dirty)
+    {
+        this.setDirty(dirty);
+    }
+
+    @Override
     protected void wasChanged()
     {
         super.wasChanged();
@@ -192,6 +207,11 @@ public class UITextureEditor extends UIPixelsEditor
 
     public void fillColor(Vector2i pixel, Color color, boolean colorReplace)
     {
+        if (!this.preparePixelMutation())
+        {
+            return;
+        }
+
         /* pixel is in document space; the active layer's buffer is shifted by its move-tool offset,
          * so subtract the offset to index the layer and add it back for document-space checks. */
         int ox = this.getActiveOffsetX();
@@ -248,6 +268,11 @@ public class UITextureEditor extends UIPixelsEditor
 
         this.undoManager.pushUndo(pixelsUndo);
         this.updateTexture();
+
+        if (!pixelsUndo.pixels.isEmpty())
+        {
+            this.wasChanged();
+        }
     }
 
     private void floodFill(PixelsUndo undo, Pixels pixels, int x, int y, int targetColor, int replacementColor, int ox, int oy)
@@ -293,6 +318,11 @@ public class UITextureEditor extends UIPixelsEditor
                 c.a = current.a;
             }
 
+            if (c.getARGBColor() == targetColor)
+            {
+                continue;
+            }
+
             undo.setColor(pixels, px, py, c);
 
             queue.add(new Vector2i(px + 1, py));
@@ -306,23 +336,22 @@ public class UITextureEditor extends UIPixelsEditor
      * Write the {@code .mcmeta} beside the texture, or remove it when the user turned the
      * animation off. A texture that was never animated leaves whatever is on disk alone.
      */
-    private void writeAnimation(File file)
+    private boolean writeAnimation(Document document, File file)
     {
-        if (this.document.animation != null)
+        if (document.animation != null)
         {
-            this.document.animation.write(file, this.document.width, this.document.height);
+            return document.animation.write(file, document.width, document.height);
         }
-        else if (this.document.removeAnimationOnSave)
+
+        if (document.removeAnimationOnSave)
         {
             File mcmeta = TextureAnimation.file(file);
 
-            if (mcmeta.isFile())
-            {
-                mcmeta.delete();
-            }
+            return Files.notExists(mcmeta.toPath(), LinkOption.NOFOLLOW_LINKS)
+                || (mcmeta.isFile() && mcmeta.delete());
         }
 
-        this.document.removeAnimationOnSave = false;
+        return true;
     }
 
     /*
@@ -554,7 +583,7 @@ public class UITextureEditor extends UIPixelsEditor
                 moving.add(frame);
 
                 /* The slot is counted among the frames that stay */
-                if (i < target)
+                if (i < insertion)
                 {
                     target--;
                 }
@@ -814,6 +843,12 @@ public class UITextureEditor extends UIPixelsEditor
             return null;
         }
 
+        if (!this.preparePixelMutation())
+        {
+            return null;
+        }
+
+        Document document = this.document;
         File file = BBSMod.getAssetsPath(link.path);
 
         if (link.path.contains("/"))
@@ -834,8 +869,17 @@ public class UITextureEditor extends UIPixelsEditor
         {
             /* The animation goes first: the watchdog re-reads the texture per file, and by the time
              * it reads the PNG the .mcmeta has to be beside it already */
-            this.writeAnimation(file);
+            if (!this.writeAnimation(document, file))
+            {
+                throw new IOException("Could not write or remove texture animation metadata");
+            }
+
             PNGEncoder.writeToFile(pixels, file);
+
+            /* Persist the editable document (layers, opacity, etc.) next to the texture as
+             * NAME_INCLUDING_EXTENSION.dat so re-opening restores the full layer stack. */
+            document.writeChecked(Document.datFile(file));
+            document.removeAnimationOnSave = false;
 
             /* Refresh rendered textures and open browsers before the save callback selects the
              * file. The watchdog may be delayed while the game is paused in the editor. */
@@ -845,19 +889,15 @@ public class UITextureEditor extends UIPixelsEditor
 
             this.setDirty(false);
 
-            if (!link.equals(this.document.link))
+            if (!link.equals(document.link))
             {
-                this.document.link = link;
+                document.link = link;
 
                 if (this.renameCallback != null)
                 {
                     this.renameCallback.accept(link);
                 }
             }
-
-            /* Persist the editable document (layers, opacity, etc.) next to the texture as
-             * NAME_INCLUDING_EXTENSION.dat so re-opening restores the full layer stack. */
-            this.document.write(Document.datFile(file));
 
             if (this.saveCallback != null)
             {
@@ -890,6 +930,11 @@ public class UITextureEditor extends UIPixelsEditor
     @Override
     public void setDocument(Document document)
     {
+        if (!this.preparePixelOwnerChange())
+        {
+            return;
+        }
+
         super.setDocument(document);
 
         this.setDirty(false);

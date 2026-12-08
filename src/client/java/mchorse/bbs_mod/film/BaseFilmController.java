@@ -1,5 +1,12 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.utils.profiler.BBSProfiler;
+import mchorse.bbs_mod.api.client.events.FilmEvents;
+import mchorse.bbs_mod.client.compat.BBSWorldRenderContext;
+import mchorse.bbs_mod.film.replays.tracks.TrackBehaviours;
+import mchorse.bbs_mod.film.replays.tracks.TrackContext;
+import mchorse.bbs_mod.film.replays.tracks.TrackKind;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.client.renderer.ItemUseEffects;
 import mchorse.bbs_mod.client.renderer.LivePlayerItemUse;
@@ -21,6 +28,9 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
+import mchorse.bbs_mod.mixin.EntityInvoker;
+import mchorse.bbs_mod.mixin.LivingEntityRollAccessor;
+import mchorse.bbs_mod.forms.entities.EntityState;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
@@ -43,6 +53,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,10 +65,15 @@ public abstract class BaseFilmController
     public final Film film;
 
     /** Keyed by each replay's stable id (never by index), in replay-list order. */
-    protected Map<String, IEntity> entities = new LinkedHashMap<>();
+    public Map<String, IEntity> entities = new LinkedHashMap<>();
 
     public boolean paused;
     public int exception = -1;
+
+
+    /* Present only while invoking frame track hooks; nested frames restore the outer pass. */
+    private Map<Replay, List<TrackApplication>> frameTracks;
+    private TrackApplication frameTrackInvocation;
 
     private static final Matrix4f IDENTITY = new Matrix4f();
     private static final Vector3f TEMP_VECTOR = new Vector3f();
@@ -117,6 +135,7 @@ public abstract class BaseFilmController
             }
         }
 
+        FilmEvents.CREATED.invoker().onFilmCreated(this);
     }
 
     /**
@@ -128,6 +147,12 @@ public abstract class BaseFilmController
     protected LivingEntity resolvePreviewLivingEntity()
     {
         return null;
+    }
+
+    /** World actors own their bodies; frozen frames render their local replay copies. */
+    protected boolean rendersActorBodies()
+    {
+        return false;
     }
 
     public abstract Map<String, Integer> getActors();
@@ -145,6 +170,13 @@ public abstract class BaseFilmController
     }
 
     protected void updateEntities(int ticks)
+    {
+        FilmEvents.TICK_BEFORE.invoker().onFilmTick(this, ticks);
+        this.updateScene(ticks);
+        FilmEvents.TICK_AFTER.invoker().onFilmTick(this, ticks);
+    }
+
+    protected void updateScene(int ticks)
     {
         Level level = Minecraft.getInstance().level;
 
@@ -267,8 +299,10 @@ public abstract class BaseFilmController
                         double x = replay.keyframes.x.interpolate(replayTick);
                         double y = replay.keyframes.y.interpolate(replayTick);
                         double z = replay.keyframes.z.interpolate(replayTick);
-                        boolean sneaking = replay.keyframes.sneaking.interpolate(replayTick) > 0;
-                        boolean grounded = replay.keyframes.grounded.interpolate(replayTick) > 0;
+                        boolean sneaking = EntityState.isOn(replay.keyframes.sneaking.interpolate(replayTick));
+                        boolean grounded = EntityState.isOn(replay.keyframes.grounded.interpolate(replayTick));
+                        boolean swimming = EntityState.isOn(replay.keyframes.swimming.interpolate(replayTick));
+                        boolean gliding = EntityState.isOn(replay.keyframes.gliding.interpolate(replayTick));
 
                         Vec3 pos = player.position();
 
@@ -278,8 +312,12 @@ public abstract class BaseFilmController
                         player.setPos(x, y, z);
 
                         player.setShiftKeyDown(sneaking);
+                        player.setSwimming(swimming);
+                        ((EntityInvoker) player).bbs$setFlag(EntityState.FALL_FLYING_FLAG, gliding);
+                        player.setPose(EntityState.pose(gliding, swimming, sneaking));
+                        ((LivingEntityRollAccessor) player).bbs$setRoll(replay.keyframes.roll.interpolate(replayTick).intValue());
                         player.setOnGround(grounded);
-                        player.setSprinting(replay.keyframes.sprinting.interpolate(replayTick) > 0);
+                        player.setSprinting(EntityState.isOn(replay.keyframes.sprinting.interpolate(replayTick)));
 
                         /* World first-person playback is driven through the real
                          * client player in this end-of-world phase. Publish the
@@ -349,7 +387,7 @@ public abstract class BaseFilmController
     /** Publish all replay-side item effects after a controller applies keyframes/actions. */
     protected void applyReplayItemUse(Replay replay, int ticks, IEntity entity)
     {
-        if (replay.actor.get())
+        if (replay.actor.get() && !this.rendersActorBodies())
         {
             return;
         }
@@ -375,19 +413,9 @@ public abstract class BaseFilmController
         replay.keyframes.apply(ticks, actorEntity, List.of(ReplayKeyframes.GROUP_POSITION));
         actorEntity.setHurtTimer(Math.max(hurtTimer, actorEntity.getHurtTimer()));
 
-        /* ActorEntity is teleported to keyframes, so vanilla never sees a floor
-         * collision and never runs its step/sprint effects. Probe the floor with
-         * the recorded delta, then snap back to the exact keyframe position. */
-        double x = replay.keyframes.x.interpolate(ticks);
-        double y = replay.keyframes.y.interpolate(ticks);
-        double z = replay.keyframes.z.interpolate(ticks);
-        boolean grounded = replay.keyframes.grounded.interpolate(ticks) > 0;
-        Vec3 actorPos = actor.position();
-        double dY = y - actorPos.y - (grounded ? ReplayKeyframes.GRAVITY_PROBE : 0D);
-
-        actor.move(MoverType.SELF, new Vec3(x - actorPos.x, dY, z - actorPos.z));
-        actor.setPos(x, y, z);
-        actor.setOnGround(grounded);
+        /* ActionPlayer owns world movement and its floor probe. Keep the client's
+         * visual state without overwriting vanilla's server-position interpolation. */
+        actor.setOnGround(replay.keyframes.grounded.interpolate(ticks) > 0);
         actor.setSprinting(replay.keyframes.sprinting.interpolate(ticks) > 0);
 
         /* The death channel drives the actor's topple rotation and red overlay. ActorEntity
@@ -397,9 +425,6 @@ public abstract class BaseFilmController
 
         if (this.getTransition(editorEntity, 1F) == 0F)
         {
-            actorEntity.setPrevX(actorEntity.getX());
-            actorEntity.setPrevY(actorEntity.getY());
-            actorEntity.setPrevZ(actorEntity.getZ());
             actorEntity.setPrevYaw(actorEntity.getYaw());
             actorEntity.setPrevHeadYaw(actorEntity.getHeadYaw());
             actorEntity.setPrevBodyYaw(actorEntity.getBodyYaw());
@@ -425,125 +450,161 @@ public abstract class BaseFilmController
             return;
         }
 
-        /* Phase 1: every replay receives this frame's ordinary properties and
-         * scalar procedural controls before any target channel samples another
-         * replay's bones. This removes replay iteration order from simulation. */
-        List<Replay> replays = this.film.replays.getList();
+        Map<Replay, List<TrackApplication>> previousTracks = this.frameTracks;
+        TrackApplication previousInvocation = this.frameTrackInvocation;
+        Map<Replay, List<TrackApplication>> tracks = new IdentityHashMap<>();
 
-        for (int i = 0; i < replays.size(); i++)
+        try
         {
-            Replay replay = replays.get(i);
-            IEntity entity = this.entities.get(replay.getId());
+            this.frameTracks = tracks;
+            this.frameTrackInvocation = null;
 
-            if (entity == null)
+            /* Phase 1: every replay receives this frame's ordinary properties and
+             * scalar procedural controls before any target channel samples another
+             * replay's bones. This removes replay iteration order from simulation. */
+            List<Replay> replays = this.film.replays.getList();
+
+            for (int i = 0; i < replays.size(); i++)
             {
-                continue;
-            }
+                Replay replay = replays.get(i);
+                IEntity entity = this.entities.get(replay.getId());
 
-            Entity anEntity = this.getReplayActor(replay);
-
-            FilmMatrices.markRelativeReplayEntity(entity, replay.relative.get());
-
-            if (!replay.enabled.get())
-            {
-                FormUtilsClient.release(entity.getForm());
-                this.clearActorTimeline(anEntity);
-
-                continue;
-            }
-
-            if (!this.canUpdate(i, replay, entity, UpdateMode.PROPERTIES))
-            {
-                FormUtilsClient.release(entity.getForm());
-                this.clearActorTimeline(anEntity);
-
-                continue;
-            }
-
-            float delta = this.getTransition(entity, transition);
-            int tick = replay.getTick(this.getTick());
-
-            /* Apply property */
-            Form form1 = entity.getForm();
-            applyReplayChannels(replay, form1, tick + delta);
-
-            if (anEntity instanceof ActorEntity actor)
-            {
-                Form form = actor.getForm();
-
-                applyReplayChannels(replay, form, tick + delta);
-            }
-            else if (anEntity instanceof Player player)
-            {
-                Morph morph = Morph.getMorph(player);
-
-                if (morph != null)
+                if (entity == null)
                 {
-                    Form form = morph.getForm();
-
-                    applyReplayChannels(replay, form, tick + delta);
+                    continue;
                 }
 
-                float yawHead = replay.keyframes.headYaw.interpolate(tick + delta).floatValue();
-                float yawBody = replay.keyframes.bodyYaw.interpolate(tick + delta).floatValue();
-                float pitch = replay.keyframes.pitch.interpolate(tick + delta).floatValue();
+                Entity anEntity = this.getReplayActor(replay);
 
-                player.setYRot(yawHead);
-                player.setYHeadRot(yawHead);
-                player.setXRot(pitch);
-                player.setYBodyRot(yawBody);
-                player.yRotO = yawHead;
-                player.yHeadRotO = yawHead;
-                player.xRotO = pitch;
-                player.yBodyRotO = yawBody;
-            }
+                FilmMatrices.markRelativeReplayEntity(entity, replay.relative.get());
 
-            if (replay.actor.get())
-            {
-                FilmActorTimeline.update(this, anEntity, replay.properties, tick + delta, this.isTimelinePlaying());
-            }
-            else
-            {
-                this.clearActorTimeline(anEntity);
-            }
-        }
-
-        /* Phase 2: target maps are now assembled without advancing current-age
-         * physics. Placement-aware sampling happens only after this phase. */
-        List<Replay> phaseTwoReplays = this.film.replays.getList();
-
-        for (int i = 0; i < phaseTwoReplays.size(); i++)
-        {
-            Replay replay = phaseTwoReplays.get(i);
-            IEntity entity = this.entities.get(replay.getId());
-
-            if (entity == null || !replay.enabled.get() || !this.canUpdate(i, replay, entity, UpdateMode.PROPERTIES))
-            {
-                continue;
-            }
-
-            float delta = this.getTransition(entity, transition);
-            int tick = replay.getTick(this.getTick());
-
-            applyReplayTargets(replay, entity.getForm(), tick + delta, delta, this.entities);
-
-            Entity anEntity = this.getReplayActor(replay);
-
-            if (anEntity instanceof ActorEntity actor)
-            {
-                applyReplayTargets(replay, actor.getForm(), tick + delta, delta, this.entities);
-            }
-            else if (anEntity instanceof Player player)
-            {
-                Morph morph = Morph.getMorph(player);
-
-                if (morph != null)
+                if (!replay.enabled.get())
                 {
-                    applyReplayTargets(replay, morph.getForm(), tick + delta, delta, this.entities);
+                    FormUtilsClient.release(entity.getForm());
+                    this.clearActorTimeline(anEntity);
+
+                    continue;
+                }
+
+                if (!this.canUpdate(i, replay, entity, UpdateMode.PROPERTIES))
+                {
+                    FormUtilsClient.release(entity.getForm());
+                    this.clearActorTimeline(anEntity);
+
+                    continue;
+                }
+
+                float delta = this.getTransition(entity, transition);
+                int tick = replay.getTick(this.getTick());
+
+                /* Apply property */
+                Form form1 = entity.getForm();
+                this.applyFrameTracks(replay, form1, tick + delta, delta, 0);
+
+                /* Item-use consumers read fractional elapsed time during this render frame.
+                 * Publish to both the replay body and its live actor without ticking effects. */
+                LivingEntity user = ItemUsePose.livingOf(entity);
+                ItemUsePose.Use use = ReplayItemUse.compute(replay, tick + delta, true, user);
+                ItemUsePose.Use offUse = ReplayItemUse.compute(replay, tick + delta, false, user);
+
+                ThirdPersonItemUse.set(ThirdPersonItemUse.keyOf(entity), use, offUse);
+                LivingEntity actorUser = anEntity instanceof LivingEntity living ? living : user;
+                ItemUsePose.Use actorUse = actorUser == user ? use : ReplayItemUse.compute(replay, tick + delta, true, actorUser);
+                ItemUsePose.Use actorOffUse = actorUser == user ? offUse : ReplayItemUse.compute(replay, tick + delta, false, actorUser);
+
+                ThirdPersonItemUse.set(anEntity, actorUse, actorOffUse);
+
+                if (anEntity instanceof ActorEntity actor)
+                {
+                    Form form = actor.getForm();
+
+                    this.applyFrameTracks(replay, form, tick + delta, delta, 1);
+                }
+                else if (anEntity instanceof Player player)
+                {
+                    LivePlayerItemUse.apply(player, actorUse, actorOffUse);
+
+                    Morph morph = Morph.getMorph(player);
+
+                    if (morph != null)
+                    {
+                        Form form = morph.getForm();
+
+                        this.applyFrameTracks(replay, form, tick + delta, delta, 2);
+                    }
+
+                    float yawHead = replay.keyframes.headYaw.interpolate(tick + delta).floatValue();
+                    float yawBody = replay.keyframes.bodyYaw.interpolate(tick + delta).floatValue();
+                    float pitch = replay.keyframes.pitch.interpolate(tick + delta).floatValue();
+
+                    player.setYRot(yawHead);
+                    player.setYHeadRot(yawHead);
+                    player.setXRot(pitch);
+                    player.setYBodyRot(yawBody);
+                    player.yRotO = yawHead;
+                    player.yHeadRotO = yawHead;
+                    player.xRotO = pitch;
+                    player.yBodyRotO = yawBody;
+                }
+
+                if (replay.actor.get())
+                {
+                    FilmActorTimeline.update(this, anEntity, replay.properties, tick + delta, this.isTimelinePlaying());
+                }
+                else
+                {
+                    this.clearActorTimeline(anEntity);
                 }
             }
-        }
 
+            /* Target callbacks are complete calls, not additions to the finished hook pass. */
+            this.frameTracks = null;
+            this.frameTrackInvocation = null;
+
+            /* Phase 2: target maps are now assembled without advancing current-age
+             * physics. Placement-aware sampling happens only after this phase. */
+            List<Replay> phaseTwoReplays = this.film.replays.getList();
+
+            for (int i = 0; i < phaseTwoReplays.size(); i++)
+            {
+                Replay replay = phaseTwoReplays.get(i);
+                IEntity entity = this.entities.get(replay.getId());
+
+                if (entity == null || !replay.enabled.get() || !this.canUpdate(i, replay, entity, UpdateMode.PROPERTIES))
+                {
+                    continue;
+                }
+
+                List<TrackApplication> applications = tracks.remove(replay);
+
+                float delta = this.getTransition(entity, transition);
+                int tick = replay.getTick(this.getTick());
+
+                this.applyFrameTargets(applications, replay, entity.getForm(), tick + delta, delta, 0);
+
+                Entity anEntity = this.getReplayActor(replay);
+
+                if (anEntity instanceof ActorEntity actor)
+                {
+                    this.applyFrameTargets(applications, replay, actor.getForm(), tick + delta, delta, 1);
+                }
+                else if (anEntity instanceof Player player)
+                {
+                    Morph morph = Morph.getMorph(player);
+
+                    if (morph != null)
+                    {
+                        this.applyFrameTargets(applications, replay, morph.getForm(), tick + delta, delta, 2);
+                    }
+                }
+            }
+
+        }
+        finally
+        {
+            this.frameTracks = previousTracks;
+            this.frameTrackInvocation = previousInvocation;
+        }
     }
 
     private Entity getReplayActor(Replay replay)
@@ -555,406 +616,196 @@ public abstract class BaseFilmController
         return entityId == null || level == null ? null : level.getEntity(entityId);
     }
 
-    /**
-     * Phase 1 of a rendered frame for one replay — its own properties and its scalar procedural
-     * controls, laid onto {@code root}. The static seam the out-of-sight bake drives (see
-     * {@code IKBake.Sampler}), so it lays exactly what the render lays and in the same phase.
-     *
-     * <p>{@code FormProperties.applyProperties} alone is not enough: the IK, physics and wind
-     * control tracks are not ordinary properties, so they fall into its "everything else" bucket,
-     * resolve to nothing and do nothing here. Phase 1 is the pair.</p>
-     */
+    /** Values and scalar controls are evaluated for every actor before any spatial anchor. */
     public static void applyReplayChannels(Replay replay, Form root, float tick)
     {
-        if (replay == null || root == null)
-        {
-            return;
-        }
-
+        if (replay == null || root == null) return;
         replay.properties.applyProperties(root, tick);
         applyTargetControls(replay, root, tick);
     }
 
-    /**
-     * Phase 2 of a rendered frame for one replay — its spatial target channels resolved into the
-     * form's override maps. Split from {@link #applyReplayChannels(Replay, Form, float)} on purpose:
-     * a target may be anchored to another replay, so every replay's channels have to be laid before
-     * any target is resolved, or the anchors read a half-updated frame.
-     */
+    /** Spatial anchors read the complete actor frame, preserving multiview and IK bake ordering. */
     public static void applyReplayTargets(Replay replay, Form root, float tick, float transition, Map<String, IEntity> entities)
     {
-        applyTargetOverrides(replay, root, tick, transition, entities);
+        if (replay == null || root == null) return;
+        TrackBehaviours.clearOverrides(root, kind -> kind == TrackKind.IK_TARGET || kind == TrackKind.POLE_TARGET
+            || kind == TrackKind.PHYSICS_TARGET);
+        TrackContext context = TrackContext.frame(root, transition, (anchor, fraction) ->
+        {
+            if (!anchor.hasTarget() || !entities.containsKey(anchor.replay)
+                || FilmMatrices.hasRelativeAnchorTarget(entities, anchor)) return null;
+            Pair<Matrix4f, Float> result = FilmMatrices.getTotalMatrix(entities, anchor, IDENTITY,
+                0D, 0D, 0D, fraction, 0, true, false);
+            return (result.a == null ? IDENTITY : result.a).getTranslation(new Vector3f());
+        });
+        replay.properties.apply(context, tick, 1F, track -> track.kind() == TrackKind.IK_TARGET
+            || track.kind() == TrackKind.POLE_TARGET || track.kind() == TrackKind.PHYSICS_TARGET);
     }
 
     public void update(Replay replay, Form root, float tick, float transition)
     {
         applyTargetControls(replay, root, tick);
-        applyTargetOverrides(replay, root, tick, transition, this.entities);
+        applyReplayTargets(replay, root, tick, transition, this.entities);
     }
 
     private static void applyTargetControls(Replay replay, Form root, float tick)
     {
+        if (replay == null || root == null) return;
+        TrackBehaviours.clearOverrides(root, kind -> kind == TrackKind.IK_CONTROLS
+            || kind == TrackKind.PHYSICS_CONTROLS || kind == TrackKind.WIND_CONTROLS);
+        replay.properties.apply(TrackContext.frame(root, 0F, null), tick, 1F, track -> track.kind() == TrackKind.IK_CONTROLS
+            || track.kind() == TrackKind.PHYSICS_CONTROLS || track.kind() == TrackKind.WIND_CONTROLS);
+    }
+
+
+    /**
+     * Evaluate one replay's tracks. Frame playback invokes this hook once for each replay body,
+     * actor form or player morph. Its default target work waits until all frame values are ready;
+     * a direct call outside a frame hook applies values and targets immediately.
+     */
+    protected void applyTracks(Replay replay, Form root, float tick, float transition)
+    {
+        TrackApplication invocation = this.frameTrackInvocation;
+        boolean deferred = this.frameTracks != null && invocation != null;
+
+        if (!deferred)
+        {
+            if (replay == null || root == null)
+            {
+                return;
+            }
+
+            TrackBehaviours.clearOverrides(root);
+            TrackContext context = TrackContext.frame(root, transition, (anchor, fraction) ->
+            {
+                Map<String, IEntity> entities = this.entities;
+
+                if (!anchor.hasTarget() || !entities.containsKey(anchor.replay)
+                    || FilmMatrices.hasRelativeAnchorTarget(entities, anchor)) return null;
+                Pair<Matrix4f, Float> result = FilmMatrices.getTotalMatrix(entities, anchor, IDENTITY,
+                    0D, 0D, 0D, fraction, 0, true, false);
+                return (result.a == null ? IDENTITY : result.a).getTranslation(new Vector3f());
+            });
+            replay.properties.apply(context, tick, 1F);
+
+            return;
+        }
+        boolean frameArguments = deferred && replay == invocation.replay() && root == invocation.root()
+            && Float.floatToIntBits(tick) == Float.floatToIntBits(invocation.tick())
+            && Float.floatToIntBits(transition) == Float.floatToIntBits(invocation.transition());
+
         if (replay == null || root == null)
         {
-            return;
-        }
-
-        clearControlOverrides(root);
-
-        if (replay.properties == null || replay.properties.properties == null || replay.properties.properties.isEmpty())
-        {
-            return;
-        }
-
-        for (KeyframeChannel<?> channel : replay.properties.properties.values())
-        {
-            if (channel == null)
+            /* A normal frame call still owns a fresh target-phase form. Explicit null calls
+             * and direct calls retain the native no-op; an override that omits super owns all. */
+            if (!frameArguments)
             {
-                continue;
+                return;
             }
-
-            String id = channel.getId();
-
-            if (id == null || id.isEmpty())
-            {
-                continue;
-            }
-
-            if (FormControlKeys.isIKControlChannel(id))
-            {
-                applyIKControls(root, FormControlKeys.parseIKControlFormPath(id), channel, tick);
-                continue;
-            }
-
-            if (FormControlKeys.isPhysicsControlChannel(id))
-            {
-                applyPhysicsControls(root, FormControlKeys.parsePhysicsControlFormPath(id), channel, tick);
-                continue;
-            }
-
-            if (FormControlKeys.isWindControlChannel(id))
-            {
-                applyWindControls(root, FormControlKeys.parseWindControlFormPath(id), channel, tick);
-            }
-        }
-    }
-
-    private static void applyTargetOverrides(Replay replay, Form root, float tick, float transition, Map<String, IEntity> entities)
-    {
-        if (replay == null || root == null)
-        {
-            return;
-        }
-
-        clearSpatialTargetOverrides(root);
-
-        if (replay.properties == null || replay.properties.properties == null || replay.properties.properties.isEmpty())
-        {
-            return;
-        }
-
-        for (KeyframeChannel<?> channel : replay.properties.properties.values())
-        {
-            if (channel == null)
-            {
-                continue;
-            }
-
-            String id = channel.getId();
-
-            if (id == null || id.isEmpty()
-                || FormControlKeys.isIKControlChannel(id)
-                || FormControlKeys.isPhysicsControlChannel(id)
-                || FormControlKeys.isWindControlChannel(id))
-            {
-                continue;
-            }
-
-            PerLimbService.IKTargetPath ikPath = PerLimbService.parseIKTargetPath(id);
-
-            if (ikPath != null)
-            {
-                applyOverride(root, ikPath.formPath(), ikPath.controller(), channel, tick, transition, TargetKind.IK, entities);
-                continue;
-            }
-
-            PerLimbService.PoleTargetPath polePath = PerLimbService.parsePoleTargetPath(id);
-
-            if (polePath != null)
-            {
-                applyOverride(root, polePath.formPath(), polePath.controller(), channel, tick, transition, TargetKind.POLE, entities);
-                continue;
-            }
-
-            PerLimbService.PhysicsTargetPath physicsPath = PerLimbService.parsePhysicsTargetPath(id);
-
-            if (physicsPath != null)
-            {
-                applyPhysicsTarget(root, physicsPath.formPath(), physicsPath.rootBone(), channel, tick, transition, entities);
-            }
-        }
-    }
-
-    private static void applyIKControls(Form root, String formPath, KeyframeChannel<?> channel, float tick)
-    {
-        Form form = formPath == null || formPath.isEmpty() ? root : FormUtils.getForm(root, formPath);
-
-        if (!(form instanceof ModelForm modelForm))
-        {
-            return;
-        }
-
-        KeyframeSegment<?> segment = channel.find(tick);
-
-        if (segment == null)
-        {
-            return;
-        }
-
-        Object value = segment.createInterpolated();
-
-        if (!(value instanceof IKControls controls))
-        {
-            return;
-        }
-
-        for (Map.Entry<String, IKControl> entry : controls.controls.entrySet())
-        {
-            modelForm.ikControlOverrides.computeIfAbsent(entry.getKey(), (k) -> new IKControl()).copy(entry.getValue());
-        }
-    }
-
-    private static void applyPhysicsControls(Form root, String formPath, KeyframeChannel<?> channel, float tick)
-    {
-        Form form = formPath == null || formPath.isEmpty() ? root : FormUtils.getForm(root, formPath);
-
-        if (!(form instanceof ModelForm modelForm))
-        {
-            return;
-        }
-
-        KeyframeSegment<?> segment = channel.find(tick);
-
-        if (segment == null)
-        {
-            return;
-        }
-
-        Object value = segment.createInterpolated();
-
-        if (!(value instanceof PhysicsControls controls))
-        {
-            return;
-        }
-
-        for (Map.Entry<String, PhysicsControl> entry : controls.controls.entrySet())
-        {
-            modelForm.physicsControlOverrides.computeIfAbsent(entry.getKey(), (k) -> new PhysicsControl()).copy(entry.getValue());
-        }
-    }
-
-    private static void applyWindControls(Form root, String formPath, KeyframeChannel<?> channel, float tick)
-    {
-        Form form = formPath == null || formPath.isEmpty() ? root : FormUtils.getForm(root, formPath);
-
-        if (!(form instanceof ModelForm modelForm))
-        {
-            return;
-        }
-
-        KeyframeSegment<?> segment = channel.find(tick);
-
-        if (segment == null)
-        {
-            return;
-        }
-
-        Object value = segment.createInterpolated();
-
-        if (!(value instanceof WindControl control))
-        {
-            return;
-        }
-
-        if (modelForm.windControlOverride == null)
-        {
-            modelForm.windControlOverride = new WindControl();
-        }
-
-        modelForm.windControlOverride.copy(control);
-    }
-
-    private enum TargetKind
-    {
-        IK, POLE
-    }
-
-    private static void applyOverride(Form root, String formPath, String targetId, KeyframeChannel<?> channel, float tick, float transition, TargetKind kind, Map<String, IEntity> entities)
-    {
-        Form form = formPath.isEmpty() ? root : FormUtils.getForm(root, formPath);
-
-        if (!(form instanceof ModelForm modelForm))
-        {
-            return;
-        }
-
-        KeyframeSegment<?> segment = channel.find(tick);
-
-        if (segment == null || !(segment.createInterpolated() instanceof Anchor anchor))
-        {
-            return;
-        }
-
-        Map<String, Vector3f> overrides = switch (kind)
-        {
-            case IK -> modelForm.ikTargetOverrides;
-            case POLE -> modelForm.poleTargetOverrides;
-        };
-        Map<String, Float> weights = switch (kind)
-        {
-            case IK -> modelForm.ikTargetWeights;
-            case POLE -> modelForm.poleTargetWeights;
-        };
-
-        /* Resolve the BOUND side at its full position with a 0..1 fade weight, mirroring
-         * applyPhysicsTarget: feeding the fading anchor straight to getTotalMatrix would
-         * lerp the position from world origin across a "None" key, yanking the pole/target
-         * to (0,0,0). The applier eases the override in/out from the config position by the
-         * weight instead, so a fade glides from where the bone already is. */
-        Anchor resolve;
-        float weight;
-
-        if (anchor.previous != null && anchor.isFadeIn())
-        {
-            resolve = anchor.copy();
-            weight = anchor.x;
-        }
-        else if (anchor.previous != null && anchor.isFadeOut())
-        {
-            resolve = anchor.previous;
-            weight = 1F - anchor.x;
         }
         else
         {
-            resolve = anchor;
-            weight = 1F;
+            applyReplayChannels(replay, root, tick);
         }
 
-        IEntity targetEntity = entities.get(resolve.replay);
+        this.frameTracks.computeIfAbsent(invocation.replay(), key -> new ArrayList<>())
+            .add(new TrackApplication(replay, root, tick, transition, invocation.slot(), frameArguments, true));
+    }
 
-        if (weight <= 0F || !resolve.hasTarget() || targetEntity == null || FilmMatrices.hasRelativeAnchorTarget(entities, resolve))
+    /** Invoke the overridable entry once; retain the caller while a nested frame runs. */
+    private void applyFrameTracks(Replay replay, Form root, float tick, float transition, int slot)
+    {
+        TrackApplication previous = this.frameTrackInvocation;
+        this.frameTrackInvocation = new TrackApplication(replay, root, tick, transition, slot, true, false);
+
+        if (this.frameTracks != null)
         {
-            return;
+            /* Record dispatch separately from super: absent hooks use the original fresh
+             * target route, while a non-delegating override must not receive default work. */
+            this.frameTracks.computeIfAbsent(replay, key -> new ArrayList<>()).add(this.frameTrackInvocation);
         }
 
-        Pair<Matrix4f, Float> matrix = FilmMatrices.getTotalMatrix(entities, resolve, IDENTITY, 0D, 0D, 0D, transition, 0, true, false);
-        Matrix4f resolved = matrix.a != null ? matrix.a : IDENTITY;
-        Vector3f position = resolved.getTranslation(TEMP_VECTOR);
-
-        overrides.computeIfAbsent(targetId, (k) -> new Vector3f()).set(position);
-        weights.put(targetId, weight);
+        try
+        {
+            this.applyTracks(replay, root, tick, transition);
+        }
+        finally
+        {
+            this.frameTrackInvocation = previous;
+        }
     }
 
     /**
-     * Physics target override with fade support. Unlike the IK/pole targets this also resolves a fade
-     * <em>weight</em>: when the binding crosses a no-target keyframe the shared anchor interpolation lerps the
-     * resolved matrix from world origin, which yanks the chain to (0,0,0). Instead we resolve the bound side at
-     * its full position and hand the physics solver a 0..1 weight so it can ease the chain in/out from its own
-     * tip (see {@link ModelPhysicsRuntime}).
+     * Consume this body's default calls only while the original target-phase route is eligible.
+     * Ordinary frame calls keep its fresh form/tick/transition. Explicit super arguments are
+     * retained, as are repeated calls and their order; a hook without super owns its target work.
      */
-    private static void applyPhysicsTarget(Form root, String formPath, String rootBone, KeyframeChannel<?> channel, float tick, float transition, Map<String, IEntity> entities)
+    private void applyFrameTargets(List<TrackApplication> applications, Replay replay, Form root,
+        float tick, float transition, int slot)
     {
-        Form form = formPath.isEmpty() ? root : FormUtils.getForm(root, formPath);
+        boolean invoked = false;
 
-        if (!(form instanceof ModelForm modelForm))
+        if (applications != null)
         {
-            return;
-        }
+            Iterator<TrackApplication> iterator = applications.iterator();
 
-        KeyframeSegment<?> segment = channel.find(tick);
-
-        if (segment == null || !(segment.createInterpolated() instanceof Anchor anchor))
-        {
-            return;
-        }
-
-        /* Pick the bound side and how present it is. Fade in/out blends to/from "no target"; a straight switch
-         * between two real targets keeps the anchor's own lerp at full weight. */
-        Anchor resolve;
-        float weight;
-
-        if (anchor.previous != null && anchor.isFadeIn())
-        {
-            resolve = anchor.copy();
-            weight = anchor.x;
-        }
-        else if (anchor.previous != null && anchor.isFadeOut())
-        {
-            resolve = anchor.previous;
-            weight = 1F - anchor.x;
-        }
-        else
-        {
-            resolve = anchor;
-            weight = 1F;
-        }
-
-        IEntity targetEntity = entities.get(resolve.replay);
-
-        if (weight <= 0F || !resolve.hasTarget() || targetEntity == null || FilmMatrices.hasRelativeAnchorTarget(entities, resolve))
-        {
-            return;
-        }
-
-        Pair<Matrix4f, Float> matrix = FilmMatrices.getTotalMatrix(entities, resolve, IDENTITY, 0D, 0D, 0D, transition, 0, true, false);
-        Matrix4f resolved = matrix.a != null ? matrix.a : IDENTITY;
-        Vector3f position = resolved.getTranslation(TEMP_VECTOR);
-
-        modelForm.physicsTargetOverrides.computeIfAbsent(rootBone, (k) -> new Vector3f()).set(position);
-        modelForm.physicsTargetWeights.put(rootBone, weight);
-    }
-
-    private static void clearControlOverrides(Form form)
-    {
-        if (form instanceof ModelForm modelForm)
-        {
-            modelForm.ikControlOverrides.clear();
-            modelForm.physicsControlOverrides.clear();
-            modelForm.windControlOverride = null;
-        }
-
-        for (BodyPart part : form.parts.getAllTyped())
-        {
-            Form child = part.getForm();
-
-            if (child != null)
+            while (iterator.hasNext())
             {
-                clearControlOverrides(child);
+                TrackApplication application = iterator.next();
+
+                if (application.slot() != slot)
+                {
+                    continue;
+                }
+
+                iterator.remove();
+                invoked = true;
+
+                if (!application.delegated())
+                {
+                    continue;
+                }
+
+                if (application.frameArguments())
+                {
+                    applyReplayTargets(replay, root, tick, transition, this.entities);
+                }
+                else
+                {
+                    applyReplayTargets(application.replay(), application.root(), application.tick(),
+                        application.transition(), this.entities);
+                }
             }
+        }
+
+        if (!invoked)
+        {
+            /* A replay body or morph can first become eligible in this phase. Preserve the
+             * existing fresh route; it is distinct from a hook that deliberately skipped super. */
+            applyReplayTargets(replay, root, tick, transition, this.entities);
         }
     }
 
-    private static void clearSpatialTargetOverrides(Form form)
+    /** The body slot keeps two callers distinct even when they share the same form instance. */
+    private record TrackApplication(Replay replay, Form root, float tick, float transition,
+        int slot, boolean frameArguments, boolean delegated)
+    {}
+
+
+    /**
+     * The same resolution over any set of entities — the live ones above, or a headless sample's
+     * (see {@link IKBake}). The position comes back in a shared holder, good until the next call.
+     */
+    public static Vector3f resolveAnchor(Map<String, IEntity> entities, Anchor anchor, float transition)
     {
-        if (form instanceof ModelForm modelForm)
+        if (entities.get(anchor.replay) == null)
         {
-            modelForm.ikTargetOverrides.clear();
-            modelForm.poleTargetOverrides.clear();
-            modelForm.ikTargetWeights.clear();
-            modelForm.poleTargetWeights.clear();
-            modelForm.physicsTargetOverrides.clear();
-            modelForm.physicsTargetWeights.clear();
+            return null;
         }
 
-        for (BodyPart part : form.parts.getAllTyped())
-        {
-            Form child = part.getForm();
+        Pair<Matrix4f, Float> matrix = FilmMatrices.getTotalMatrix(entities, anchor, IDENTITY, 0D, 0D, 0D, transition, 0, true);
 
-            if (child != null)
-            {
-                clearSpatialTargetOverrides(child);
-            }
-        }
+        return (matrix.a != null ? matrix.a : IDENTITY).getTranslation(TEMP_VECTOR);
     }
 
     protected float getTransition(IEntity entity, float transition)
@@ -978,6 +829,25 @@ public abstract class BaseFilmController
     }
 
     public void render(IBbsWorldRenderContext context)
+    {
+        BBSProfiler.begin(BBSProfiler.Timer.WORLD_FORMS);
+
+        try
+        {
+            this.renderScene(context);
+        }
+        finally
+        {
+            BBSProfiler.end(BBSProfiler.Timer.WORLD_FORMS);
+        }
+
+        if (FilmEvents.RENDER_AFTER.hasListeners())
+        {
+            FilmEvents.RENDER_AFTER.invoker().onFilmRender(this, BBSWorldRenderContext.bridge(context));
+        }
+    }
+
+    protected void renderScene(IBbsWorldRenderContext context)
     {
         RenderSystem.enableDepthTest();
 
@@ -1035,8 +905,14 @@ public abstract class BaseFilmController
 
         filmContext.transition = transition;
         filmContext.timeline(replay.properties, replay.getTick(this.getTick()) + transition, this.isTimelinePlaying());
+        boolean worldActor = false;
 
         if (replay.actor.get())
+        {
+            worldActor = !this.rendersActorBodies();
+        }
+
+        if (worldActor)
         {
             /* Actor replays render the world ActorEntity instead of the editor
              * entity. The editor entity is still the gizmo's placement source,
@@ -1048,6 +924,17 @@ public abstract class BaseFilmController
         }
 
         FilmEntityRenderer.renderEntity(filmContext);
+
+        if (worldActor)
+        {
+            Map<String, Integer> actors = this.getActors();
+            Integer actorId = actors == null ? null : actors.get(replay.getId());
+            Level level = Minecraft.getInstance().level;
+            Entity actor = actorId == null || level == null ? null : level.getEntity(actorId);
+
+            /* The world entity owns the body; the replay still owns its label. */
+            FilmEntityRenderer.renderActorNameTag(filmContext, actor, context.tickDelta());
+        }
     }
 
     protected FilmControllerContext getFilmControllerContext(IBbsWorldRenderContext context, Replay replay, IEntity entity)
@@ -1069,7 +956,14 @@ public abstract class BaseFilmController
 
     public void shutdown()
     {
-        this.releaseFormPlayback();
+        try
+        {
+            FilmEvents.SHUTDOWN.invoker().onFilmShutdown(this);
+        }
+        finally
+        {
+            this.releaseFormPlayback();
+        }
     }
 
     private void releaseFormPlayback()

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.actions.types.ActionClip;
 import mchorse.bbs_mod.actions.values.ActionTarget;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.entity.ActorEntity;
@@ -9,17 +10,22 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.EntityState;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.morphing.Morph;
+import mchorse.bbs_mod.mixin.EntityInvoker;
+import mchorse.bbs_mod.mixin.LivingEntityRollAccessor;
 import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.DataPath;
+import mchorse.bbs_mod.utils.clips.Clip;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
@@ -36,6 +42,7 @@ import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 public class ActionPlayer
 {
@@ -215,7 +222,7 @@ public class ActionPlayer
         }
 
         this.allowFirstPersonState = canApplyFirstPersonState;
-        this.duration = film.camera.calculateDuration();
+        this.duration = film.calculateDuration();
 
         if (!deferReplayEntities && !this.tryUpdateReplayEntities())
         {
@@ -391,6 +398,8 @@ public class ActionPlayer
             return;
         }
 
+        tick = replay.getTick((int) tick) + (tick - (int) tick);
+
         int slot = replay.keyframes.getSelectedSlot(tick);
 
         if (this.serverPlayer.getInventory().selected != slot)
@@ -417,15 +426,49 @@ public class ActionPlayer
 
     private boolean tryUpdateReplayEntities()
     {
-        if (!FilmPlaybackPolicy.areReplayInputsAllowed(this.film)
+        return this.tryUpdateReplayEntities(Map.of(), true);
+    }
+
+    private ActorEntity stageReplayActor(Replay replay, List<LivingEntity> stagedActors)
+    {
+        ActorEntity actor = new ActorEntity(BBSMod.ACTOR_ENTITY.get(), this.level);
+
+        stagedActors.add(actor);
+        actor.setReplayPublished(false);
+        actor.setReplay(this.film.getId(), replay.getId());
+        actor.setPickUpItems(replay.actorPickup.get());
+
+        if (this.type.isTargetedDelivery() && this.serverPlayer != null)
+        {
+            actor.setPlaybackAudience(this.serverPlayer.getUUID());
+        }
+
+        actor.setForm(FormUtils.copy(replay.form.get()));
+
+        if (!this.applySafely(actor, replay, this.tick, false))
+        {
+            throw new IllegalStateException("Could not apply replay actor pose");
+        }
+
+        return actor;
+    }
+
+    private boolean tryUpdateReplayEntities(Map<String, BaseType> previousForms, boolean rebuildCast)
+    {
+        if (this.stopping
+            || !FilmPlaybackPolicy.areReplayInputsAllowed(this.film)
             || !this.retryActorRetirements("preflight"))
         {
             return false;
         }
 
         List<Replay> list = this.film.replays.getList();
-        Map<String, LivingEntity> nextActors = new HashMap<>();
+        Map<String, LivingEntity> nextActors = rebuildCast
+            ? new HashMap<>()
+            : new HashMap<>(this.actors);
         List<LivingEntity> stagedActors = new ArrayList<>();
+        List<ActorFormChange> formChanges = new ArrayList<>();
+        int appliedFormChanges = 0;
 
         try
         {
@@ -448,26 +491,21 @@ public class ActionPlayer
                 }
                 else
                 {
-                    ActorEntity actor = new ActorEntity(BBSMod.ACTOR_ENTITY.get(), this.level);
-
-                    stagedActors.add(actor);
-                    actor.setReplayId(replay.getId());
-
-                    if (this.type.isTargetedDelivery() && this.serverPlayer != null)
+                    if (this.actors.get(replay.getId()) instanceof ActorEntity actor && !actor.isRemoved())
                     {
-                        actor.setPlaybackAudience(this.serverPlayer.getUUID());
+                        if (previousForms.containsKey(replay.getId())
+                            && !Objects.equals(previousForms.get(replay.getId()), replay.form.toData()))
+                        {
+                            formChanges.add(new ActorFormChange(actor, FormUtils.copy(replay.form.get()),
+                                actor.getForm(), actor.getHealth()));
+                        }
+
+                        nextActors.put(replay.getId(), actor);
                     }
-
-                    actor.setForm(FormUtils.copy(replay.form.get()));
-
-                    if (!this.applySafely(actor, replay, this.tick, false))
+                    else if (rebuildCast)
                     {
-                        this.rollbackStagedActors(stagedActors);
-
-                        return false;
+                        nextActors.put(replay.getId(), this.stageReplayActor(replay, stagedActors));
                     }
-
-                    nextActors.put(replay.getId(), actor);
                 }
             }
 
@@ -481,10 +519,34 @@ public class ActionPlayer
                 }
             }
 
+            for (ActorFormChange change : formChanges)
+            {
+                appliedFormChanges += 1;
+                change.actor().setForm(change.form());
+            }
+
             reconcileBreakProgressSessions(this.breakProgressSessions, list);
         }
         catch (RuntimeException | LinkageError e)
         {
+            for (int i = appliedFormChanges - 1; i >= 0; i--)
+            {
+                ActorFormChange change = formChanges.get(i);
+
+                try
+                {
+                    ActionTeardown.runAll(
+                        () -> change.actor().setForm(change.previousForm()),
+                        () -> change.actor().setHealth(change.health())
+                    );
+                }
+                catch (RuntimeException | LinkageError rollbackError)
+                {
+                    ActionTeardown.append(e, rollbackError);
+                    this.requestForcedStop();
+                }
+            }
+
             Throwable rollbackFailure = this.retireDetachedActors(stagedActors);
 
             if (rollbackFailure != null)
@@ -498,12 +560,59 @@ public class ActionPlayer
             return false;
         }
 
+        if (this.stopping)
+        {
+            this.rollbackStagedActors(stagedActors);
+
+            return false;
+        }
+
+        this.commitReplayActors(nextActors);
+
+        for (ActorFormChange change : formChanges)
+        {
+            try
+            {
+                ServerNetwork.sendEntityFormToTracking(change.actor(), change.actor());
+            }
+            catch (RuntimeException | LinkageError e)
+            {
+                LOGGER.warn("[BBS-SEM] topic=film.actor_stage phase=form_notify result=partial film={}", this.film.getId(), e);
+            }
+        }
+
+        return true;
+    }
+
+    private record ActorFormChange(ActorEntity actor, Form form, Form previousForm, float health)
+    {}
+
+    private void commitReplayActors(Map<String, LivingEntity> nextActors)
+    {
         Map<String, LivingEntity> previousActors = this.actors;
 
         /* One reference swap is the commit point. A failed pre-commit stage
          * leaves the exact live map untouched; retirement happens afterward
          * and remains owned by actorRetirements until it succeeds. */
         this.actors = nextActors;
+
+        for (LivingEntity body : nextActors.values())
+        {
+            if (body instanceof ActorEntity actor)
+            {
+                actor.setReplayPublished(true);
+            }
+        }
+
+        previousActors = new HashMap<>(previousActors);
+
+        for (Map.Entry<String, LivingEntity> entry : nextActors.entrySet())
+        {
+            if (previousActors.get(entry.getKey()) == entry.getValue())
+            {
+                previousActors.remove(entry.getKey());
+            }
+        }
 
         Throwable retirementFailure = this.retireDetachedActors(previousActors.values());
 
@@ -513,8 +622,114 @@ public class ActionPlayer
         }
 
         this.resendActors();
+    }
+
+    private boolean reviveLostActors()
+    {
+        List<String> lost = null;
+
+        for (Map.Entry<String, LivingEntity> entry : this.actors.entrySet())
+        {
+            if (entry.getValue() instanceof ActorEntity actor && actor.isRemoved())
+            {
+                if (lost == null)
+                {
+                    lost = new ArrayList<>();
+                }
+
+                lost.add(entry.getKey());
+            }
+        }
+
+        if (lost == null)
+        {
+            return true;
+        }
+
+        Map<String, LivingEntity> nextActors = new HashMap<>(this.actors);
+        List<LivingEntity> stagedActors = new ArrayList<>();
+
+        try
+        {
+            for (String id : lost)
+            {
+                Replay replay = (Replay) this.film.replays.get(id);
+                LivingEntity previous = this.actors.get(id);
+
+                nextActors.remove(id);
+
+                if (previous.getRemovalReason() != Entity.RemovalReason.KILLED
+                    && replay != null && replay.enabled.get())
+                {
+                    nextActors.put(id, this.stageReplayActor(replay, stagedActors));
+                }
+            }
+
+            for (LivingEntity actor : stagedActors)
+            {
+                if (!this.level.addFreshEntity(actor))
+                {
+                    this.rollbackStagedActors(stagedActors);
+
+                    return false;
+                }
+            }
+        }
+        catch (RuntimeException | LinkageError e)
+        {
+            Throwable rollbackFailure = this.retireDetachedActors(stagedActors);
+
+            if (rollbackFailure != null)
+            {
+                ActionTeardown.append(e, rollbackFailure);
+                this.recordActorRetirementFailure("revive_rollback", rollbackFailure);
+            }
+
+            LOGGER.warn("[BBS-SEM] topic=film.actor_stage phase=revive result=rollback film={}", this.film.getId(), e);
+
+            return false;
+        }
+
+        if (this.stopping)
+        {
+            this.rollbackStagedActors(stagedActors);
+
+            return false;
+        }
+
+        this.commitReplayActors(nextActors);
 
         return true;
+    }
+
+    /** Refresh the current cast for a player who starts tracking one of its bodies. */
+    boolean sendActorsToTrackingPlayer(ServerPlayer player, ActorEntity actor)
+    {
+        if (this.stopping || !actor.isPlaybackVisibleTo(player))
+        {
+            return false;
+        }
+
+        for (Map.Entry<String, LivingEntity> entry : this.actors.entrySet())
+        {
+            if (entry.getValue() == actor)
+            {
+                String filmId = this.film.getId();
+                String replayId = entry.getKey();
+
+                ServerNetwork.sendActorsForTracking(player, filmId, this.actors);
+
+                if (!filmId.equals(actor.getFilmId()) || !replayId.equals(actor.getReplayId()))
+                {
+                    ServerNetwork.sendActor(player, filmId, replayId, actor.getId());
+                    actor.sendReplayPairing(player);
+                }
+
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Reassert the current replay-to-entity map after a staged replacement. */
@@ -570,12 +785,12 @@ public class ActionPlayer
             }
         }
 
-        return this.actorRetirements.drain(LivingEntity::discard);
+        return this.actorRetirements.drain(ActionPlayer::retireActor);
     }
 
     private boolean retryActorRetirements(String phase)
     {
-        Throwable failure = this.actorRetirements.drain(LivingEntity::discard);
+        Throwable failure = this.actorRetirements.drain(ActionPlayer::retireActor);
 
         if (failure != null)
         {
@@ -666,6 +881,11 @@ public class ActionPlayer
 
     public void apply(LivingEntity actor, Replay replay, float tick, boolean ticking)
     {
+        if (this.stopping)
+        {
+            return;
+        }
+
         if (!this.hasRuntimeAuthority())
         {
             this.requestForcedStop();
@@ -677,6 +897,19 @@ public class ActionPlayer
     }
 
     private boolean applySafely(LivingEntity actor, Replay replay, float tick, boolean ticking)
+    {
+        /* Server pose/equipment and client visuals use the same replay-local time. */
+        tick = replay.getTick((int) tick) + (tick - (int) tick);
+
+        if (actor instanceof ActorEntity actorEntity)
+        {
+            actorEntity.setPickUpItems(replay.actorPickup.get());
+        }
+
+        return this.applyPoseSafely(actor, replay, tick, ticking);
+    }
+
+    private boolean applyPoseSafely(LivingEntity actor, Replay replay, float tick, boolean ticking)
     {
         double x = replay.keyframes.x.interpolate(tick);
         double y = replay.keyframes.y.interpolate(tick);
@@ -717,9 +950,17 @@ public class ActionPlayer
         actor.setYHeadRot(yawHead);
         actor.setXRot(pitch);
         actor.setYBodyRot(yawBody);
-        actor.setShiftKeyDown(replay.keyframes.sneaking.interpolate(tick) > 0);
+        boolean sneaking = EntityState.isOn(replay.keyframes.sneaking.interpolate(tick));
+        boolean swimming = EntityState.isOn(replay.keyframes.swimming.interpolate(tick));
+        boolean gliding = EntityState.isOn(replay.keyframes.gliding.interpolate(tick));
+
+        actor.setShiftKeyDown(sneaking);
         actor.setOnGround(grounded);
-        actor.setSprinting(replay.keyframes.sprinting.interpolate(tick) > 0);
+        actor.setSprinting(EntityState.isOn(replay.keyframes.sprinting.interpolate(tick)));
+        actor.setSwimming(swimming);
+        ((EntityInvoker) actor).bbs$setFlag(EntityState.FALL_FLYING_FLAG, gliding);
+        actor.setPose(EntityState.pose(gliding, swimming, sneaking));
+        ((LivingEntityRollAccessor) actor).bbs$setRoll(replay.keyframes.roll.interpolate(tick).intValue());
 
         boolean actorProjection = actor instanceof ActorEntity;
         boolean isolatedProjection = actor instanceof ActorEntity actorEntity
@@ -789,6 +1030,11 @@ public class ActionPlayer
             return false;
         }
 
+        if (!this.reviveLostActors())
+        {
+            return false;
+        }
+
         for (Map.Entry<String, LivingEntity> entry : this.actors.entrySet())
         {
             Replay replay = (Replay) this.film.replays.get(entry.getKey());
@@ -837,6 +1083,13 @@ public class ActionPlayer
 
     private void applyAction()
     {
+        if (this.stopping)
+        {
+            this.closeAllContainerLids();
+
+            return;
+        }
+
         boolean authorityRequired = FilmActionAuthorityPolicy.requiresAdministrator(this.film);
 
         if (!this.hasRuntimeAuthority(authorityRequired))
@@ -854,6 +1107,11 @@ public class ActionPlayer
         {
             for (int i = 0; i < list.size(); i++)
             {
+                if (this.stopping)
+                {
+                    break;
+                }
+
                 Replay replay = list.get(i);
 
                 if (i == this.exception)
@@ -889,10 +1147,15 @@ public class ActionPlayer
                         actor,
                             this.fakePlayer,
                         this.film,
-                        this.tick,
-                        () -> this.hasRuntimeAuthority(authorityRequired)
+                        replay.getTick(this.tick),
+                        () -> !this.stopping && this.hasRuntimeAuthority(authorityRequired)
                     );
                 });
+
+                if (this.stopping)
+                {
+                    break;
+                }
 
                 if (!continued || !this.hasRuntimeAuthority(authorityRequired))
                 {
@@ -902,6 +1165,21 @@ public class ActionPlayer
                 }
             }
         })));
+
+        if (this.stopping)
+        {
+            this.closeAllContainerLids();
+
+            return;
+        }
+
+        if (!this.hasRuntimeAuthority(authorityRequired))
+        {
+            this.requestForcedStop();
+            this.closeAllContainerLids();
+
+            return;
+        }
 
         /* Chests the clips of this tick still hold open go up, the rest come
          * down - including when the film was scrubbed rather than played */
@@ -940,13 +1218,15 @@ public class ActionPlayer
             }
 
             BaseType previous = null;
+            boolean refreshFormsOnly = baseValue.getId().equals("form") && baseValue.getParent() instanceof Replay;
             boolean refreshActors = baseValue == this.film
                 || baseValue.getParent() == this.film.replays
-                || (baseValue.getId().equals("form") && baseValue.getParent() instanceof Replay)
+                || refreshFormsOnly
                 || baseValue.getId().equals("actor")
                 || baseValue.getId().equals("enabled")
                 || baseValue.getId().equals("fp")
                 || baseValue.getId().equals("replays");
+            Map<String, BaseType> previousActorForms = refreshActors ? new HashMap<>() : Map.of();
             boolean stateWasApplied = this.firstPersonStateApplied;
             Replay previousFirstPerson = FilmPlaybackPolicy.findEnabledFirstPersonReplay(this.film);
             boolean firstPersonRefreshAttempted = false;
@@ -961,6 +1241,21 @@ public class ActionPlayer
                     this.requestFullResync();
 
                     return;
+                }
+
+                if (refreshActors)
+                {
+                    for (Map.Entry<String, LivingEntity> entry : this.actors.entrySet())
+                    {
+                        Replay replay = (Replay) this.film.replays.get(entry.getKey());
+
+                        if (entry.getValue() instanceof ActorEntity && replay != null)
+                        {
+                            BaseType form = replay.form.toData();
+
+                            previousActorForms.put(entry.getKey(), form == null ? null : form.copy());
+                        }
+                    }
                 }
 
                 baseValue.fromData(data);
@@ -1000,9 +1295,13 @@ public class ActionPlayer
                     this.refreshFirstPersonState(nextFirstPerson);
                 }
 
-                nextDuration = this.film.camera.calculateDuration();
+                nextDuration = this.film.calculateDuration();
 
-                if (refreshActors && !this.tryUpdateReplayEntities())
+                if (refreshActors && !(refreshFormsOnly
+                    ? this.tryUpdateReplayEntities(previousActorForms, false)
+                    : previousActorForms.isEmpty()
+                        ? this.tryUpdateReplayEntities()
+                        : this.tryUpdateReplayEntities(previousActorForms, true)))
                 {
                     throw new IllegalStateException("Could not refresh replay actors");
                 }
@@ -1101,24 +1400,179 @@ public class ActionPlayer
     {
         if (this.stopping || !this.hasRuntimeAuthority())
         {
-            this.requestForcedStop();
+            if (!this.stopping)
+            {
+                this.requestForcedStop();
+            }
 
             return;
         }
 
         this.tick = tick;
 
-        for (Map.Entry<String, LivingEntity> entry : this.actors.entrySet())
+        /* Pickup is sampled before ranges, whose callbacks may override it. */
+        for (Map.Entry<String, LivingEntity> entry : new ArrayList<>(this.actors.entrySet()))
         {
+            if (this.stopping)
+            {
+                return;
+            }
+
+            if (!this.hasRuntimeAuthority())
+            {
+                this.requestForcedStop();
+
+                return;
+            }
+
+            if (this.actors.get(entry.getKey()) != entry.getValue())
+            {
+                continue;
+            }
+
+            Replay replay = (Replay) this.film.replays.get(entry.getKey());
+
+            if (replay != null && entry.getValue() instanceof ActorEntity actor)
+            {
+                actor.setPickUpItems(replay.actorPickup.get());
+            }
+        }
+
+        if (this.stopping)
+        {
+            return;
+        }
+
+        if (!this.hasRuntimeAuthority())
+        {
+            this.requestForcedStop();
+
+            return;
+        }
+
+        this.applySeekRanges(tick);
+
+        if (this.stopping)
+        {
+            return;
+        }
+
+        if (!this.hasRuntimeAuthority())
+        {
+            this.requestForcedStop();
+
+            return;
+        }
+
+        /* Ranges finish before the full destination pose. Only current bodies
+         * receive it; the pose helper does not resample pickup. */
+        for (Map.Entry<String, LivingEntity> entry : new ArrayList<>(this.actors.entrySet()))
+        {
+            if (this.stopping)
+            {
+                return;
+            }
+
+            if (!this.hasRuntimeAuthority())
+            {
+                this.requestForcedStop();
+
+                return;
+            }
+
+            if (this.actors.get(entry.getKey()) != entry.getValue())
+            {
+                continue;
+            }
+
             Replay replay = (Replay) this.film.replays.get(entry.getKey());
 
             if (replay != null)
             {
-                this.applySafely(entry.getValue(), replay, tick, false);
+                float poseTick = this.tick;
+                poseTick = replay.getTick((int) poseTick) + (poseTick - (int) poseTick);
+                this.applyPoseSafely(entry.getValue(), replay, poseTick, false);
             }
         }
 
-        this.currentTickActionApplied = tick >= 0;
+        this.currentTickActionApplied = this.tick >= 0;
+    }
+
+    /** Seek updates held range state without replaying one-shot mutations. */
+    private void applySeekRanges(int tick)
+    {
+        List<Replay> replays = this.film.replays.getList();
+
+        ActionCommandContext.withRequester(this.requester, () ->
+            PlaybackActorActionContext.withActors(this.actors.values(), () ->
+                ActionTarget.withReplayActors(this.actors, () ->
+        {
+            for (int index = 0; index < replays.size(); index++)
+            {
+                Replay replay = replays.get(index);
+
+                if (index == this.exception || !replay.enabled.get())
+                {
+                    continue;
+                }
+
+                LivingEntity actor = this.actors.get(replay.getId());
+
+                int replayTick = replay.getTick(tick);
+
+                for (Clip clip : replay.actions.getClips(replayTick))
+                {
+                    if (this.stopping)
+                    {
+                        return;
+                    }
+
+                    if (!this.hasRuntimeAuthority())
+                    {
+                        this.requestForcedStop();
+
+                        return;
+                    }
+
+                    long relative = (long) replayTick - clip.tick.get();
+
+                    if (clip instanceof ActionClip action && clip.enabled.get()
+                        && relative >= 0L && relative < clip.duration.get())
+                    {
+                        action.applyRange(actor, this.fakePlayer, this.film, replay, replayTick);
+
+                        if (this.stopping)
+                        {
+                            return;
+                        }
+
+                        if (!this.hasRuntimeAuthority())
+                        {
+                            this.requestForcedStop();
+
+                            return;
+                        }
+                    }
+                }
+            }
+        })));
+
+        if (this.stopping)
+        {
+            this.closeAllContainerLids();
+
+            return;
+        }
+
+        if (!this.hasRuntimeAuthority())
+        {
+            this.requestForcedStop();
+            this.closeAllContainerLids();
+
+            return;
+        }
+
+        this.fakePlayer.flushLids();
     }
 
     public void stop()
@@ -1136,7 +1590,7 @@ public class ActionPlayer
     /** Nothing asks for a lid any more, so every one the film opened closes. */
     private void closeAllContainerLids()
     {
-        this.fakePlayer.flushLids();
+        this.fakePlayer.closeLids();
     }
 
     private void requestFullResync()
@@ -1299,9 +1753,20 @@ public class ActionPlayer
         this.firstPersonLease.release();
     }
 
+    private static void retireActor(LivingEntity actor)
+    {
+        if (actor instanceof ActorEntity actorEntity)
+        {
+            actorEntity.setReplayPublished(false);
+            actorEntity.dropPickedUp();
+        }
+
+        actor.discard();
+    }
+
     private void discardCurrentActors()
     {
-        Throwable failure = this.actorRetirements.drain(LivingEntity::discard);
+        Throwable failure = this.actorRetirements.drain(ActionPlayer::retireActor);
         Iterator<Map.Entry<String, LivingEntity>> iterator = this.actors.entrySet().iterator();
 
         while (iterator.hasNext())
@@ -1316,7 +1781,7 @@ public class ActionPlayer
 
             try
             {
-                actor.discard();
+                retireActor(actor);
                 iterator.remove();
             }
             catch (RuntimeException | LinkageError e)
@@ -1470,6 +1935,14 @@ public class ActionPlayer
     {
         this.forcedStop |= forced;
         this.stopping = true;
+
+        for (LivingEntity body : this.actors.values())
+        {
+            if (body instanceof ActorEntity actor)
+            {
+                actor.setReplayPublished(false);
+            }
+        }
     }
 
     boolean isForcedStop()

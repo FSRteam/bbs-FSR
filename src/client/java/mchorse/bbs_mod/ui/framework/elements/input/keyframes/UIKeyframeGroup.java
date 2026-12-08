@@ -9,6 +9,8 @@ public class UIKeyframeGroup extends UIKeyframeElement
 {
     public List<UIKeyframeElement> children = new ArrayList<>();
     public boolean collapsed = true;
+    /** Optional stable metadata; absent metadata keeps the legacy anonymous group behavior. */
+    public UIKeyframeSheet.Section section;
 
     public UIKeyframeGroup(IKey title)
     {

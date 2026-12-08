@@ -68,6 +68,13 @@ import java.util.concurrent.TimeUnit;
 
 public class ServerNetwork
 {
+    static final int STRUCTURE_CUT_CAPABILITY_MAGIC = 0x46535243;
+    static final int STRUCTURE_CUT_CAPABILITY_VERSION = 1;
+    static final int STRUCTURE_PATH_CAPABILITY_VERSION = 2;
+    static final int LEGACY_STRUCTURE_PATH_LENGTH = 256;
+    static final int MAX_STRUCTURE_PATH_LENGTH = NetworkCompat.MAX_SERVERBOUND_RAW_PAYLOAD_BYTES;
+    private static final int ACTOR_MERGE_TRAILER_MAGIC = 0x46535241;
+    private static final int ACTOR_MERGE_TRAILER_VERSION = 1;
     private static final Logger LOGGER = LoggerFactory.getLogger("bbs-network");
     public static final int APPLY_FILM_PLAYER_SETTINGS_FIXED_BYTES = Float.BYTES * 3 + Integer.BYTES * 3;
     public static final int MAX_APPLY_FILM_PLAYER_SETTINGS_EQUIPMENT_BYTES = NetworkCompat.MAX_SERVERBOUND_RAW_PAYLOAD_BYTES - APPLY_FILM_PLAYER_SETTINGS_FIXED_BYTES;
@@ -956,7 +963,7 @@ public class ServerNetwork
                             tick,
                             countdown,
                             film.replays.getList().size(),
-                            film.camera.calculateDuration()
+                            film.calculateDuration()
                         );
 
                     if (!recordingAllowed)
@@ -1314,7 +1321,7 @@ public class ServerNetwork
                     || !NetworkMutationPolicy.isFilmTickAllowed(
                         actionPlayer == null ? 0 : actionPlayer.tick,
                         tick,
-                        film.camera.calculateDuration(),
+                        film.calculateDuration(),
                         restart
                     ))
                 {
@@ -1362,7 +1369,24 @@ public class ServerNetwork
                 }
                 else if (restart)
                 {
-                    if (actionPlayer != null)
+                    if (actionPlayer != null
+                        && actionPlayer.type == PlayerType.FILM_EDITOR
+                        && actionPlayer.getServerPlayer() == player
+                        && actionPlayer.getLevel() == player.serverLevel())
+                    {
+                        actions.restoreDamage(actionPlayer.getLevel());
+                        actionPlayer.syncing = true;
+                        actionPlayer.playing = false;
+                        actionPlayer.seekTo(tick);
+
+                        if (!actionPlayer.tryResendActors())
+                        {
+                            throw new IllegalStateException("Could not resend rewound film actors");
+                        }
+
+                        sendStopFilm(player, canonicalId);
+                    }
+                    else if (actionPlayer != null)
                     {
                         ActionPlayer expected = actionPlayer;
 
@@ -2085,7 +2109,7 @@ public class ServerNetwork
 
         try
         {
-            name = buf.readUtf(256);
+            name = buf.readUtf(MAX_STRUCTURE_PATH_LENGTH);
             from = buf.readBlockPos();
             to = buf.readBlockPos();
         }
@@ -2107,7 +2131,7 @@ public class ServerNetwork
             FriendlyByteBuf reply = NetworkCompat.createBuffer();
 
             reply.writeBoolean(saved);
-            reply.writeUtf(name, 256);
+            reply.writeUtf(name, MAX_STRUCTURE_PATH_LENGTH);
 
             NetworkCompat.sendToPlayer(player, CLIENT_STRUCTURE_SAVED, reply);
         });
@@ -2128,12 +2152,26 @@ public class ServerNetwork
         String name;
         BlockPos from;
         BlockPos to;
+        UUID requestId;
 
         try
         {
-            name = buf.readUtf(256);
+            name = buf.readUtf(MAX_STRUCTURE_PATH_LENGTH);
             from = buf.readBlockPos();
             to = buf.readBlockPos();
+
+            if (buf.readableBytes() == 0)
+            {
+                requestId = null;
+            }
+            else if (buf.readableBytes() == 16)
+            {
+                requestId = buf.readUUID();
+            }
+            else
+            {
+                return;
+            }
         }
         catch (RuntimeException e)
         {
@@ -2158,7 +2196,12 @@ public class ServerNetwork
             FriendlyByteBuf reply = NetworkCompat.createBuffer();
 
             reply.writeBoolean(saved);
-            reply.writeUtf(name, 256);
+            reply.writeUtf(name, MAX_STRUCTURE_PATH_LENGTH);
+
+            if (requestId != null)
+            {
+                reply.writeUUID(requestId);
+            }
 
             NetworkCompat.sendToPlayer(player, CLIENT_STRUCTURE_CUT, reply);
         });
@@ -3065,6 +3108,12 @@ public class ServerNetwork
     {
         LOGGER.info("[BBS-SEM] topic=net.handshake player={} state=send_start", player.getGameProfile().getName());
         NetworkCompat.sendToPlayer(player, ServerNetwork.CLIENT_HANDSHAKE, createHandshakeBuf(server));
+        /* Old clients reject a trailer; the first packet still completes their exact legacy handshake. */
+        NetworkCompat.sendToPlayer(player, ServerNetwork.CLIENT_HANDSHAKE,
+            createStructureCutCapabilityHandshakeBuf(server, STRUCTURE_CUT_CAPABILITY_VERSION));
+        /* Clients that only understand version 1 still negotiate request IDs. */
+        NetworkCompat.sendToPlayer(player, ServerNetwork.CLIENT_HANDSHAKE,
+            createStructureCutCapabilityHandshakeBuf(server, STRUCTURE_PATH_CAPABILITY_VERSION));
         LOGGER.info("[BBS-SEM] topic=net.handshake player={} state=send_done", player.getGameProfile().getName());
     }
 
@@ -3081,6 +3130,15 @@ public class ServerNetwork
 
         buf.writeUtf(id);
 
+        return buf;
+    }
+
+    private static FriendlyByteBuf createStructureCutCapabilityHandshakeBuf(MinecraftServer server, int version)
+    {
+        FriendlyByteBuf buf = createHandshakeBuf(server);
+        buf.writeInt(STRUCTURE_CUT_CAPABILITY_MAGIC);
+        buf.writeByte(version);
+        buf.writeBoolean(true);
         return buf;
     }
 
@@ -3101,7 +3159,9 @@ public class ServerNetwork
 
     public static void sendEntityForm(ServerPlayer player, IEntityFormProvider actor)
     {
-        crusher.send(player, CLIENT_ENTITY_FORM, FormUtils.toData(actor.getForm()), (packetByteBuf) ->
+        MapType data = FormUtils.toData(actor.getForm());
+
+        crusher.send(player, CLIENT_ENTITY_FORM, data == null ? new MapType() : data, (packetByteBuf) ->
         {
             packetByteBuf.writeInt(actor.getEntityId());
         });
@@ -3109,13 +3169,26 @@ public class ServerNetwork
 
     public static void sendEntityFormToTracking(Entity trackedEntity, IEntityFormProvider actor)
     {
-        crusher.sendToPlayersTrackingEntity(trackedEntity, CLIENT_ENTITY_FORM, FormUtils.toData(actor.getForm()), (packetByteBuf) ->
+        MapType data = FormUtils.toData(actor.getForm());
+
+        crusher.sendToPlayersTrackingEntity(trackedEntity, CLIENT_ENTITY_FORM, data == null ? new MapType() : data, (packetByteBuf) ->
         {
             packetByteBuf.writeInt(actor.getEntityId());
         });
     }
 
     public static void sendActors(ServerPlayer player, String filmId, Map<String, LivingEntity> actors)
+    {
+        sendActors(player, filmId, actors, false);
+    }
+
+    /** Refresh the cast for a late watcher, retaining any independent pairings the client knows. */
+    public static void sendActorsForTracking(ServerPlayer player, String filmId, Map<String, LivingEntity> actors)
+    {
+        sendActors(player, filmId, actors, true);
+    }
+
+    private static void sendActors(ServerPlayer player, String filmId, Map<String, LivingEntity> actors, boolean tracking)
     {
         if (actors.size() > MAX_ACTOR_ENTRIES)
         {
@@ -3136,6 +3209,24 @@ public class ServerNetwork
             buf.writeUtf(entry.getKey());
             buf.writeInt(entry.getValue().getId());
         }
+
+        if (!tracking || !NetworkCompat.trySendActorTrackingMap(player, buf))
+        {
+            NetworkCompat.sendToPlayer(player, CLIENT_ACTORS, buf);
+        }
+    }
+
+    /** Send one replay pairing using the versioned merge trailer on the legacy c12 envelope. */
+    public static void sendActor(ServerPlayer player, String filmId, String replayId, int entityId)
+    {
+        FriendlyByteBuf buf = NetworkCompat.createBuffer();
+
+        buf.writeUtf(filmId);
+        buf.writeInt(1);
+        buf.writeUtf(replayId);
+        buf.writeInt(entityId);
+        buf.writeInt(ACTOR_MERGE_TRAILER_MAGIC);
+        buf.writeByte(ACTOR_MERGE_TRAILER_VERSION);
 
         NetworkCompat.sendToPlayer(player, CLIENT_ACTORS, buf);
     }

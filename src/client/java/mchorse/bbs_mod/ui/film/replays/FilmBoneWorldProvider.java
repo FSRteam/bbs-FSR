@@ -47,15 +47,14 @@ public class FilmBoneWorldProvider implements IWorldTransformProvider
         Replay replay = replayEditor.getReplay();
         IEntity entity = this.panel.getController().getCurrentEntity();
 
-        if (bone == null || bone.a == null || replay == null || entity == null)
+        if (bone == null || bone.a == null || replay == null || replay.relative.get() || entity == null)
         {
             return false;
         }
 
-        float transition = this.panel.getRunner().isRunning() && replayEditor.getContext() != null
-            ? replayEditor.getContext().getTransition()
-            : 0F;
-        float tick = this.panel.getCursor() + transition;
+        float transition = this.panel.getRunner().getTransition(
+            replayEditor.getContext() == null ? 0F : replayEditor.getContext().getTransition());
+        float tick = replay.getTick(this.panel.getCursor()) + transition;
         Form form = entity.getForm();
 
         /* Push the (possibly perturbed) pose into the model so the matrix cache reflects it. */
@@ -65,7 +64,7 @@ public class FilmBoneWorldProvider implements IWorldTransformProvider
         }
 
         Matrix4f matrix = FilmMatrices.getBoneCompositeMatrix(
-            this.panel.getController().getEntities(), entity, replay, 0D, 0D, 0D, transition, bone.a, true
+            this.panel.getController().getEntities(), entity, replay, 0D, 0D, 0D, transition, bone.a, true, this.panel.getController().editorController
         );
 
         if (matrix == null)

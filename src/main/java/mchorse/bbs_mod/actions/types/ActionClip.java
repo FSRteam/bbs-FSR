@@ -16,6 +16,8 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.function.BooleanSupplier;
+
 public abstract class ActionClip extends Clip
 {
     public final ValueInt frequency = new ValueInt("frequency", 0, 0, 1000);
@@ -45,14 +47,27 @@ public abstract class ActionClip extends Clip
 
     public final void apply(LivingEntity actor, SuperFakePlayer player, Film film, Replay replay, int tick)
     {
-        if (!this.isEnabledInRange(tick))
+        this.apply(actor, player, film, replay, tick, () -> true);
+    }
+
+    /** The runtime may cancel between a held range callback and its one-shot action. */
+    public final void apply(
+        LivingEntity actor,
+        SuperFakePlayer player,
+        Film film,
+        Replay replay,
+        int tick,
+        BooleanSupplier continueAuthorized
+    )
+    {
+        if (!this.isEnabledInRange(tick) || !canContinue(continueAuthorized))
         {
             return;
         }
 
         this.applyRange(actor, player, film, replay, tick);
 
-        if (!this.shouldApply(tick))
+        if (!canContinue(continueAuthorized) || !this.shouldApply(tick))
         {
             return;
         }
@@ -63,7 +78,27 @@ public abstract class ActionClip extends Clip
             return;
         }
 
-        this.applyAction(actor, player, film, replay, tick);
+        if (canContinue(continueAuthorized))
+        {
+            this.applyAction(actor, player, film, replay, tick);
+        }
+    }
+
+    private static boolean canContinue(BooleanSupplier continueAuthorized)
+    {
+        if (continueAuthorized == null)
+        {
+            return false;
+        }
+
+        try
+        {
+            return continueAuthorized.getAsBoolean();
+        }
+        catch (RuntimeException e)
+        {
+            return false;
+        }
     }
 
     private boolean isEnabledInRange(int tick)
