@@ -128,12 +128,18 @@ public class InterfaceBlur
             /* Blur only changes color: the passes clear their output, and that must not wipe main's depth */
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
+            RenderSystem.disableBlend();
 
             main.setFilterMode(GL11.GL_LINEAR);
 
             for (int i = 0; i < n; i++)
             {
                 run(down[i], offset);
+
+                if (i == 0)
+                {
+                    main.setFilterMode(mainFilter);
+                }
             }
 
             for (int i = n - 1; i >= 0; i--)

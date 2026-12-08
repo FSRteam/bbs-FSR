@@ -14,6 +14,8 @@ import org.joml.Vector3f;
  */
 public class StructureForm extends Form
 {
+    public static final Link FORM_ID = Link.bbs("structure");
+
     /** What a new structure form shows: the portal that ships in BBS's own structures folder. */
     public static final String DEFAULT_STRUCTURE = "assets:portal";
 

@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormTranslucentQueue;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
+import mchorse.bbs_mod.forms.entities.EntityState;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
@@ -18,9 +19,9 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.utils.FormColorBlend;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
+import mchorse.bbs_mod.mixin.EntityInvoker;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.resources.Link;
-import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -29,8 +30,6 @@ import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
-import mchorse.bbs_mod.utils.pose.Pose;
-import mchorse.bbs_mod.utils.pose.PoseTransform;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.RemotePlayer;
@@ -39,6 +38,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.nbt.CompoundTag;
@@ -124,37 +124,6 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         return super.getBoneHierarchy();
     }
 
-    private Pose mergeOverlays()
-    {
-        Pose overlay = this.form.poseOverlay.get().copy();
-
-        for (ValuePose additional : this.form.additionalOverlays)
-        {
-            Pose additionalPose = additional.get();
-
-            for (Map.Entry<String, PoseTransform> entry : additionalPose.transforms.entrySet())
-            {
-                PoseTransform target = overlay.get(entry.getKey());
-                PoseTransform value = entry.getValue();
-
-                if (value.fix != 0F)
-                {
-                    target.translate.lerp(value.translate, value.fix);
-                    target.scale.lerp(value.scale, value.fix);
-                    target.lerpRotation(value, value.fix);
-                }
-                else
-                {
-                    target.translate.add(value.translate);
-                    target.scale.add(value.scale).sub(1F, 1F, 1F);
-                    target.addRotation(value);
-                }
-            }
-        }
-
-        return overlay;
-    }
-
     private void bindTexture()
     {
         Link link = this.form.texture.get();
@@ -167,6 +136,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
     private void ensureEntity()
     {
+        this.form.syncOverlayTracks();
         String id = this.form.mobID.get();
         String nbt = this.form.mobNBT.get();
         boolean slim = this.form.slim.get();
@@ -198,7 +168,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             this.prevHandSwing = 0F;
         }
 
-        if (this.entity != null)
+        ClientLevel level = Minecraft.getInstance().level;
+
+        if (this.entity != null || level == null)
         {
             return;
         }
@@ -214,12 +186,17 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         if (this.form.isPlayer())
         {
-            this.entity = new MobPlayer(Minecraft.getInstance().level, slim ? SLIM : WIDE);
+            this.entity = new MobPlayer(level, slim ? SLIM : WIDE);
             this.entity.getEntityData().set(PlayerUtils.ProtectedAccess.getModelParts(), (byte) 0b1111111);
         }
         else
         {
-            this.entity = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(id)).create(Minecraft.getInstance().level);
+            ResourceLocation identifier = ResourceLocation.tryParse(id);
+            EntityType<?> type = identifier != null && BuiltInRegistries.ENTITY_TYPE.containsKey(identifier)
+                ? BuiltInRegistries.ENTITY_TYPE.get(identifier)
+                : null;
+
+            this.entity = type == null ? null : type.create(level);
         }
 
         if (this.entity != null)
@@ -296,7 +273,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             this.prepareRenderLook(null, context.getTransition());
             this.recordRenderSample(transition, PAUSE_SAMPLE_UI);
 
-            try (MobRenderContext ignored = MobRenderContext.push(renderer, this.form.pose.get(), this.mergeOverlays(), this.getColor(0xffffffff)))
+            try (MobRenderContext ignored = MobRenderContext.push(renderer, this.form.pose.get(), this.form.poseOverlay.get(), this.form.additionalOverlays, this.getColor(0xffffffff)))
             {
                 Minecraft.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, transition, stack, consumers, LightTexture.FULL_BLOCK);
             }
@@ -397,7 +374,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 MobRenderContext mobContext = MobRenderContext.push(
                     renderer,
                     this.form.pose.get(),
-                    this.mergeOverlays(),
+                    this.form.poseOverlay.get(), this.form.additionalOverlays,
                     this.getColor(context.color),
                     captureBase,
                     context.isPicking(),
@@ -417,17 +394,38 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                         FormTranslucentQueue.setSortOrigin(new Matrix4f(RenderSystem.getModelViewMatrix()).transformPosition(origin));
                     }
 
-                    Minecraft.getInstance().getEntityRenderDispatcher().render(
-                        this.entity,
-                        0D,
-                        0D,
-                        0D,
-                        0F,
-                        transition,
-                        context.stack,
-                        consumers,
-                        light
-                    );
+                    LivingEntity deathProxy = context.deathPoseApplied && this.entity instanceof LivingEntity living
+                        ? living : null;
+                    int deathTime = deathProxy == null ? 0 : deathProxy.deathTime;
+
+                    try
+                    {
+                        if (deathProxy != null)
+                        {
+                            /* Only the native rotation driver is suppressed. The logical
+                             * entity death and supplied red overlay stay with the host. */
+                            deathProxy.deathTime = 0;
+                        }
+
+                        Minecraft.getInstance().getEntityRenderDispatcher().render(
+                            this.entity,
+                            0D,
+                            0D,
+                            0D,
+                            0F,
+                            transition,
+                            context.stack,
+                            consumers,
+                            light
+                        );
+                    }
+                    finally
+                    {
+                        if (deathProxy != null)
+                        {
+                            deathProxy.deathTime = deathTime;
+                        }
+                    }
 
                     mobContext.completeMatrices();
                 }
@@ -534,7 +532,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         for (BodyPart part : this.form.parts.getAllTyped())
         {
             String boneId = this.getBoneHierarchy().resolveId(part.bone.get());
-            Matrix4f matrix = this.bones.get(boneId == null ? part.bone.get() : boneId).matrix();
+            Matrix4f matrix = part.filterBoneMatrix(this.bones.get(boneId == null ? part.bone.get() : boneId).matrix());
 
             context.stack.pushPose();
             if (context.world != null)
@@ -574,7 +572,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         float transition
     )
     {
-        MatrixCache bones = this.collectBoneMatrices(entity, transition);
+        MatrixCache bones = this.collectBoneMatrices(entity, transition, this.isMatrixCaptureDeathPoseApplied());
         Matrix4f matrix = new Matrix4f();
         Matrix4f origin = new Matrix4f();
 
@@ -610,8 +608,6 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             );
         }
 
-        int i = 0;
-
         for (BodyPart part : this.form.parts.getAllTyped())
         {
             Form form = part.getForm();
@@ -619,7 +615,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             if (form != null)
             {
                 String boneId = this.getBoneHierarchy().resolveId(part.bone.get());
-                Matrix4f boneMatrix = bones.get(boneId == null ? part.bone.get() : boneId).matrix();
+                Matrix4f boneMatrix = part.filterBoneMatrix(bones.get(boneId == null ? part.bone.get() : boneId).matrix());
 
                 stack.pushPose();
 
@@ -650,20 +646,25 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     allowWorldCollisions,
                     stack,
                     matrices,
-                    StringUtils.combinePaths(prefix, String.valueOf(i)),
-                    transition
+                    StringUtils.combinePaths(prefix, part.getId()),
+                    transition,
+                    this.isMatrixCaptureDeathPoseApplied()
                 );
 
                 stack.popPose();
             }
 
-            i += 1;
         }
 
         stack.popPose();
     }
 
     private MatrixCache collectBoneMatrices(IEntity source, float transition)
+    {
+        return this.collectBoneMatrices(source, transition, false);
+    }
+
+    private MatrixCache collectBoneMatrices(IEntity source, float transition, boolean deathPoseApplied)
     {
         this.ensureEntity();
         this.ensureAnimationInitialized(source);
@@ -686,7 +687,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         MobRenderContext context = MobRenderContext.push(
             renderer,
             this.form.pose.get(),
-            this.mergeOverlays(),
+            this.form.poseOverlay.get(), this.form.additionalOverlays,
             Color.white(),
             captureBase,
             false,
@@ -699,17 +700,38 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
             this.prepareRenderLook(source, transition);
 
-            client.getEntityRenderDispatcher().render(
-                this.entity,
-                0D,
-                0D,
-                0D,
-                0F,
-                animationTransition,
-                stack,
-                EMPTY_VERTEX_CONSUMERS,
-                LightTexture.FULL_BRIGHT
-            );
+            LivingEntity deathProxy = deathPoseApplied && this.entity instanceof LivingEntity living
+                ? living : null;
+            int deathTime = deathProxy == null ? 0 : deathProxy.deathTime;
+
+            try
+            {
+                if (deathProxy != null)
+                {
+                    /* The host supplies the roll before form/native facing. Suppress only this
+                     * cached rotation driver; source death, overlays and native outside-host draws stay. */
+                    deathProxy.deathTime = 0;
+                }
+
+                client.getEntityRenderDispatcher().render(
+                    this.entity,
+                    0D,
+                    0D,
+                    0D,
+                    0F,
+                    animationTransition,
+                    stack,
+                    EMPTY_VERTEX_CONSUMERS,
+                    LightTexture.FULL_BRIGHT
+                );
+            }
+            finally
+            {
+                if (deathProxy != null)
+                {
+                    deathProxy.deathTime = deathTime;
+                }
+            }
             context.completeMatrices();
         }
 
@@ -933,7 +955,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         this.entity.setOnGround(source.isOnGround());
         this.entity.setShiftKeyDown(source.isSneaking());
         this.entity.setSprinting(source.isSprinting());
-        this.entity.setPose(source.isSneaking() ? net.minecraft.world.entity.Pose.CROUCHING : net.minecraft.world.entity.Pose.STANDING);
+        this.entity.setSwimming(source.isSwimming());
+        ((EntityInvoker) this.entity).bbs$setFlag(EntityState.FALL_FLYING_FLAG, source.isFallFlying());
+        this.entity.setPose(EntityState.pose(source));
         if (this.entity instanceof LivingEntity livingEntity)
         {
             livingEntity.setItemSlot(EquipmentSlot.MAINHAND, source.getEquipmentStack(EquipmentSlot.MAINHAND));

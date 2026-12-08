@@ -8,8 +8,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MissingForm;
-import mchorse.bbs_mod.forms.forms.MobForm;
-import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
@@ -25,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -33,6 +33,22 @@ public class FormUtils
     private static final org.slf4j.Logger LOGGER = LogUtils.getLogger();
 
     public static final String PATH_SEPARATOR = "/";
+
+    private static final Map<String, String[]> SPLIT_PATHS = new ConcurrentHashMap<>();
+    private static final Map<String, String[]> STRICT_SPLIT_PATHS = new ConcurrentHashMap<>();
+
+    private static String[] splitPath(String path, boolean preserveTrailingEmpty)
+    {
+        if (SPLIT_PATHS.size() + STRICT_SPLIT_PATHS.size() > 4096)
+        {
+            SPLIT_PATHS.clear();
+            STRICT_SPLIT_PATHS.clear();
+        }
+
+        return preserveTrailingEmpty
+            ? STRICT_SPLIT_PATHS.computeIfAbsent(path, (p) -> p.split(PATH_SEPARATOR, -1))
+            : SPLIT_PATHS.computeIfAbsent(path, (p) -> p.split(PATH_SEPARATOR));
+    }
 
     public static boolean isPoseProperty(String name)
     {
@@ -52,16 +68,12 @@ public class FormUtils
         Form form = getForm(editedTrack);
         List<ValuePose> tracks = new ArrayList<>();
 
-        if (form instanceof ModelForm modelForm)
+        if (form instanceof IPosedForm posedForm)
         {
-            tracks.add(modelForm.pose);
-            tracks.add(modelForm.poseOverlay);
-            tracks.addAll(modelForm.additionalOverlays);
-        }
-        else if (form instanceof MobForm mobForm)
-        {
-            tracks.add(mobForm.pose);
-            tracks.add(mobForm.poseOverlay);
+            tracks.add(posedForm.getPose());
+            tracks.add(posedForm.getPoseOverlay());
+            form.syncOverlayTracks();
+            tracks.addAll(form.additionalOverlays);
         }
         else
         {
@@ -221,7 +233,7 @@ public class FormUtils
 
         /* -1 keeps trailing empty segments, so "/" and "a/" are walked (and rejected) rather than
          * silently collapsing into fewer segments than the path has. */
-        for (String s : path.split(PATH_SEPARATOR, -1))
+        for (String s : splitPath(path, true))
         {
             BodyPart part = s.isEmpty() ? null : (form.parts.get(s) instanceof BodyPart bodyPart ? bodyPart : null);
 
@@ -387,9 +399,9 @@ public class FormUtils
             return null;
         }
 
-        for (String segment : path.split(PATH_SEPARATOR))
+        for (String segment : splitPath(path, false))
         {
-            BaseValueBasic property = form.getAllMap().get(segment);
+            BaseValueBasic property = form.getBasic(segment);
 
             if (property != null)
             {

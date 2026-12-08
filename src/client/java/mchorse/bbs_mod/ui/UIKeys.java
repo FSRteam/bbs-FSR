@@ -5,11 +5,77 @@ import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.l10n.keys.KeyCollection;
 import mchorse.bbs_mod.particles.ParticleCurveType;
+import mchorse.bbs_mod.particles.components.appearance.BillboardDirection;
+import mchorse.bbs_mod.particles.components.appearance.CameraFacing;
 import mchorse.bbs_mod.utils.EnumUtils;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 
 public class UIKeys
 {
+    public static final IKey CONFIG_KEYFRAME_STYLE_EDIT = L10n.lang("bbs.config.timeline.keyframe_default_style.edit");
+    public static final IKey KEYFRAMES_CONTEXT_KEYFRAME_STYLE = L10n.lang("bbs.ui.keyframes.context.keyframe_style");
+
+    public static final IKey FORMS_EDITOR_CONTEXT_SETUP_FACE = L10n.lang("bbs.ui.forms.editor.context.setup_face");
+    public static final IKey FORMS_EDITOR_SETUP_FACE_TITLE = L10n.lang("bbs.ui.forms.editor.setup_face.title");
+    public static final IKey FORMS_EDITOR_SETUP_FACE_EYES_RIG = L10n.lang("bbs.ui.forms.editor.setup_face.eyes_rig");
+    public static final IKey FORMS_EDITOR_SETUP_FACE_VERTICAL_OFFSET = L10n.lang("bbs.ui.forms.editor.setup_face.vertical_offset");
+    public static final IKey FORMS_EDITOR_SETUP_FACE_VERTICAL_OFFSET_HINT = L10n.lang("bbs.ui.forms.editor.setup_face.vertical_offset_hint");
+    public static final IKey FORMS_EDITOR_KEYS_CENTER_CAMERA = L10n.lang("bbs.ui.forms.editor.keys.center_camera");
+    public static final IKey FILM_REPLAY_ACTOR_PICKUP = L10n.lang("bbs.ui.film.replay.actor-pickup");
+    public static final IKey FILM_REPLAY_ACTOR_PICKUP_TOOLTIP = L10n.lang("bbs.ui.film.replay.actor-pickup-tooltip");
+    public static final IKey SCENE_REPLAYS_CONTEXT_DISABLE_CATEGORY = L10n.lang("bbs.ui.scene.replays.context.disable_category");
+    public static final IKey SCENE_REPLAYS_CATEGORY_NEW = L10n.lang("bbs.ui.scene.replays.category.new");
+    public static final IKey SCENE_REPLAYS_CONTEXT_ENABLE_CATEGORY = L10n.lang("bbs.ui.scene.replays.context.enable_category");
+    public static final IKey SCENE_REPLAYS_EDIT_CATEGORY_TITLE = L10n.lang("bbs.ui.scene.replays.edit_category.title");
+    public static final IKey SCENE_REPLAYS_EDIT_CATEGORY_DESCRIPTION = L10n.lang("bbs.ui.scene.replays.edit_category.description");
+    public static final IKey SCENE_REPLAYS_CONTEXT_EDIT_CATEGORY = L10n.lang("bbs.ui.scene.replays.context.edit_category");
+    public static final IKey FORMS_EDITORS_MODEL_CONSTRAINTS_AXIS = L10n.lang("bbs.ui.forms.editors.model.constraints.axis");
+    public static final IKey FORMS_EDITORS_MODEL_CONSTRAINTS_LIMIT = L10n.lang("bbs.ui.forms.editors.model.constraints.limit");
+    public static final IKey FILM_AUTO_KEYFRAME = L10n.lang("bbs.ui.film.auto_keyframe");
+    public static final IKey POSE_CONTEXT_GLOW = L10n.lang("bbs.ui.pose.context.glow");
+    public static final IKey FORMS_EDITORS_GENERAL_PICKABLE = L10n.lang("bbs.ui.forms.editors.general.pickable");
+    public static final IKey FORMS_EDITORS_GENERAL_PICKABLE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.pickable-tooltip");
+    public static final IKey FORMS_EDITORS_MATERIAL = L10n.lang("bbs.ui.forms.editors.material");
+    public static final IKey FORMS_EDITORS_MATERIAL_COLOR = L10n.lang("bbs.ui.forms.editors.material.color");
+    public static final IKey FORMS_EDITORS_MATERIAL_CULLING = L10n.lang("bbs.ui.forms.editors.material.culling");
+    public static final IKey FORMS_EDITORS_MATERIAL_CULLING_MODEL = L10n.lang("bbs.ui.forms.editors.material.culling.model");
+    public static final IKey FORMS_EDITORS_MATERIAL_CULLING_OFF = L10n.lang("bbs.ui.forms.editors.material.culling.off");
+    public static final IKey FORMS_EDITORS_MATERIAL_CULLING_ON = L10n.lang("bbs.ui.forms.editors.material.culling.on");
+    public static final IKey FORMS_EDITORS_MATERIAL_GLOW = L10n.lang("bbs.ui.forms.editors.material.glow");
+    public static final IKey FORMS_EDITORS_MATERIAL_GLOW_TOOLTIP = L10n.lang("bbs.ui.forms.editors.material.glow-tooltip");
+    public static final IKey FORMS_EDITORS_MATERIAL_LAYER = L10n.lang("bbs.ui.forms.editors.material.layer");
+    public static final IKey FORMS_EDITORS_MATERIAL_LAYER_AUTO = L10n.lang("bbs.ui.forms.editors.material.layer.auto");
+    public static final IKey FORMS_EDITORS_MATERIAL_LAYER_CUTOUT = L10n.lang("bbs.ui.forms.editors.material.layer.cutout");
+    public static final IKey FORMS_EDITORS_MATERIAL_LAYER_SOLID = L10n.lang("bbs.ui.forms.editors.material.layer.solid");
+    public static final IKey FORMS_EDITORS_MATERIAL_LAYER_TOOLTIP = L10n.lang("bbs.ui.forms.editors.material.layer-tooltip");
+    public static final IKey FORMS_EDITORS_MATERIAL_LAYER_TRANSLUCENT = L10n.lang("bbs.ui.forms.editors.material.layer.translucent");
+    public static final IKey FORMS_EDITORS_MATERIAL_METALLIC = L10n.lang("bbs.ui.forms.editors.material.metallic");
+    public static final IKey FORMS_EDITORS_MATERIAL_OVERLAY = L10n.lang("bbs.ui.forms.editors.material.overlay");
+    public static final IKey FORMS_EDITORS_MATERIAL_OVERLAY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.material.overlay-tooltip");
+    public static final IKey FORMS_EDITORS_MATERIAL_PIXEL_EMISSION = L10n.lang("bbs.ui.forms.editors.material.pixel_emission");
+    public static final IKey FORMS_EDITORS_MATERIAL_RELIEF = L10n.lang("bbs.ui.forms.editors.material.relief");
+    public static final IKey FORMS_EDITORS_MATERIAL_RENDER_LAST = L10n.lang("bbs.ui.forms.editors.material.render_last");
+    public static final IKey FORMS_EDITORS_MATERIAL_RENDER_LAST_TOOLTIP = L10n.lang("bbs.ui.forms.editors.material.render_last-tooltip");
+    public static final IKey FORMS_EDITORS_MATERIAL_SECTION_COLOR = L10n.lang("bbs.ui.forms.editors.material.section_color");
+    public static final IKey FORMS_EDITORS_MATERIAL_SECTION_PBR = L10n.lang("bbs.ui.forms.editors.material.section_pbr");
+    public static final IKey FORMS_EDITORS_MATERIAL_SECTION_PBR_TOOLTIP = L10n.lang("bbs.ui.forms.editors.material.section_pbr-tooltip");
+    public static final IKey FORMS_EDITORS_MATERIAL_SECTION_RENDER = L10n.lang("bbs.ui.forms.editors.material.section_render");
+    public static final IKey FORMS_EDITORS_MATERIAL_SECTION_TEXTURE = L10n.lang("bbs.ui.forms.editors.material.section_texture");
+    public static final IKey FORMS_EDITORS_MATERIAL_SMOOTHNESS = L10n.lang("bbs.ui.forms.editors.material.smoothness");
+    public static final IKey FORMS_EDITORS_MATERIAL_SSS = L10n.lang("bbs.ui.forms.editors.material.sss");
+    public static final IKey FORMS_EDITORS_MATERIAL_WHOLE_FORM = L10n.lang("bbs.ui.forms.editors.material.whole_form");
+    public static final IKey INHERIT_TITLE = L10n.lang("bbs.ui.inherit.title");
+    public static final IKey INHERIT_POSITION = L10n.lang("bbs.ui.inherit.position");
+    public static final IKey INHERIT_ROTATION = L10n.lang("bbs.ui.inherit.rotation");
+    public static final IKey INHERIT_SCALE = L10n.lang("bbs.ui.inherit.scale");
+    public static final IKey CAMERA_PANELS_CURVES_SUN_HORIZONTAL_ROTATION = L10n.lang("bbs.ui.camera.panels.curves.sun_horizontal_rotation");
+    public static final IKey FORMS_EDITORS_VIDEO_TITLE = L10n.lang("bbs.ui.forms.editors.video.title");
+    public static final IKey FORMS_EDITORS_VIDEO_BILLBOARD = L10n.lang("bbs.ui.forms.editors.video.billboard");
+    public static final IKey FORMS_EDITORS_VIDEO_PLAYBACK = L10n.lang("bbs.ui.forms.editors.video.playback");
+    public static final IKey FORMS_EDITORS_VIDEO_OFFSET = L10n.lang("bbs.ui.forms.editors.video.offset");
+    public static final IKey CAMERA_PANELS_SHAKE_NOISE_TOOLTIP = L10n.lang("bbs.ui.camera.panels.shake_noise_tooltip");
+    public static final IKey CAMERA_PANELS_SHAKE_NOISE = L10n.lang("bbs.ui.camera.panels.shake_noise");
+    public static final IKey CAMERA_PANELS_PLACEMENT_SCALE_SHIFT = L10n.lang("bbs.ui.camera.panels.placement.scale-shift");
     public static final IKey ACTIONS_ATTACK_DAMAGE = L10n.lang("bbs.ui.actions.attack.damage");
     public static final IKey ACTIONS_BLOCK_DIRECTION = L10n.lang("bbs.ui.actions.block.direction");
     public static final IKey ACTIONS_BLOCK_DIRECTION_DOWN = L10n.lang("bbs.ui.actions.block.direction.down");
@@ -38,6 +104,7 @@ public class UIKeys
     public static final IKey ACTIONS_ITEM_RIPTIDE = L10n.lang("bbs.ui.actions.item.riptide");
     public static final IKey AUDIO_CONTEXT_ADD = L10n.lang("bbs.ui.audio_editor.context.add");
     public static final IKey AUDIO_CONTEXT_REMOVE = L10n.lang("bbs.ui.audio_editor.context.remove");
+    public static final IKey AUDIO_LANDING_LIST = L10n.lang("bbs.ui.audio_editor.landing.list");
     public static final IKey AUDIO_TITLE = L10n.lang("bbs.ui.audio_editor.title");
     public static final IKey CAMERA_EDITOR_KEYS_CLIPS_DESELECT = L10n.lang("bbs.ui.camera.editor.keys.clips.deselect");
     public static final IKey CAMERA_EDITOR_KEYS_CLIPS_SELECT_ALL = L10n.lang("bbs.ui.camera.editor.keys.clips.select_all");
@@ -227,6 +294,13 @@ public class UIKeys
     public static final IKey CDN_STATUS_SUCCESS_UPLOADING = L10n.lang("bbs.ui.cdn.status.success_uploading");
     public static final IKey CDN_STATUS_UPLOADED = L10n.lang("bbs.ui.cdn.status.uploaded");
     public static final IKey CDN_UPLOADING_TITLE = L10n.lang("bbs.ui.cdn.uploading-title");
+    public static final IKey COLOR_CHANNEL_ALPHA = L10n.lang("bbs.ui.color.channel.alpha");
+    public static final IKey COLOR_CHANNEL_BLUE = L10n.lang("bbs.ui.color.channel.blue");
+    public static final IKey COLOR_CHANNEL_GREEN = L10n.lang("bbs.ui.color.channel.green");
+    public static final IKey COLOR_CHANNEL_HUE = L10n.lang("bbs.ui.color.channel.hue");
+    public static final IKey COLOR_CHANNEL_RED = L10n.lang("bbs.ui.color.channel.red");
+    public static final IKey COLOR_CHANNEL_SATURATION = L10n.lang("bbs.ui.color.channel.saturation");
+    public static final IKey COLOR_CHANNEL_VALUE = L10n.lang("bbs.ui.color.channel.value");
     public static final IKey COLOR_CONTEXT_FAVORITES_ADD = L10n.lang("bbs.ui.color.context.favorites.add");
     public static final IKey COLOR_CONTEXT_FAVORITES_REMOVE = L10n.lang("bbs.ui.color.context.favorites.remove");
     public static final IKey COLOR_EYEDROPPER = L10n.lang("bbs.ui.color.eyedropper");
@@ -263,6 +337,7 @@ public class UIKeys
     public static final IKey FILM_BACKUPS_DESCRIPTION = L10n.lang("bbs.ui.film.backups.description");
     public static final IKey FILM_BACKUPS_EXISTS = L10n.lang("bbs.ui.film.backups.exists");
     public static final IKey FILM_CONTROLLER_CONTROL_MODE_TOOLTIP = L10n.lang("bbs.ui.film.controller.control_mode-tooltip");
+    public static final IKey FILM_CONTROLLER_FREE_LOOK_TOOLTIP = L10n.lang("bbs.ui.film.controller.free_look-tooltip");
     public static final IKey FILM_CONTROLLER_INSERT_FRAME_DESCRIPTION = L10n.lang("bbs.ui.film.controller.insert_frame-description");
     public static final IKey FILM_CONTROLLER_INSERT_FRAME_TITLE = L10n.lang("bbs.ui.film.controller.insert_frame-title");
     public static final IKey FILM_CONTROLLER_KEYS_CATEGORY = L10n.lang("bbs.ui.film.controller.keys.category");
@@ -352,6 +427,7 @@ public class UIKeys
     public static final IKey FILM_NO_CAMERA_TITLE = L10n.lang("bbs.ui.film.no_camera-title");
     public static final IKey FILM_OPEN_ACTION_EDITOR = L10n.lang("bbs.ui.film.open_action_editor");
     public static final IKey FILM_OPEN_CAMERA_EDITOR = L10n.lang("bbs.ui.film.open_camera_editor");
+    public static final IKey FILM_LAYOUT_BIND_TO_EDITOR = L10n.lang("bbs.ui.film.layout_bind_to_editor");
     public static final IKey FILM_LAYOUT_LOCK = L10n.lang("bbs.ui.film.layout_lock");
     public static final IKey DOCK_HIDE = L10n.lang("bbs.ui.dock.hide");
     public static final IKey DOCK_SHOW = L10n.lang("bbs.ui.dock.show");
@@ -426,6 +502,8 @@ public class UIKeys
     public static final IKey FILM_OPEN_HISTORY = L10n.lang("bbs.ui.film.open_history");
     public static final IKey FILM_OPTIONS = L10n.lang("bbs.ui.film.options");
     public static final IKey FILM_TABS_NEW_TAB = L10n.lang("bbs.ui.film.tabs.new_tab");
+    public static final IKey FILM_LANDING_NEW = L10n.lang("bbs.ui.film.landing.new");
+    public static final IKey FILM_LANDING_LIST = L10n.lang("bbs.ui.film.landing.list");
     public static final IKey FILM_TABS_CONTEXT_CLOSE_OTHERS = L10n.lang("bbs.ui.film.tabs.context.close_others");
     public static final IKey FILM_TABS_CONTEXT_CLOSE_LEFT = L10n.lang("bbs.ui.film.tabs.context.close_left");
     public static final IKey FILM_TABS_CONTEXT_CLOSE_RIGHT = L10n.lang("bbs.ui.film.tabs.context.close_right");
@@ -528,6 +606,7 @@ public class UIKeys
     public static final IKey FORMS_CATEGORIES_CONTEXT_ADD_CATEGORY = L10n.lang("bbs.ui.forms.categories.context.add_category");
     public static final IKey FORMS_CATEGORIES_CONTEXT_COPY_COMMAND = L10n.lang("bbs.ui.forms.categories.context.copy_command");
     public static final IKey FORMS_CATEGORIES_CONTEXT_COPY_FORM = L10n.lang("bbs.ui.forms.categories.context.copy_form");
+    public static final IKey FORMS_CATEGORIES_CONTEXT_DUPLICATE_FORM = L10n.lang("bbs.ui.forms.categories.context.duplicate_form");
     public static final IKey FORMS_CATEGORIES_CONTEXT_COPY_TO = L10n.lang("bbs.ui.forms.categories.context.copy_to");
     public static final IKey FORMS_CATEGORIES_CONTEXT_COPY_TO_CATEGORY = L10n.lang("bbs.ui.forms.categories.context.copy_to_category");
     public static final IKey FORMS_CATEGORIES_CONTEXT_EXPORT_MODEL = L10n.lang("bbs.ui.forms.categories.context.export_model");
@@ -634,6 +713,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_LABEL_SHADOW_OFFSET = L10n.lang("bbs.ui.forms.editors.label.shadow_offset");
     public static final IKey FORMS_EDITORS_LABEL_TITLE = L10n.lang("bbs.ui.forms.editors.label.title");
     public static final IKey FORMS_EDITORS_MOB_TITLE = L10n.lang("bbs.ui.forms.editors.mob.title");
+    public static final IKey FORMS_EDITORS_MOB_ID = L10n.lang("bbs.ui.forms.editors.mob.mob_id");
+    public static final IKey FORMS_EDITORS_MOB_NBT = L10n.lang("bbs.ui.forms.editors.mob.nbt");
 
     public static final IKey FORMS_EDITORS_SOUND_AIR_ABSORPTION = L10n.lang("bbs.ui.forms.editors.sound.air_absorption");
     public static final IKey FORMS_EDITORS_SOUND_AUDIO = L10n.lang("bbs.ui.forms.editors.sound.audio");
@@ -832,6 +913,7 @@ public class UIKeys
     public static final IKey GENERAL_DIALOG_ENCODER = L10n.lang("bbs.ui.dialogs.encoder");
     public static final IKey GENERAL_DIALOG_EXPORT_FOLDER = L10n.lang("bbs.ui.dialogs.export_folder");
     public static final IKey GENERAL_CLOSE = L10n.lang("bbs.ui.close");
+    public static final IKey GENERAL_BROWSE = L10n.lang("bbs.ui.browse");
     public static final IKey GENERAL_CONFIRM = L10n.lang("bbs.ui.confirm");
     public static final IKey GENERAL_COPY = L10n.lang("bbs.ui.copy");
     public static final IKey GENERAL_CUT = L10n.lang("bbs.ui.cut");
@@ -863,6 +945,17 @@ public class UIKeys
     public static final IKey GENERAL_OK = L10n.lang("bbs.ui.ok");
     public static final IKey GENERAL_PASTE = L10n.lang("bbs.ui.paste");
     public static final IKey GENERAL_PICK = L10n.lang("bbs.ui.pick");
+    public static final IKey GENERAL_BACK = L10n.lang("bbs.ui.back");
+    public static final IKey KEYFRAMES_CONTEXT_ADD_POSE_TRACK = L10n.lang("bbs.ui.keyframes.context.add_pose_track");
+    public static final IKey KEYFRAMES_CONTEXT_ADD_TRANSFORM_TRACK = L10n.lang("bbs.ui.keyframes.context.add_transform_track");
+    public static final IKey FILM_REPLAYS_TAB_NUMBER = L10n.lang("bbs.ui.film.replays.tab_number");
+    public static final IKey CAMERA_PANELS_SHADER_LIST = L10n.lang("bbs.ui.camera.panels.shader_list");
+    public static final IKey CAMERA_PANELS_SHADER_PROFILE = L10n.lang("bbs.ui.camera.panels.shader_profile");
+    public static final IKey CAMERA_PANELS_SHADER_CUSTOM = L10n.lang("bbs.ui.camera.panels.shader_custom");
+    public static final IKey CAMERA_PANELS_SHADER_ON = L10n.lang("bbs.ui.camera.panels.shader_on");
+    public static final IKey CAMERA_PANELS_SHADER_OFF = L10n.lang("bbs.ui.camera.panels.shader_off");
+    public static final IKey GENERAL_RESET = L10n.lang("bbs.ui.reset");
+    public static final IKey VALUE_RESET = L10n.lang("bbs.ui.value.reset");
     public static final IKey GENERAL_PRESETS = L10n.lang("bbs.ui.presets");
     public static final IKey GENERAL_REMOVE = L10n.lang("bbs.ui.remove");
     public static final IKey GENERAL_RENAME = L10n.lang("bbs.ui.rename");
@@ -877,6 +970,8 @@ public class UIKeys
     public static final IKey GENERAL_Z = IKey.constant("Z");
     public static final IKey GENERIC_KEYFRAMES_ANCHOR_PICK_ACTOR = L10n.lang("bbs.ui.generic_keyframes.anchor.pick_actor");
     public static final IKey GENERIC_KEYFRAMES_ANCHOR_PICK_ATTACHMENT = L10n.lang("bbs.ui.generic_keyframes.anchor.pick_attachment");
+    public static final IKey GENERIC_KEYFRAMES_ANCHOR_KEEP_TRANSFORM = L10n.lang("bbs.ui.generic_keyframes.anchor.keep_transform");
+    public static final IKey GENERIC_KEYFRAMES_ANCHOR_KEEP_TRANSFORM_TOOLTIP = L10n.lang("bbs.ui.generic_keyframes.anchor.keep_transform_tooltip");
     public static final IKey GENERIC_KEYFRAMES_BOOLEAN_TRUE = L10n.lang("bbs.ui.generic_keyframes.boolean.true");
     public static final IKey GENERIC_KEYFRAMES_LINK_PICK_TEXTURE = L10n.lang("bbs.ui.generic_keyframes.link.pick_texture");
     public static final IKey GRAPH_HELP = L10n.lang("bbs.ui.graph.help");
@@ -1182,6 +1277,7 @@ public class UIKeys
     public static final IKey PRESETS_SAVE_DESCRIPTION = L10n.lang("bbs.ui.presets.save-description");
     public static final IKey PRESETS_SAVE_TITLE = L10n.lang("bbs.ui.presets.save-title");
     public static final IKey PRESETS_TITLE = L10n.lang("bbs.ui.presets.title");
+    public static final IKey SCENE_REPLAYS_EMPTY = L10n.lang("bbs.ui.scene.replays.empty");
     public static final IKey SCENE_REPLAYS_CONTEXT_ADD = L10n.lang("bbs.ui.scene.replays.context.add");
     public static final IKey SCENE_REPLAYS_CONTEXT_COPY = L10n.lang("bbs.ui.scene.replays.context.copy");
     public static final IKey SCENE_REPLAYS_CONTEXT_DUPE = L10n.lang("bbs.ui.scene.replays.context.dupe");
@@ -1422,6 +1518,10 @@ public class UIKeys
     public static final IKey SNOWSTORM_SPACE_TITLE = L10n.lang("bbs.ui.snowstorm.space.title");
     public static final IKey SNOWSTORM_SPACE_VELOCITY = L10n.lang("bbs.ui.snowstorm.space.velocity");
     public static final IKey SNOWSTORM_TITLE = L10n.lang("bbs.ui.snowstorm.title");
+    public static final IKey SNOWSTORM_LANDING_NEW = L10n.lang("bbs.ui.snowstorm.landing.new");
+    public static final IKey SNOWSTORM_LANDING_LIST = L10n.lang("bbs.ui.snowstorm.landing.list");
+    public static final IKey SUPPORTERS_TUTORIALS = L10n.lang("bbs.ui.supporters.tutorials");
+    public static final IKey SUPPORTERS_WIKI = L10n.lang("bbs.ui.supporters.wiki");
     public static final IKey PARTICLE_EDITOR_TITLE = L10n.lang("bbs.ui.particle_editor.title");
     public static final IKey PARTICLE_EDITOR_LAYOUT_LOCK = L10n.lang("bbs.ui.particle_editor.layout_lock");
     public static final IKey PARTICLE_EDITOR_LAYOUT_UNLOCK = L10n.lang("bbs.ui.particle_editor.layout_unlock");
@@ -1487,6 +1587,7 @@ public class UIKeys
     public static final IKey STRUCTURE_CUT_CONFIRM = L10n.lang("bbs.ui.structure_cut.confirm");
     public static final IKey STRUCTURE_CUT_DONE = L10n.lang("bbs.ui.structure_cut.done");
     public static final IKey STRUCTURE_CUT_FAILED = L10n.lang("bbs.ui.structure_cut.failed");
+    public static final IKey STRUCTURE_CUT_BUSY = L10n.lang("bbs.ui.structure_cut.busy");
     public static final IKey STRUCTURE_WAND_CORNER_A = L10n.lang("bbs.ui.structure_wand.corner_a");
     public static final IKey STRUCTURE_WAND_CORNER_B = L10n.lang("bbs.ui.structure_wand.corner_b");
     public static final IKey STRUCTURE_WAND_CLEAR = L10n.lang("bbs.ui.structure_wand.clear");
@@ -1706,6 +1807,7 @@ public class UIKeys
     public static final IKey TRANSFORMS_CONTEXT_MODE_EULER = L10n.lang("bbs.ui.transforms.context.mode_euler");
     public static final IKey TRANSFORMS_CONTEXT_MODE_QUATERNION = L10n.lang("bbs.ui.transforms.context.mode_quaternion");
     public static final IKey TRANSFORMS_CONTEXT_SWITCH_GLOBAL = L10n.lang("bbs.ui.transforms.context.switch_global");
+    public static final IKey TRANSFORMS_CONTEXT_SWITCH_VIEW = L10n.lang("bbs.ui.transforms.context.switch_view");
     public static final IKey TRANSFORMS_CONTEXT_SWITCH_LOCAL = L10n.lang("bbs.ui.transforms.context.switch_local");
     public static final IKey TRANSFORMS_EDITING = L10n.lang("bbs.ui.transforms.editing");
     public static final IKey TRANSFORMS_MIRROR_EDIT = L10n.lang("bbs.ui.transforms.mirror_edit");
@@ -1760,6 +1862,7 @@ public class UIKeys
     public static final IKey UTILITY_RELOAD_TEXTURES = L10n.lang("studio.ui.utility.reload_textures");
     public static final IKey UTILITY_RESIZE_WINDOW = L10n.lang("studio.ui.utility.resize");
     public static final IKey UTILITY_TITLE = L10n.lang("studio.ui.utility.title");
+    public static final IKey CONFIG_GIZMO_ELEMENTS = L10n.lang("bbs.config.transformation.gizmo_elements");
     public static final IKey VIDEO_SETTINGS_ARGS = L10n.lang("bbs.ui.video_settings.args");
     public static final IKey VIDEO_SETTINGS_AUDIO = L10n.lang("bbs.ui.video_settings.audio");
     public static final IKey VIDEO_SETTINGS_AUDIO_ARGS = L10n.lang("bbs.ui.video_settings.audio_args");
@@ -1800,6 +1903,10 @@ public class UIKeys
         .load(BBSMod.getFactoryCameraClips().getStringKeys())
         .load(BBSMod.getFactoryActionClips().getStringKeys());
 
+    public static final KeyCollection C_BILLBOARD_DIRECTION = new KeyCollection("bbs.ui.snowstorm.general.direction.^")
+        .load(EnumUtils.getKeys(BillboardDirection.class, (direction) -> direction.id));
+    public static final KeyCollection C_CAMERA_FACING = new KeyCollection("bbs.ui.snowstorm.general.facing.^")
+        .load(EnumUtils.getKeys(CameraFacing.class, (facing) -> facing.id));
     public static final KeyCollection C_CURVE_TYPE = new KeyCollection("bbs.ui.snowstorm.curves.types.^")
         .load(EnumUtils.getKeys(ParticleCurveType.class, (c) -> c.id));
     public static final KeyCollection C_INTERPOLATION = new KeyCollection("interpolations.^")
@@ -1853,4 +1960,143 @@ public class UIKeys
     public static final IKey PLUGINS_INSTALL_FAILED = L10n.lang("bbs.ui.plugins.install_failed");
     public static final KeyCollection C_PLUGIN_STATE = new KeyCollection("bbs.ui.plugins.state.^")
         .load(EnumUtils.getKeys(mchorse.bbs_mod.api.plugin.BBSPluginState.class, (state) -> state.name().toLowerCase(java.util.Locale.ROOT)));
+
+    public static final IKey BONE_PICKER_CLICK_BONE = L10n.lang("bbs.ui.bone_picker.click_bone");
+    public static final IKey MODEL_EDITOR_FIRST_PERSON_NO_SLOT = L10n.lang("bbs.ui.model_editor.first_person.no_slot");
+    public static final IKey MODEL_EDITOR_MODEL_CUBE_ADD = L10n.lang("bbs.ui.model_editor.model.cube.add");
+    public static final IKey MODEL_EDITOR_MODEL_CUBE_CENTER_PIVOT = L10n.lang("bbs.ui.model_editor.model.cube.center_pivot");
+    public static final IKey MODEL_EDITOR_MODEL_CUBE_INFLATE = L10n.lang("bbs.ui.model_editor.model.cube.inflate");
+    public static final IKey MODEL_EDITOR_MODEL_CUBE_LABEL = L10n.lang("bbs.ui.model_editor.model.cube.label");
+    public static final IKey MODEL_EDITOR_MODEL_CUBE_POSITION = L10n.lang("bbs.ui.model_editor.model.cube.position");
+    public static final IKey MODEL_EDITOR_MODEL_CUBE_SIZE = L10n.lang("bbs.ui.model_editor.model.cube.size");
+    public static final IKey MODEL_EDITOR_MODEL_DUPLICATE = L10n.lang("bbs.ui.model_editor.model.duplicate");
+    public static final IKey MODEL_EDITOR_MODEL_GROUP_ADD = L10n.lang("bbs.ui.model_editor.model.group.add");
+    public static final IKey MODEL_EDITOR_MODEL_GROUP_CENTER_ANCHOR = L10n.lang("bbs.ui.model_editor.model.group.center_anchor");
+    public static final IKey MODEL_EDITOR_MODEL_GROUP_IK_BONES = L10n.lang("bbs.ui.model_editor.model.group.ik_bones");
+    public static final IKey MODEL_EDITOR_MODEL_GROUP_NAME = L10n.lang("bbs.ui.model_editor.model.group.name");
+    public static final IKey MODEL_EDITOR_MODEL_GROUP_REMOVE_CONFIRM = L10n.lang("bbs.ui.model_editor.model.group.remove_confirm");
+    public static final IKey MODEL_EDITOR_MODEL_GROUP_REMOVE_CONFIRM_MANY = L10n.lang("bbs.ui.model_editor.model.group.remove_confirm_many");
+    public static final IKey MODEL_EDITOR_MODEL_PIVOT = L10n.lang("bbs.ui.model_editor.model.pivot");
+    public static final IKey MODEL_EDITOR_MODEL_PIVOT_ONLY = L10n.lang("bbs.ui.model_editor.model.pivot_only");
+    public static final IKey MODEL_EDITOR_MODEL_REMOVE = L10n.lang("bbs.ui.model_editor.model.remove");
+    public static final IKey MODEL_EDITOR_MODEL_REMOVE_CONFIRM_ROWS = L10n.lang("bbs.ui.model_editor.model.remove_confirm_rows");
+    public static final IKey MODEL_EDITOR_MODEL_ROTATION = L10n.lang("bbs.ui.model_editor.model.rotation");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_ADD = L10n.lang("bbs.ui.model_editor.model.undo.add");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_CENTER_ANCHOR = L10n.lang("bbs.ui.model_editor.model.undo.center_anchor");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_CENTER_ANCHOR_MANY = L10n.lang("bbs.ui.model_editor.model.undo.center_anchor_many");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_CUBE_ADD = L10n.lang("bbs.ui.model_editor.model.undo.cube_add");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_CUBE_INFLATE = L10n.lang("bbs.ui.model_editor.model.undo.cube_inflate");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_CUBE_PIVOT = L10n.lang("bbs.ui.model_editor.model.undo.cube_pivot");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_CUBE_RENAME = L10n.lang("bbs.ui.model_editor.model.undo.cube_rename");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_CUBE_TRANSFORM = L10n.lang("bbs.ui.model_editor.model.undo.cube_transform");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_CUBE_TRANSFORM_MANY = L10n.lang("bbs.ui.model_editor.model.undo.cube_transform_many");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_DUPLICATE = L10n.lang("bbs.ui.model_editor.model.undo.duplicate");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_DUPLICATE_MANY = L10n.lang("bbs.ui.model_editor.model.undo.duplicate_many");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_IK_BONES = L10n.lang("bbs.ui.model_editor.model.undo.ik_bones");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_MOVE = L10n.lang("bbs.ui.model_editor.model.undo.move");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_REMOVE = L10n.lang("bbs.ui.model_editor.model.undo.remove");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_REMOVE_MANY = L10n.lang("bbs.ui.model_editor.model.undo.remove_many");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_RENAME = L10n.lang("bbs.ui.model_editor.model.undo.rename");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_SCALE = L10n.lang("bbs.ui.model_editor.model.undo.scale");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_TEXTURE_SIZE = L10n.lang("bbs.ui.model_editor.model.undo.texture_size");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_TRANSFORM = L10n.lang("bbs.ui.model_editor.model.undo.transform");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_TRANSFORM_MANY = L10n.lang("bbs.ui.model_editor.model.undo.transform_many");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_UV = L10n.lang("bbs.ui.model_editor.model.undo.uv");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_UV_APPLY_ALL = L10n.lang("bbs.ui.model_editor.model.undo.uv_apply_all");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_UV_BOX = L10n.lang("bbs.ui.model_editor.model.undo.uv_box");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_UV_DRAWN = L10n.lang("bbs.ui.model_editor.model.undo.uv_drawn");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_UV_FIT = L10n.lang("bbs.ui.model_editor.model.undo.uv_fit");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_UV_FLIP = L10n.lang("bbs.ui.model_editor.model.undo.uv_flip");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_UV_MAXIMIZE = L10n.lang("bbs.ui.model_editor.model.undo.uv_maximize");
+    public static final IKey MODEL_EDITOR_MODEL_UNDO_UV_ROTATE = L10n.lang("bbs.ui.model_editor.model.undo.uv_rotate");
+    public static final IKey MODEL_EDITOR_MODEL_UV_APPLY_ALL = L10n.lang("bbs.ui.model_editor.model.uv.apply_all");
+    public static final IKey MODEL_EDITOR_MODEL_UV_BOX = L10n.lang("bbs.ui.model_editor.model.uv.box");
+    public static final IKey MODEL_EDITOR_MODEL_UV_BOX_MIRROR = L10n.lang("bbs.ui.model_editor.model.uv.box_mirror");
+    public static final IKey MODEL_EDITOR_MODEL_UV_BOX_TIP = L10n.lang("bbs.ui.model_editor.model.uv.box_tip");
+    public static final IKey MODEL_EDITOR_MODEL_UV_BOX_U = L10n.lang("bbs.ui.model_editor.model.uv.box_u");
+    public static final IKey MODEL_EDITOR_MODEL_UV_BOX_V = L10n.lang("bbs.ui.model_editor.model.uv.box_v");
+    public static final IKey MODEL_EDITOR_MODEL_UV_DRAWN = L10n.lang("bbs.ui.model_editor.model.uv.drawn");
+    public static final IKey MODEL_EDITOR_MODEL_UV_FIT = L10n.lang("bbs.ui.model_editor.model.uv.fit");
+    public static final IKey MODEL_EDITOR_MODEL_UV_FLIP_X = L10n.lang("bbs.ui.model_editor.model.uv.flip_x");
+    public static final IKey MODEL_EDITOR_MODEL_UV_FLIP_Y = L10n.lang("bbs.ui.model_editor.model.uv.flip_y");
+    public static final IKey MODEL_EDITOR_MODEL_UV_MAXIMIZE = L10n.lang("bbs.ui.model_editor.model.uv.maximize");
+    public static final IKey MODEL_EDITOR_MODEL_UV_ROTATE = L10n.lang("bbs.ui.model_editor.model.uv.rotate");
+    public static final IKey MODEL_EDITOR_MODEL_UV_SHEET = L10n.lang("bbs.ui.model_editor.model.uv.sheet");
+    public static final IKey MODEL_EDITOR_MODEL_UV_SHEET_HEIGHT = L10n.lang("bbs.ui.model_editor.model.uv.sheet_height");
+    public static final IKey MODEL_EDITOR_MODEL_UV_SHEET_WIDTH = L10n.lang("bbs.ui.model_editor.model.uv.sheet_width");
+    public static final IKey MODEL_EDITOR_MODEL_UV_X1 = L10n.lang("bbs.ui.model_editor.model.uv.x1");
+    public static final IKey MODEL_EDITOR_MODEL_UV_X2 = L10n.lang("bbs.ui.model_editor.model.uv.x2");
+    public static final IKey MODEL_EDITOR_MODEL_UV_Y1 = L10n.lang("bbs.ui.model_editor.model.uv.y1");
+    public static final IKey MODEL_EDITOR_MODEL_UV_Y2 = L10n.lang("bbs.ui.model_editor.model.uv.y2");
+    public static final IKey MODEL_EDITOR_OPEN_CONFIG_EDITOR = L10n.lang("bbs.ui.model_editor.open_config_editor");
+    public static final IKey MODEL_EDITOR_OPEN_MODEL_EDITOR = L10n.lang("bbs.ui.model_editor.open_model_editor");
+    public static final IKey MODEL_EDITOR_OPEN_MODEL_EDITOR_UNAVAILABLE = L10n.lang("bbs.ui.model_editor.open_model_editor.unavailable");
+    public static final IKey MODEL_EDITOR_SAVE_FAILED = L10n.lang("bbs.ui.model_editor.save_failed");
+
+    public static final IKey MODEL_EDITOR_MODEL_GROUP_RENAME = L10n.lang("bbs.ui.model_editor.model.group.rename");
+
+    /* Shared dashboard navigation and document history. */
+    public static final IKey DASHBOARD_TASKBAR_SIDE_BOTTOM = L10n.lang("bbs.ui.dashboard.taskbar_side.bottom");
+    public static final IKey DASHBOARD_TASKBAR_SIDE_LEFT = L10n.lang("bbs.ui.dashboard.taskbar_side.left");
+    public static final IKey DASHBOARD_TASKBAR_SIDE_RIGHT = L10n.lang("bbs.ui.dashboard.taskbar_side.right");
+    public static final IKey DASHBOARD_TASKBAR_SIDE_TOP = L10n.lang("bbs.ui.dashboard.taskbar_side.top");
+    public static final IKey PANELS_LANDING_FORGET = L10n.lang("bbs.ui.panels.landing.forget");
+    public static final IKey PANELS_LANDING_OPEN = L10n.lang("bbs.ui.panels.landing.open");
+    public static final IKey PANELS_LANDING_RECENT = L10n.lang("bbs.ui.panels.landing.recent");
+    public static final IKey PANELS_LANDING_RECENT_EMPTY = L10n.lang("bbs.ui.panels.landing.recent_empty");
+    public static final IKey PANELS_LANDING_SHOW_IN_MANAGER = L10n.lang("bbs.ui.panels.landing.show_in_manager");
+    public static final IKey PANELS_LANDING_TIME_DAYS = L10n.lang("bbs.ui.panels.landing.time.days");
+    public static final IKey PANELS_LANDING_TIME_HOURS = L10n.lang("bbs.ui.panels.landing.time.hours");
+    public static final IKey PANELS_LANDING_TIME_MINUTES = L10n.lang("bbs.ui.panels.landing.time.minutes");
+    public static final IKey PANELS_LANDING_TIME_MONTHS = L10n.lang("bbs.ui.panels.landing.time.months");
+    public static final IKey PANELS_LANDING_TIME_NOW = L10n.lang("bbs.ui.panels.landing.time.now");
+    public static final IKey PANELS_LANDING_TIME_WEEKS = L10n.lang("bbs.ui.panels.landing.time.weeks");
+    public static final IKey PANELS_LANDING_TIME_YESTERDAY = L10n.lang("bbs.ui.panels.landing.time.yesterday");
+    public static final IKey TEXTURES_PLAYER_SKIN = L10n.lang("bbs.ui.textures.player_skin");
+    public static final IKey TEXTURES_PLAYER_SKIN_DESCRIPTION = L10n.lang("bbs.ui.textures.player_skin-description");
+    public static final IKey TEXTURES_PLAYER_SKIN_ERROR = L10n.lang("bbs.ui.textures.player_skin.error");
+    public static final IKey TEXTURES_PLAYER_SKIN_REFRESH = L10n.lang("bbs.ui.textures.player_skin.refresh");
+    public static final IKey TEXTURES_PLAYER_SKIN_TITLE = L10n.lang("bbs.ui.textures.player_skin-title");
+    public static final IKey PANELS_LANDING_LIST = L10n.lang("bbs.ui.panels.landing.list");
+    public static final IKey PANELS_LANDING_TUTORIALS = L10n.lang("bbs.ui.panels.landing.tutorials");
+    public static final IKey PANELS_LANDING_WIKI = L10n.lang("bbs.ui.panels.landing.wiki");
+
+    public static final IKey FORMS_EDITORS_MODEL_IK_JOINT_AXIS = L10n.lang("bbs.ui.forms.editors.model.ik.joint.axis");
+    public static final IKey FORMS_EDITORS_MODEL_IK_JOINT_STIFFNESS_TITLE = L10n.lang("bbs.ui.forms.editors.model.ik.joint.stiffness_title");
+    public static final IKey KEYFRAMES_MOTION_SHIFT = L10n.lang("bbs.ui.keyframes.motion_shift");
+    public static final IKey MODEL_EDITOR_ANIMATION_NONE = L10n.lang("bbs.ui.model_editor.animation.none");
+    public static final IKey MODEL_EDITOR_ANIMATION_PLAY = L10n.lang("bbs.ui.model_editor.animation.play");
+    public static final IKey MODEL_EDITOR_ANIMATION_RESET = L10n.lang("bbs.ui.model_editor.animation.reset");
+    public static final IKey MODEL_EDITOR_BONES_HIDE_BRANCH = L10n.lang("bbs.ui.model_editor.bones.hide_branch");
+    public static final IKey MODEL_EDITOR_BONES_LEGEND = L10n.lang("bbs.ui.model_editor.bones.legend");
+    public static final IKey MODEL_EDITOR_BONES_SHOW_ALL = L10n.lang("bbs.ui.model_editor.bones.show_all");
+    public static final IKey MODEL_EDITOR_BONES_SHOW_BRANCH = L10n.lang("bbs.ui.model_editor.bones.show_branch");
+    public static final IKey MODEL_EDITOR_BONE_MIRROR = L10n.lang("bbs.ui.model_editor.bone.mirror");
+    public static final IKey MODEL_EDITOR_BONE_PICKING = L10n.lang("bbs.ui.model_editor.bone.picking");
+    public static final IKey MODEL_EDITOR_BONE_VISIBLE = L10n.lang("bbs.ui.model_editor.bone.visible");
+    public static final IKey MODEL_EDITOR_DEFAULT_POSE = L10n.lang("bbs.ui.model_editor.default_pose");
+    public static final IKey MODEL_EDITOR_KEYS_CYCLE_TABS = L10n.lang("bbs.ui.model_editor.keys.cycle_tabs");
+    public static final IKey MODEL_EDITOR_POSES = L10n.lang("bbs.ui.model_editor.poses");
+    public static final IKey MODEL_EDITOR_RENDER = L10n.lang("bbs.ui.model_editor.render");
+    public static final IKey MODEL_EDITOR_SIZE = L10n.lang("bbs.ui.model_editor.size");
+    public static final IKey MODEL_EDITOR_WELD_ISSUE_SAME_BONE = L10n.lang("bbs.ui.model_editor.weld.issue.same_bone");
+    public static final IKey MODEL_EDITOR_WELD_SMOOTH = L10n.lang("bbs.ui.model_editor.weld.smooth");
+
+    public static final IKey FORMS_CATEGORIES_CONTEXT_COPY_SELECTED = L10n.lang("bbs.ui.forms.categories.context.copy_selected");
+    public static final IKey FORMS_CATEGORIES_CONTEXT_MOVE_SELECTED = L10n.lang("bbs.ui.forms.categories.context.move_selected");
+    public static final IKey FORMS_CATEGORIES_CONTEXT_MOVE_TO = L10n.lang("bbs.ui.forms.categories.context.move_to");
+    public static final IKey FORMS_CATEGORIES_CONTEXT_MOVE_TO_CATEGORY = L10n.lang("bbs.ui.forms.categories.context.move_to_category");
+    public static final IKey FORMS_CATEGORIES_CONTEXT_REMOVE_SELECTED = L10n.lang("bbs.ui.forms.categories.context.remove_selected");
+    public static final IKey FORMS_CATEGORIES_CONTEXT_OPEN_MODEL_EDITOR = L10n.lang("bbs.ui.forms.categories.context.open_model_editor");
+    public static final IKey FORMS_LIST_COLLAPSE_ALL = L10n.lang("bbs.ui.forms.list.collapse_all");
+    public static final IKey FORMS_LIST_EXPAND_ALL = L10n.lang("bbs.ui.forms.list.expand_all");
+    public static final IKey FORMS_LIST_STATUS_SELECTED = L10n.lang("bbs.ui.forms.list.status.selected");
+
+    public static final IKey CAMERA_TIMELINE_EMPTY_ADD = L10n.lang("bbs.ui.camera.timeline.empty_add");
+    public static final IKey CAMERA_TIMELINE_EMPTY_PICK = L10n.lang("bbs.ui.camera.timeline.empty_pick");
+    public static final IKey KEYFRAMES_EMPTY_ADD = L10n.lang("bbs.ui.keyframes.empty_add");
+    public static final IKey KEYFRAMES_EMPTY_PICK = L10n.lang("bbs.ui.keyframes.empty_pick");
+    public static final IKey MODEL_EDITOR_CREATE_TAKEN = L10n.lang("bbs.ui.model_editor.create.taken");
+    public static final IKey MODEL_EDITOR_LANDING_LIST = L10n.lang("bbs.ui.model_editor.landing.list");
+    public static final IKey MODEL_EDITOR_LANDING_NEW = L10n.lang("bbs.ui.model_editor.landing.new");
 }

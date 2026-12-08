@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.api.client.events.FormPoseEvents;
-import mchorse.bbs_mod.film.replays.PerLimbService;
+import mchorse.bbs_mod.client.renderer.DeathPose;
+import mchorse.bbs_mod.film.replays.tracks.TrackId;
+import mchorse.bbs_mod.film.replays.tracks.TrackKind;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -167,6 +169,34 @@ public class FilmMatrices
         return getEntityMatrix(entities, cameraX, cameraY, cameraZ, anchor, defaultMatrix, transition, i, false);
     }
 
+    /**
+     * Resolve the complete frame produced by an anchor, including its local transform. This is
+     * the measurement counterpart to the renderer's anchor composition and is used when an editor
+     * retargets a keyframe while preserving the form's world placement.
+     */
+    public static Matrix4f getAnchorMatrix(Map<String, IEntity> entities, IEntity entity, Replay replay,
+        double cameraX, double cameraY, double cameraZ, float transition, Anchor anchor)
+    {
+        if (entity == null || entity.getForm() == null || anchor == null)
+        {
+            return null;
+        }
+
+        if (replay != null && replay.relative.get())
+        {
+            Vector3d origin = replay.getRelativeOrigin();
+
+            return getMatrixForRenderWithRotation(entity, origin.x, origin.y, origin.z, transition);
+        }
+
+        Matrix4f defaultMatrix = getMatrixForRenderWithRotation(entity, cameraX, cameraY, cameraZ, transition);
+
+        Pair<Matrix4f, Float> pair = getTotalMatrix(entities, anchor, defaultMatrix,
+            cameraX, cameraY, cameraZ, transition, 0);
+
+        return pair.a != null ? pair.a : defaultMatrix;
+    }
+
     public static Matrix4f getEntityMatrix(Map<String, IEntity> entities, double cameraX, double cameraY, double cameraZ, Anchor anchor, Matrix4f defaultMatrix, float transition, int i, boolean fullMatrix)
     {
         return getEntityMatrix(entities, cameraX, cameraY, cameraZ, anchor, defaultMatrix, transition, i, fullMatrix, true, null);
@@ -197,7 +227,7 @@ public class FilmMatrices
 
             if (form != null)
             {
-                Pair<Matrix4f, Float> totalMatrix = getTotalMatrix(entities, form.anchor.get(), basic, cameraX, cameraY, cameraZ, transition, i + 1, fullMatrix, placementAware, frame);
+                Pair<Matrix4f, Float> totalMatrix = getTotalMatrix(entities, form.anchor.get(), basic, cameraX, cameraY, cameraZ, transition, i + 1, false, placementAware, frame);
 
                 if (totalMatrix.a != null)
                 {
@@ -235,30 +265,10 @@ public class FilmMatrices
                 {
                     basic.mul(matrix);
 
-                    if (!fullMatrix && anchor.scale)
-                    {
-                        Matrix3f mat = new Matrix3f();
-                        Vector3f v = new Vector3f();
-                        basic.get3x3(mat);
-
-                        mat.getColumn(0, v); v.normalize(); mat.setColumn(0, v);
-                        mat.getColumn(1, v); v.normalize(); mat.setColumn(1, v);
-                        mat.getColumn(2, v); v.normalize(); mat.setColumn(2, v);
-
-                        basic.set3x3(mat);
-                    }
-
-                    if (!fullMatrix && anchor.translate)
-                    {
-                        Vector3f t = new Vector3f();
-                        basic.getTranslation(t);
-                        basic.set(defaultMatrix);
-                        basic.setTranslation(t);
-                    }
                 }
             }
 
-            return basic;
+            return fullMatrix ? basic : anchor.filterMatrix(basic, defaultMatrix);
         }
 
         return defaultMatrix;
@@ -386,6 +396,54 @@ public class FilmMatrices
     }
 
     /**
+     * Sample the displayed body frame owned by this controller. Native Mob death is captured
+     * without its own roll before the host's roll is composed; the legacy overload stays logical.
+     */
+    public static Matrix4f getBoneCompositeMatrix(
+        Map<String, IEntity> entities,
+        IEntity entity,
+        Replay replay,
+        double cameraX,
+        double cameraY,
+        double cameraZ,
+        float transition,
+        String bonePath,
+        boolean useBoneMatrix,
+        BaseFilmController bodyOwner
+    )
+    {
+        if (bodyOwner == null || replay == null || (replay.actor.get() && !bodyOwner.rendersActorBodies()))
+        {
+            return getBoneCompositeMatrix(entities, entity, replay, cameraX, cameraY, cameraZ,
+                transition, bonePath, useBoneMatrix);
+        }
+
+        BonePlacement placement = sampleBonePlacement(entities, entity, replay, cameraX, cameraY, cameraZ,
+            transition, bonePath, true);
+
+        if (placement == null)
+        {
+            return null;
+        }
+
+        Matrix4f bone = useBoneMatrix ? placement.entry().matrix() : placement.entry().origin();
+
+        if (bone == null)
+        {
+            return null;
+        }
+
+        Matrix4f target = new Matrix4f(placement.target());
+
+        if (placement.deathPoseApplied())
+        {
+            target.rotateZ(MathUtils.toRad(DeathPose.angle(entity.getDeathTime(), transition)));
+        }
+
+        return target.mul(bone);
+    }
+
+    /**
      * Resolve the entity's render placement and sample one bone in it. Every film-side bone consumer
      * shares this so they agree on the placement, the simulation owner and the world-input policy.
      */
@@ -398,6 +456,22 @@ public class FilmMatrices
         double cameraZ,
         float transition,
         String bonePath
+    )
+    {
+        return sampleBonePlacement(entities, entity, replay, cameraX, cameraY, cameraZ,
+            transition, bonePath, false);
+    }
+
+    private static BonePlacement sampleBonePlacement(
+        Map<String, IEntity> entities,
+        IEntity entity,
+        Replay replay,
+        double cameraX,
+        double cameraY,
+        double cameraZ,
+        float transition,
+        String bonePath,
+        boolean deathPoseApplied
     )
     {
         if (entity == null || entity.getForm() == null || bonePath == null)
@@ -434,9 +508,7 @@ public class FilmMatrices
             target = defaultMatrix;
         }
 
-        String mapKey = bonePath.contains(PerLimbService.POSE_BONES)
-            ? bonePath.replace(PerLimbService.POSE_BONES, "")
-            : bonePath;
+        String mapKey = boneMapKey(bonePath);
 
         Form root = FormUtils.getRoot(form);
         FormRenderer<?> renderer = FormUtilsClient.getRenderer(root);
@@ -453,21 +525,25 @@ public class FilmMatrices
          * renderEntity(). Using the Replay value here creates a second Verlet/IK
          * history, so gizmos and other bone consumers can disagree with the mesh. */
         Object simulationOwner = relative ? relativeSimulationOwner(entity) : entity;
+        /* A legacy public override has not declared normalized body capture. Preserve its
+         * original logical sample rather than treating native death as already suppressed. */
+        boolean capturedDeathPoseApplied = deathPoseApplied && renderer.supportsBodyMatrixCapture();
         MatrixCache map = renderer.collectMatrices(
             entity,
             simulationOwner,
             semanticBase,
             !relative,
             !relative,
-            transition
+            transition,
+            capturedDeathPoseApplied
         );
         MatrixCacheEntry entry = map.get(mapKey);
 
-        return entry == null ? null : new BonePlacement(target, entry);
+        return entry == null ? null : new BonePlacement(target, entry, capturedDeathPoseApplied);
     }
 
-    /** One bone sampled inside a resolved entity placement. */
-    private record BonePlacement(Matrix4f target, MatrixCacheEntry entry)
+    /** One bone and the body-frame policy actually requested from its renderer. */
+    private record BonePlacement(Matrix4f target, MatrixCacheEntry entry, boolean deathPoseApplied)
     {}
 
     private static Matrix4f absoluteSemanticMatrix(Matrix4f cameraRelative, double cameraX, double cameraY, double cameraZ)
@@ -521,6 +597,14 @@ public class FilmMatrices
         return MatrixStackUtils.stripScale(full);
     }
 
+    /** Matrix-cache key of a bone track, preserving its complete subject path. */
+    static String boneMapKey(String bonePath)
+    {
+        TrackId track = TrackId.parse(bonePath);
+
+        return track != null && track.is(TrackKind.BONE) ? track.subjectPath() : bonePath;
+    }
+
     static void markRelativeReplayEntity(IEntity entity, boolean relative)
     {
         if (entity != null)
@@ -553,5 +637,19 @@ public class FilmMatrices
     static Object relativeSimulationOwner(IEntity entity)
     {
         return RELATIVE_SIMULATION_OWNERS.computeIfAbsent(entity, (ignored) -> new Object());
+    }
+
+    public static Vector3f getGizmoBoneEvaluatedRotation(IEntity entity, float transition, String bonePath)
+    {
+        if (entity == null || entity.getForm() == null || bonePath == null)
+        {
+            return null;
+        }
+
+        String mapKey = boneMapKey(bonePath);
+
+        MatrixCache map = FormUtilsClient.getRenderer(FormUtils.getRoot(entity.getForm())).collectMatrices(entity, transition);
+
+        return map.get(mapKey).evaluatedRotation();
     }
 }

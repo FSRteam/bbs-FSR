@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.forms.editors.forms;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.api.client.editor.FormEditorTool;
+import mchorse.bbs_mod.api.client.events.RegisterFormPanelsEvent;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -12,18 +14,22 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIGeneralFormPanel;
+import mchorse.bbs_mod.ui.forms.editors.panels.UIMaterialFormPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIPanelBase;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.pose.UIPoseEditor;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.joml.Matrices;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+
+import java.util.function.Consumer;
 
 public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>>
 {
@@ -37,13 +43,24 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
 
     public UIForm()
     {
-        super(Direction.LEFT);
+        super(Direction.RIGHT);
 
+        this.buttonTabs.activeEdge(Direction.RIGHT);
         this.keys().register(Keys.FILM_CONTROLLER_CYCLE_EDITORS, this::cyclePanels);
+    }
+
+    public UIPoseEditor getPoseEditor()
+    {
+        return null;
     }
 
     public UIPropTransform getEditableTransform()
     {
+        if (this.view instanceof FormEditorTool tool && tool.getGizmoTransform() != null)
+        {
+            return tool.getGizmoTransform();
+        }
+
         this.setPanel(this.generalPanel);
 
         return this.general;
@@ -60,7 +77,7 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
 
     public Matrix4f getOrigin(float transition)
     {
-        return this.getOrigin(transition, FormUtils.getPath(this.form), this.generalPanel != null && this.generalPanel.transform.isLocal());
+        return this.getOrigin(transition, FormUtils.getPath(this.form), this.getGizmoSpace());
     }
 
     public TransformSpace getGizmoSpace()
@@ -78,7 +95,12 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
      */
     public Matrix4f getOriginMatrix(float transition)
     {
-        return this.getOrigin(transition, FormUtils.getPath(this.form), true);
+        return this.getOrigin(transition, FormUtils.getPath(this.form), TransformSpace.LOCAL);
+    }
+
+    public Matrix4f getParentOriginMatrix(float transition)
+    {
+        return this.getOrigin(transition, FormUtils.getPath(this.form), TransformSpace.PARENT);
     }
 
     public Vector3f getRotationOffset(float transition)
@@ -101,6 +123,12 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         return false;
     }
 
+    /** Additive Euler base for a pose transform, or null when this form has no pose editor. */
+    public Vector3f poseRotationBase(UIPropTransform transform, float transition)
+    {
+        return null;
+    }
+
     /**
      * Origin for the body part gizmo mode: always the edited form's OWN root frame (where the body
      * part actually renders &mdash; attach bone &middot; part transform &middot; form transform),
@@ -111,6 +139,16 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
     public Matrix4f getBodyPartGizmoOrigin(float transition, boolean local)
     {
         return this.getOrigin(transition, FormUtils.getPath(this.form), local);
+    }
+
+    public Matrix4f getBodyPartGizmoOrigin(float transition, TransformSpace space)
+    {
+        return this.getBodyPartGizmoOrigin(transition, space.placesOnOwnFrame());
+    }
+
+    protected Matrix4f getOrigin(float transition, String path, TransformSpace space)
+    {
+        return this.getOrigin(transition, path, space.placesOnOwnFrame());
     }
 
     protected Matrix4f getOrigin(float transition, String path, boolean local)
@@ -145,9 +183,15 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
 
     protected void registerDefaultPanels()
     {
+        for (Consumer<UIForm<?>> factory : RegisterFormPanelsEvent.getPanels())
+        {
+            factory.accept(this);
+        }
+
         UIGeneralFormPanel panel = new UIGeneralFormPanel(this);
 
         this.registerPanel(panel, UIKeys.FORMS_EDITORS_GENERAL, Icons.GEAR);
+        this.registerPanel(new UIMaterialFormPanel(this), UIKeys.FORMS_EDITORS_MATERIAL, Icons.MATERIAL);
 
         this.generalPanel = panel;
         this.general = panel.transform;

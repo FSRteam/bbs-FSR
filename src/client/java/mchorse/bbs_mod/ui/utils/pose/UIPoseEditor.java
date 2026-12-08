@@ -7,9 +7,7 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
-import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UIDeltaPropTransform;
@@ -17,10 +15,12 @@ import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.UISliderTrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
-import mchorse.bbs_mod.ui.utils.PickedBone;
+import mchorse.bbs_mod.ui.utils.BoneSelection;
+import mchorse.bbs_mod.ui.utils.IBoneSelectionHost;
+import mchorse.bbs_mod.ui.utils.context.MenuIcon;
+import mchorse.bbs_mod.ui.utils.context.MenuVerb;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
-import mchorse.bbs_mod.ui.utils.resizers.AutomaticResizer;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.presets.UIDataContextMenu;
 import mchorse.bbs_mod.utils.CollectionUtils;
@@ -35,6 +35,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -43,13 +44,19 @@ import java.util.function.Consumer;
 
 public class UIPoseEditor extends UIElement
 {
-    /** The bone list never shrinks below this height when it gets stretched to fill the panel. */
-    private static final int MIN_LIST_HEIGHT = UIStringList.DEFAULT_HEIGHT * 4;
+    public static final int WIDE_WIDTH = (UIConstants.VALUE_WIDTH + 80) * 2;
+
+    private static final Map<String, Boolean> SECTION_FOLDS = new HashMap<>();
 
     public UIBoneList groups;
     public UISliderTrackpad fix;
     public UIColor color;
     public UIToggle lighting;
+    public UISliderTrackpad glow;
+    public UIColor overlay;
+    public UIToggle boneVisible;
+    public UISection materialSection;
+    public UISection material;
     public UICirculate glintMode;
     public UIColor glintColor;
     public UITrackpad glintSpeed;
@@ -57,6 +64,8 @@ public class UIPoseEditor extends UIElement
     public UISection glintSection;
     public UIPropTransform transform;
 
+    private boolean poseOnly;
+    private boolean hasBones = true;
     private String group = "";
     private Pose pose;
     protected IModel model;
@@ -65,18 +74,33 @@ public class UIPoseEditor extends UIElement
     /* A procedural panel may own the gizmo without changing the hidden pose-list selection. */
     private String transformBoneOverride = "";
 
+    private final BoneSelection detachedSelection = new BoneSelection();
+
+    protected BoneSelection boneSelection()
+    {
+        IBoneSelectionHost host = this.selectionAnchor().getAncestor(IBoneSelectionHost.class);
+
+        return host == null ? this.detachedSelection : host.getBoneSelection();
+    }
+
+    protected UIElement selectionAnchor()
+    {
+        return this;
+    }
+
     public UIPoseEditor()
     {
         this.groups = new UIBoneList(this::pickBones);
         this.groups.onFiltered = this::afterFilter;
-        this.groups.list.h(UIStringList.DEFAULT_HEIGHT * 8 - 8);
+        boolean expands = this.stretchesBoneList();
+
+        this.groups.list.h(UIStringList.DEFAULT_HEIGHT * 8 - 8).expand(expands);
+        this.groups.expand(expands);
+        this.expand(expands);
         this.groups.list.context(() ->
         {
             UIDataContextMenu menu = new UIDataContextMenu(PoseManager.INSTANCE, this.group, () -> this.pose.toData(), this::pastePose);
-            UIIcon flip = new UIIcon(Icons.CONVERT, (b) -> this.flipPose());
-
-            flip.tooltip(UIKeys.POSE_CONTEXT_FLIP_POSE);
-            menu.row.addBefore(menu.save, flip);
+            menu.bar.register(new MenuIcon(Icons.CONVERT, UIKeys.POSE_CONTEXT_FLIP_POSE, MenuVerb.Slot.COMMON, this::flipPose).keepOpen());
 
             return menu;
         });
@@ -108,6 +132,19 @@ public class UIPoseEditor extends UIElement
                 this.applyChildren((p) -> this.setLighting(p, this.lighting.getValue()));
             });
         });
+        this.glow = new UISliderTrackpad((v) -> this.forEachSelectedPose((p) -> this.setGlow(p, v.floatValue())));
+        this.glow.limit(0D, 1D).increment(0.1D);
+        this.glow.tooltip(UIKeys.FORMS_EDITORS_MATERIAL_GLOW_TOOLTIP);
+        this.glow.context((menu) -> menu.action(Icons.DOWNLOAD, UIKeys.POSE_CONTEXT_APPLY,
+            () -> this.applyChildren((p) -> this.setGlow(p, (float) this.glow.getValue()))));
+        this.overlay = new UIColor((c) -> this.forEachSelectedPose((p) -> this.setOverlay(p, c))).withAlpha();
+        this.overlay.tooltip(UIKeys.FORMS_EDITORS_MATERIAL_OVERLAY_TOOLTIP);
+        this.overlay.context((menu) -> menu.action(Icons.DOWNLOAD, UIKeys.POSE_CONTEXT_APPLY,
+            () -> this.applyChildren((p) -> this.setOverlay(p, this.overlay.picker.color.getARGBColor()))));
+        this.boneVisible = new UIToggle(UIKeys.FORMS_EDITORS_GENERAL_VISIBLE, true,
+            (b) -> this.forEachSelectedPose((p) -> this.setVisible(p, b.getValue())));
+        this.boneVisible.context((menu) -> menu.action(Icons.DOWNLOAD, UIKeys.POSE_CONTEXT_APPLY,
+            () -> this.applyChildren((p) -> this.setVisible(p, this.boneVisible.getValue()))));
         this.glintMode = new UICirculate((c) -> this.applyGlintModeToSelection(c.getValue()));
         this.glintMode.addLabel(UIKeys.POSE_CONTEXT_GLINT_OFF);
         this.glintMode.addLabel(UIKeys.POSE_CONTEXT_GLINT_FULL);
@@ -147,85 +184,59 @@ public class UIPoseEditor extends UIElement
         this.transform = this.createTransformEditor();
         this.transform.setModel();
 
+        this.material = materialSection(this.color, this.overlay, this.glow);
+        this.material.fields.add(this.boneVisible);
+        this.materialSection = this.material;
+
         this.keys().register(Keys.TRANSFORMATIONS_TOGGLE_FIX, this::toggleFix).category(UIKeys.TRANSFORMS_KEYS_CATEGORY);
 
         this.column().vertical().stretch();
-        /* Both rows ride the same labelRow grid, so the fix trackpad and the colour
-         * swatch pin to one divider column. The lighting toggle keeps its own name
-         * and takes the label slot of its row — it used to sit in a bare row that
-         * spanned the full width and ignored that column. */
-        this.add(
-            this.groups,
-            UI.labelRow(UIKeys.POSE_CONTEXT_FIX, this.fix),
-            UI.labelRow(this.lighting, this.color),
-            this.transform,
-            this.glintSection
-        );
+        this.buildLayout(false);
     }
 
-    @Override
-    public void resize()
+    /** Material rows shared by the whole-pose and per-bone keyframe editors. */
+    public static UISection materialSection(UIColor color, UIColor overlay, UISliderTrackpad lighting)
     {
-        if (this.stretchesBoneList())
-        {
-            this.stretchBoneList();
-        }
+        UISection section = new UISection(UIKeys.FORMS_EDITORS_MATERIAL).remember(SECTION_FOLDS, "material", false);
 
-        super.resize();
+        section.fields.add(
+            UI.labelRow(UIKeys.FORMS_EDITORS_MATERIAL_COLOR, color),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MATERIAL_OVERLAY, overlay),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MATERIAL_GLOW, lighting)
+        );
+
+        return section;
     }
 
-    /**
-     * Whether the bone list grows to fill the viewport. Only the film editor's pose keyframe editor
-     * opts in; the form pose editor keeps the list at its fixed height, so the collapsible sections
-     * below it (transform, shape keys) lay out predictably instead of fighting the stretch.
-     */
+    /** Build both arrangements from the same fields, preserving FSR visibility and glint controls. */
+    public void buildLayout(boolean wide)
+    {
+        this.removeAll();
+
+        this.material.setVisible(this.hasBones && !this.poseOnly);
+
+        UIElement[] fields = {
+            UI.labelRow(UIKeys.POSE_CONTEXT_FIX, this.fix),
+            this.transform,
+            this.material,
+            this.glintSection
+        };
+
+        if (wide)
+        {
+            this.add(UI.row(UI.column(fields), UI.column(this.groups).expand(this.groups.isExpanding())).expand(this.isExpanding()));
+        }
+        else
+        {
+            this.add(this.groups);
+            this.add(fields);
+        }
+    }
+
+    /** Legacy subclass hook; its choice now feeds the shared layout expansion. */
     protected boolean stretchesBoneList()
     {
-        return false;
-    }
-
-    private void stretchBoneList()
-    {
-        UIScrollView viewport = this.getViewport();
-
-        if (viewport == null || this.area.h <= 0 || this.groups.getParent() == null)
-        {
-            return;
-        }
-
-        int target = viewport.area.ey() - this.getViewportPadding(viewport);
-        int height = this.groups.list.getFlex().getH() + (target - this.area.ey());
-
-        this.groups.list.h(Math.max(height, MIN_LIST_HEIGHT));
-    }
-
-    private UIScrollView getViewport()
-    {
-        UIElement element = this.getParent();
-
-        while (element != null)
-        {
-            if (element instanceof UIScrollView)
-            {
-                return (UIScrollView) element;
-            }
-
-            element = element.getParent();
-        }
-
-        return null;
-    }
-
-    /** The scroll content lays itself out with this much padding at the bottom; leaving exactly
-     *  that gap below the list is what keeps the panel from overflowing into a stray scrollbar. */
-    private int getViewportPadding(UIScrollView viewport)
-    {
-        if (viewport.getFlex().post instanceof AutomaticResizer resizer)
-        {
-            return resizer.padding;
-        }
-
-        return UIConstants.SCROLL_PADDING;
+        return true;
     }
 
     private void applyChildren(Consumer<PoseTransform> consumer)
@@ -254,7 +265,7 @@ public class UIPoseEditor extends UIElement
 
             for (String key : keys)
             {
-                consumer.accept(this.pose.get(key));
+                consumer.accept(this.pose.getOrCreate(key));
             }
         }
     }
@@ -289,7 +300,7 @@ public class UIPoseEditor extends UIElement
         }
         else
         {
-            this.transform.setTransform(this.pose.get(target));
+            this.transform.setTransform(this.pose.getOrCreate(target));
         }
     }
 
@@ -315,6 +326,20 @@ public class UIPoseEditor extends UIElement
         action.run();
         this.groups.list.setCurrent(current);
         this.pickBones(this.groups.list.getCurrent());
+    }
+
+    public void updatePoseDisplay(Pose pose)
+    {
+        this.pose = pose;
+        this.pickBones(new ArrayList<>(this.groups.list.getCurrent()));
+    }
+
+    public void poseOnly()
+    {
+        this.poseOnly = true;
+        this.fix.setVisible(false);
+        this.materialSection.setVisible(false);
+        this.glintSection.setVisible(false);
     }
 
     public void setPose(Pose pose, String group)
@@ -450,17 +475,21 @@ public class UIPoseEditor extends UIElement
     {
         boolean hasBones = this.groups.hasBones();
 
-        this.fix.setVisible(hasBones);
-        this.color.setVisible(hasBones);
-        this.lighting.setVisible(hasBones);
-        this.glintMode.setVisible(hasBones);
-        this.glintColor.setVisible(hasBones);
-        this.glintSpeed.setVisible(hasBones);
-        this.glintSection.setVisible(hasBones);
+        this.hasBones = hasBones;
+
+        this.fix.setVisible(hasBones && !this.poseOnly);
+        this.boneVisible.setVisible(hasBones);
+        this.color.setVisible(hasBones && !this.poseOnly);
+        this.lighting.setVisible(hasBones && !this.poseOnly);
+        this.materialSection.setVisible(hasBones && !this.poseOnly);
+        this.glintMode.setVisible(hasBones && !this.poseOnly);
+        this.glintColor.setVisible(hasBones && !this.poseOnly);
+        this.glintSpeed.setVisible(hasBones && !this.poseOnly);
+        this.glintSection.setVisible(hasBones && !this.poseOnly);
         this.transform.setVisible(hasBones);
 
         List<String> list = this.groups.list.getList();
-        int i = Math.max(reset ? 0 : list.indexOf(PickedBone.get()), 0);
+        int i = Math.max(reset ? 0 : list.indexOf(this.boneSelection().get()), 0);
 
         this.groups.list.setCurrentScroll(CollectionUtils.getSafe(list, i));
         this.pickBones(this.groups.list.getCurrent());
@@ -484,7 +513,7 @@ public class UIPoseEditor extends UIElement
      */
     public void selectBone(String bone, boolean additive)
     {
-        PickedBone.set(bone);
+        this.boneSelection().set(bone);
 
         if (additive)
         {
@@ -559,7 +588,7 @@ public class UIPoseEditor extends UIElement
         {
             for (Map.Entry<String, BoneEdit> target : UIPoseEditor.this.resolveBoneEdits(this.isMirrorEdit(), this.isAlternateInvert()).entrySet())
             {
-                UIPoseEditor.this.applyToBone(target.getValue(), UIPoseEditor.this.pose.get(target.getKey()), consumer);
+                UIPoseEditor.this.applyToBone(target.getValue(), UIPoseEditor.this.pose.getOrCreate(target.getKey()), consumer);
             }
         }
 
@@ -587,7 +616,7 @@ public class UIPoseEditor extends UIElement
         {
             for (String bone : new ArrayList<>(UIPoseEditor.this.groups.list.getCurrent()))
             {
-                consumer.accept(UIPoseEditor.this.pose.get(bone).glintTransform);
+                consumer.accept(UIPoseEditor.this.pose.getOrCreate(bone).glintTransform);
             }
         }
     }
@@ -607,10 +636,13 @@ public class UIPoseEditor extends UIElement
     {
         if (bones == null || bones.isEmpty())
         {
-            PickedBone.set("");
+            this.boneSelection().set("");
             this.fix.setValue(0F);
             this.color.setColor(Colors.WHITE);
             this.lighting.setValue(false);
+            this.glow.setValue(0F);
+            this.overlay.setColor(0x00ffffff);
+            this.boneVisible.setValue(true);
             this.glintMode.setValue((int) PoseTransform.GLINT_OFF);
             this.glintColor.setColor(Colors.WHITE);
             this.glintSpeed.setValue(PoseTransform.DEFAULT_GLINT_SPEED);
@@ -622,18 +654,21 @@ public class UIPoseEditor extends UIElement
 
         String primary = bones.get(0);
 
-        PickedBone.set(primary);
+        this.boneSelection().set(primary);
 
-        PoseTransform poseTransform = this.pose.get(primary);
+        PoseTransform poseTransform = this.pose.getOrCreate(primary);
 
         this.fix.setValue(poseTransform.fix);
         this.color.setColor(poseTransform.color.getARGBColor());
         this.lighting.setValue(poseTransform.lighting == 0F);
+        this.glow.setValue(poseTransform.lighting);
+        this.overlay.setColor(poseTransform.overlay.getARGBColor());
+        this.boneVisible.setValue(poseTransform.visible);
         this.glintMode.setValue((int) poseTransform.glintMode);
         this.glintColor.setColor(poseTransform.glintColor.getARGBColor());
         this.glintSpeed.setValue(poseTransform.glintSpeed);
         this.glintTransform.setTransform(poseTransform.glintTransform);
-        this.transform.setTransform(this.pose.get(this.getTransformBone()));
+        this.transform.setTransform(this.pose.getOrCreate(this.getTransformBone()));
     }
 
     private void forEachSelectedPose(Consumer<? super PoseTransform> consumer)
@@ -644,7 +679,7 @@ public class UIPoseEditor extends UIElement
          * then throw ConcurrentModificationException. Same guard as flipPose/pastePose. */
         for (String bone : new ArrayList<>(this.groups.list.getCurrent()))
         {
-            consumer.accept(this.pose.get(bone));
+            consumer.accept(this.pose.getOrCreate(bone));
         }
     }
 
@@ -825,6 +860,7 @@ public class UIPoseEditor extends UIElement
 
     private void toggleFix()
     {
+        if (this.poseOnly) return;
         if (this.groups.list.getCurrent().isEmpty())
         {
             return;
@@ -843,6 +879,21 @@ public class UIPoseEditor extends UIElement
     protected void setColor(PoseTransform transform, int value)
     {
         transform.color.set(value);
+    }
+
+    protected void setOverlay(PoseTransform transform, int value)
+    {
+        transform.overlay.set(value);
+    }
+
+    protected void setVisible(PoseTransform transform, boolean value)
+    {
+        transform.visible = value;
+    }
+
+    protected void setGlow(PoseTransform transform, float value)
+    {
+        transform.lighting = value;
     }
 
     protected void setLighting(PoseTransform poseTransform, boolean value)

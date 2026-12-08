@@ -3,6 +3,7 @@ package mchorse.bbs_mod.graphics.texture;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.TextureUtil;
 import mchorse.bbs_mod.utils.resources.Pixels;
+import mchorse.bbs_mod.client.BBSRendering;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
@@ -171,7 +172,14 @@ public class Texture
     {
         this.filter = filter;
 
-        this.setParameter(GL11.GL_TEXTURE_MAG_FILTER, filter);
+        int magFilter = switch (filter)
+        {
+            case GL11.GL_NEAREST_MIPMAP_NEAREST, GL11.GL_NEAREST_MIPMAP_LINEAR -> GL11.GL_NEAREST;
+            case GL11.GL_LINEAR_MIPMAP_NEAREST, GL11.GL_LINEAR_MIPMAP_LINEAR -> GL11.GL_LINEAR;
+            default -> filter;
+        };
+
+        this.setParameter(GL11.GL_TEXTURE_MAG_FILTER, magFilter);
         this.setParameter(GL11.GL_TEXTURE_MIN_FILTER, filter);
     }
 
@@ -188,6 +196,8 @@ public class Texture
 
     public void delete()
     {
+        if (this.id == -1) return;
+        BBSRendering.forgetTexture(this);
         GL11.glDeleteTextures(this.id);
         this.id = -1;
     }
