@@ -288,3 +288,37 @@ Verified FS 2.5 to 2.6: 426 upstream commits and 14,826 records included and clo
 ### Next Steps
 
 - Review PR 35; remaining seven upstream commits and GUI/GL runtime acceptance stay outside the completion claim.
+
+
+## Session 4: Publish migration review on independent archive branch
+<!-- trellis-session: v=2 fp=e9050dc3d2cee9fd -->
+
+**Date**: 2026-12-09
+**Task**: Publish migration review on independent archive branch
+**Branch**: `codex/fs26-review-archive-20261209`
+
+### Summary
+
+User requested a separate archive branch and deletion of uploaded local review originals. Prepared 31 verified gzip archives containing 9,132 research/review files (322,644,897 compressed bytes), plus exact completion and per-commit records. Archive branch contains documentation only; migration PR 35 is unchanged.
+
+### Main Changes
+
+- Archive is based on origin/master and references production dabdc273; FS 2.5 to 2.6 ancestry includes all 426 commits and 14,826 records.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `71553881` | docs: archive complete pinned FS migration review |
+
+### Testing
+
+- [OK] Verified all archive member byte counts and SHA-256 hashes, 676-row summary, disk reserve, protected inputs and documentation scope. The original Gate195 log is byte-preserved.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- Push and confirm remote SHA before deleting hash-matched raw review originals; keep source worktrees and compact completion receipts.
