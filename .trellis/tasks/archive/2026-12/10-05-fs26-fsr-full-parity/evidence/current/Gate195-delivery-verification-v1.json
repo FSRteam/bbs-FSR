@@ -1,0 +1,29 @@
+{
+  "verified_utc": "2026-12-06T14:54:19.993442+00:00",
+  "status": "passed",
+  "gate": "Gate195",
+  "commit": "dabdc2730220b570d195fddfaa35ed8e27fb2ee9",
+  "archive": {
+    "file": "/home/fsrsrc/fs26-migration-recovery-20261204/box-gates-v3/gate195-delivery.tar.gz",
+    "bytes": 12585144,
+    "sha256": "1c7db10f7239adc040e516e0bf63c2f4e42b571932bb848a9a2b0b6274eedd04"
+  },
+  "archive_members_sha256": {
+    "gate195-status.json": "bd0bd4fb8baefc9e51d7a94f64c7067552e04ee341166c05890367a1b2d44d47",
+    "gate195.log": "65a5f0315ee3e4364051182fc76b81967dcb3237aa47fbf103d2831a1c5571a8",
+    "gate195-BBS_FSR_beta_v0.0.11.jar": "7f82e942c03aa013f8886d54911035b8c7e0572e41a8d0bb143c9c1969eb5db4",
+    "gate195-parent-javap-public-protected.txt": "3c645f9331b78eb05b2f9b960fea644cee10539f1d2fe1cddf2b080815419b63",
+    "gate195-javap-public-protected.txt": "3c645f9331b78eb05b2f9b960fea644cee10539f1d2fe1cddf2b080815419b63",
+    "gate195-FramebufferFormRenderer-javap-code.txt": "e8d143f4d436c4064026fdb6552099dc8d1111952c83c542eed3034f49512f76"
+  },
+  "changed_jar_entries": {
+    "mchorse/bbs_mod/forms/renderers/FramebufferFormRenderer.class": "bcd0a5a73e0697038a2ee53b24f6231dca51d039f8382ab7f040b15f3a465ae4"
+  },
+  "unchanged_jar_entries": 3293,
+  "compiled_public_protected_signatures_equal_to_parent": true,
+  "executed_test_count": 29,
+  "api_check_executed": true,
+  "protected_inputs_verified": 236,
+  "tests_or_fixtures_changed": 0,
+  "runtime_GUI_acceptance_performed": false
+}

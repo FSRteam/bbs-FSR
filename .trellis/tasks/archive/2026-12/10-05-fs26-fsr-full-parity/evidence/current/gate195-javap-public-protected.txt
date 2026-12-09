@@ -1,0 +1,8 @@
+Compiled from "FramebufferFormRenderer.java"
+public class mchorse.bbs_mod.forms.renderers.FramebufferFormRenderer extends mchorse.bbs_mod.forms.renderers.FormRenderer<mchorse.bbs_mod.forms.forms.FramebufferForm> {
+  public mchorse.bbs_mod.forms.renderers.FramebufferFormRenderer(mchorse.bbs_mod.forms.forms.FramebufferForm);
+  protected void renderInUI(mchorse.bbs_mod.ui.framework.UIContext, int, int, int, int);
+  public void renderBodyParts(mchorse.bbs_mod.forms.renderers.FormRenderingContext);
+  protected void renderBodyPart(mchorse.bbs_mod.forms.forms.BodyPart, mchorse.bbs_mod.forms.renderers.FormRenderingContext);
+  protected void collectMatricesWithAppliedStates(mchorse.bbs_mod.forms.entities.IEntity, java.lang.Object, org.joml.Matrix4f, boolean, boolean, com.mojang.blaze3d.vertex.PoseStack, mchorse.bbs_mod.forms.renderers.utils.MatrixCache, java.lang.String, float);
+}

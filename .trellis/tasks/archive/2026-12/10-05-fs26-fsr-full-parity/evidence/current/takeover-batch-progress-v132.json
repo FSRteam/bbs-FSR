@@ -1,0 +1,52 @@
+{
+  "written_utc": "2026-12-06T15:09:00.454999+00:00",
+  "status": "complete",
+  "production_head": "dabdc2730220b570d195fddfaa35ed8e27fb2ee9",
+  "production_gate": "Gate195",
+  "remote_refs": "dabdc2730220b570d195fddfaa35ed8e27fb2ee9\trefs/heads/codex/fs26-box-build-20261121\n",
+  "starting_progress": {
+    "closed": 26472,
+    "open": 399,
+    "prefix": 553,
+    "hold_count": 0,
+    "inherited_debit_count": 0,
+    "total": 26871
+  },
+  "progress": {
+    "closed": 26871,
+    "open": 0,
+    "prefix": 676,
+    "hold_count": 0,
+    "inherited_debit_count": 0,
+    "total": 26871
+  },
+  "new_source_admissions": 399,
+  "new_commits": 0,
+  "new_pushes": 0,
+  "new_builds": 0,
+  "test_fixture_changes": 0,
+  "protected_inputs_verified": 236,
+  "subagents_used": 0,
+  "runtime_GUI_acceptance_performed": false,
+  "source_admission_receipts": [
+    {
+      "file": "/home/fsrsrc/fs26-migration-recovery-20261204/source-admission-owner-GizmoRender755-Gate195-v1.json",
+      "sha256": "59429d7a8b3fd70bf2875d8f1cb8a92dcb37f2d57fc1831c5db9f06694b0dadc",
+      "accepted_count": 399
+    }
+  ],
+  "DopeSheet_remaining_ids": [],
+  "membership_recovered": {
+    "open": 0,
+    "closed": 26871,
+    "unresolved_open_ids": 0,
+    "unresolved_closed_ids": 0,
+    "historical_membership_candidates": 0
+  },
+  "next_work": [],
+  "review_note": "Final755 complete source-qualified owner settlement: add399 immutable open credit and restore356 already-counted closed identities without duplicate credit. Ledger26871/0 prefix676 holds0 debit0. Independent full676 capture/26871 unique record and final Gate195 production/remote/protected-input verification passed. All required source audit and sequential build work complete; GUI/GL not exercised.",
+  "completion_verification": {
+    "file": "/home/fsrsrc/fs26-migration-recovery-20261204/migration-complete-pinned676-Gate195-verification-v1.json",
+    "sha256": "6eced9988477fb121ea842b2ac4cd1eaab83f95a77de15a6b2975451b50b0609"
+  }
+}

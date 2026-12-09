@@ -1,0 +1,6 @@
+{"file":".trellis/spec/new/backend/fs-migration-baseline.md","reason":"Pinned range, retained FSR behavior, artifact and original-patch review contracts; latest AGENTS overrides historical no-commit rule."}
+{"file":".trellis/spec/new/backend/quality-guidelines.md","reason":"Read applicable replay identity, rendering/solver, UI gesture, optional dependency and snapshot contracts."}
+{"file":".trellis/spec/new/backend/film-camera-multiview-contract.md","reason":"Preserve camera, playback and viewport ownership."}
+{"file":".trellis/spec/new/backend/forms-rendering-contract.md","reason":"Preserve renderer and blend state ownership."}
+{"file":".trellis/spec/new/backend/editor-layout-preview-contract.md","reason":"Preserve generic dock persistence and isolated preview rendering."}
+{"file":".trellis/tasks/10-05-fs26-fsr-full-parity/research/recovery-20261121.md","reason":"Verified new-environment evidence and current task reconstruction provenance."}

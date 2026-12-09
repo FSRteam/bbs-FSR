@@ -1,0 +1,58 @@
+{
+  "status": "COMPLETE_PINNED676_SOURCE_AUDIT_AND_SEQUENTIAL_BUILD",
+  "written_utc": "2026-12-06T15:08:29.885882+00:00",
+  "production_head": "dabdc2730220b570d195fddfaa35ed8e27fb2ee9",
+  "production_gate": "Gate195",
+  "progress": {
+    "closed": 26871,
+    "open": 0,
+    "prefix": 676,
+    "hold_count": 0,
+    "inherited_debit_count": 0,
+    "total": 26871
+  },
+  "membership": {
+    "file": "/home/fsrsrc/fs26-migration-recovery-20261204/audit-membership-26871-takeover-v3.json",
+    "sha256": "736ab82062f868ad008a3d3740131e24a216f2d29029f3cb218bcd87757b6148"
+  },
+  "pinned_original_integrity": {
+    "file": "/home/fsrsrc/fs26-migration-recovery-20261204/final-pinned676-original-integrity-Gate195-v1.json",
+    "sha256": "2faa4f06f16c092d677e251269da27d6eb72864d10937c969bb7e0b930ee5f93"
+  },
+  "final_owner_settlement": {
+    "file": "/home/fsrsrc/fs26-migration-recovery-20261204/source-admission-owner-GizmoRender755-Gate195-v1.json",
+    "sha256": "59429d7a8b3fd70bf2875d8f1cb8a92dcb37f2d57fc1831c5db9f06694b0dadc"
+  },
+  "final_new_source_credit": 399,
+  "recovered_closed_without_credit": 356,
+  "selected_original_commits": 676,
+  "verified_unique_closed_originals": 26871,
+  "delivery_verification": {
+    "file": "/home/fsrsrc/fs26-migration-recovery-20261204/Gate195-delivery-verification-v1.json",
+    "sha256": "a87416e43480a80556f98863beaa0f163a2c61386f2ebcba72f1a31b48072ee4"
+  },
+  "remote_refs": "dabdc2730220b570d195fddfaa35ed8e27fb2ee9\trefs/heads/codex/fs26-box-build-20261121\ndabdc2730220b570d195fddfaa35ed8e27fb2ee9\trefs/heads/codex/fs26-framebuffer-ui-20261206",
+  "protected_inputs_verified": 236,
+  "existing_tests_executed": 29,
+  "tests_or_fixtures_changed": 0,
+  "final_continuation_commits": 1,
+  "final_continuation_pushes": 2,
+  "final_continuation_builds": 1,
+  "production_changed_paths": [
+    "src/client/java/mchorse/bbs_mod/forms/renderers/FramebufferFormRenderer.java"
+  ],
+  "rawfile_v15_acceptance": {
+    "file": "/home/fsrsrc/fs26-migration-recovery-20261204/peer-root34-Gate152-compiled-hash-and-source-acceptance-20261205.json",
+    "sha256": "ea136f4507c0c78052038eb91d42590a204aad6697861c6942fe77f14be5ae0b"
+  },
+  "Gate174_independent_reverification": {
+    "file": "/home/fsrsrc/fs26-migration-recovery-20261204/takeover-Gate174-Gate175-current-reverification-v3.json",
+    "sha256": "015a26f2d1151184de7225b3b5da4ef7a466d93ce2c2cf059d92beb35fdefd1e"
+  },
+  "box_suspended": {
+    "file": "/home/fsrsrc/fs26-migration-recovery-20261204/box-gates-v3/gate195-box-suspended-receipt.json",
+    "sha256": "05b3d6a73f1e4387a670f701e2bb30c8e571a8479535e81ebc1502c965b22275"
+  },
+  "runtime_GUI_acceptance_performed": false,
+  "subagents_used": 0
+}

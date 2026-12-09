@@ -1,0 +1,26 @@
+{
+  "status": "complete_source_audit_and_verified_build",
+  "production_commit": "dabdc2730220b570d195fddfaa35ed8e27fb2ee9",
+  "gate": "Gate195",
+  "fs25_to_fs26": {
+    "commits": 426,
+    "original_records": 14826,
+    "open_records": 0
+  },
+  "pinned_total": {
+    "closed": 26871,
+    "open": 0,
+    "prefix": 676,
+    "hold_count": 0,
+    "inherited_debit_count": 0,
+    "total": 26871
+  },
+  "archive_files": 9132,
+  "archive_bytes": 322644897,
+  "local_task_archive": "/home/fsrsrc/bbs-FSR/.trellis/tasks/archive/2026-12/10-05-fs26-fsr-full-parity",
+  "pull_request": "https://github.com/FSRteam/bbs-FSR/pull/35",
+  "github_merge_status": "open_review_required",
+  "runtime_gui_gl_verified": false,
+  "archive_branch": "codex/fs26-review-archive-20261209",
+  "archive_base": "6d84872a9692696702e2ad210bb9d285c6b784da"
+}

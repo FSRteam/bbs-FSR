@@ -1,0 +1,4 @@
+{"file":".trellis/tasks/10-05-fs26-fsr-full-parity/prd.md","reason":"Scope, retained behavior and measurable completion criteria."}
+{"file":".trellis/tasks/10-05-fs26-fsr-full-parity/design.md","reason":"Identity, shared geometry, substantive icon compatibility and frozen-snapshot review boundaries."}
+{"file":".trellis/spec/new/backend/quality-guidelines.md","reason":"Read applicable contracts; tests and fixtures may not be changed."}
+{"file":"AGENTS.md","reason":"All builds on box after commit/push; primary agent executes sequentially."}
