@@ -30,6 +30,7 @@
         "InGameHudMixin",
         "ResourceReloadLoggerMixin",
         "RenderLayerMixin",
+        "RenderStateShardMixin",
         "ClientWorldPropertiesMixin",
         "KeyboardInputMixin",
         "EntityRendererMixin",
