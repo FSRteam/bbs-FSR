@@ -27,9 +27,8 @@ import org.lwjgl.opengl.GL11;
  * built from the drag's own numbers, and it is composited last, over handles that are
  * already drawn.
  *
- * <p>Two shapes, because the two rotations are measured differently: an axis ring turns in
- * its own plane, while the view ring turns in the screen plane and is therefore built from
- * the cursor's screen angles.
+ * <p>Only axis rings draw a sweep pie. The screen rotation ring remains interactive
+ * without a filled screen-plane sector.
  *
  * <p>Stateless — everything it needs arrives per call.
  */
@@ -40,7 +39,7 @@ public class GizmoPie
      * a pie at all.
      *
      * @param ringGesture the axis drag's own gesture, whose anchored turn axis decides which
-     *                    way the wedge sweeps; ignored for the view ring.
+     *                    way the wedge sweeps.
      */
     public static void draw(PoseStack stack, TransformGesture transform, DragStrategy ringGesture)
     {
@@ -56,8 +55,6 @@ public class GizmoPie
 
         if (transform.isViewRotate())
         {
-            drawView(stack, transform);
-
             return;
         }
 
@@ -67,108 +64,6 @@ public class GizmoPie
         {
             drawAxis(stack, transform, ringGesture, axis);
         }
-    }
-
-    /**
-     * Sweep pie for the view (screen-plane) ring. Built straight from the cursor's screen
-     * angles using the gizmo's local directions that map to screen right and down, so it
-     * starts exactly under the grab, its leading edge follows the cursor, and — being in the
-     * gizmo's own (distance-scaled) frame — its radius rides the ring at any FOV.
-     */
-    private static void drawView(PoseStack stack, TransformGesture transform)
-    {
-        float sweepRad = transform.getViewScreenSweepRad();
-
-        if (Math.abs(sweepRad) < 1.0E-4F)
-        {
-            return;
-        }
-
-        Matrix4f mat = stack.last().pose();
-        Matrix3f inverse = GizmoJacobian.inverse(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(mat).get3x3(new Matrix3f()));
-
-        if (!inverse.isFinite() || inverse.determinant() == 0F)
-        {
-            return;
-        }
-
-        /* Local directions mapping to screen right and screen down. Unit vectors,
-         * so a step of {@code radius} along them lands on the ring. */
-        Vector3f right = inverse.transform(new Vector3f(1F, 0F, 0F)).normalize();
-        Vector3f down = inverse.transform(new Vector3f(0F, -1F, 0F)).normalize();
-
-        float startRad = transform.getViewGrabScreenAngle();
-        float scale = BBSSettings.axesScale.get();
-        float radius = 0.22F * scale * GizmoRings.VIEW_RING_SCALE;
-
-        int color = Colors.LIGHTEST_GRAY;
-        float r = Colors.getR(color);
-        float g = Colors.getG(color);
-        float b = Colors.getB(color);
-
-
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        RenderSystem.disableCull();
-
-        int segments = Math.max(2, (int) (Math.abs(sweepRad) / (float) (2D * Math.PI) * 64F));
-        float step = sweepRad / segments;
-        Vector3f p1 = new Vector3f();
-        Vector3f p2 = new Vector3f();
-
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-
-        for (int i = 0; i < segments; i++)
-        {
-            rimPoint(p1, right, down, startRad + step * i, radius);
-            rimPoint(p2, right, down, startRad + step * (i + 1), radius);
-
-            builder.addVertex(mat, 0, 0, 0).setColor(r, g, b, 0.25F);
-            builder.addVertex(mat, p1.x, p1.y, p1.z).setColor(r, g, b, 0.25F);
-            builder.addVertex(mat, p2.x, p2.y, p2.z).setColor(r, g, b, 0.25F);
-        }
-
-        BufferUploader.drawWithShader(builder.buildOrThrow());
-
-        /* Bright radial edges at the grab angle and the leading angle, like the axis pie. */
-        float thickness = 0.005F * scale;
-        builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-        edge(builder, mat, right, down, startRad, radius, thickness, r, g, b);
-        edge(builder, mat, right, down, startRad + sweepRad, radius, thickness, r, g, b);
-        BufferUploader.drawWithShader(builder.buildOrThrow());
-
-        RenderSystem.enableCull();
-        RenderSystem.disableBlend();
-    }
-
-    /** Point at screen angle {@code angle} and {@code radius} in the screen right/down
-     *  basis, written into {@code out}. */
-    private static void rimPoint(Vector3f out, Vector3f right, Vector3f down, float angle, float radius)
-    {
-        float c = (float) Math.cos(angle) * radius;
-        float s = (float) Math.sin(angle) * radius;
-
-        out.set(right.x * c + down.x * s, right.y * c + down.y * s, right.z * c + down.z * s);
-    }
-
-    /** One radial boundary line of the view pie: a thin quad from centre to the rim at
-     *  screen {@code angle}, built from the screen right/down basis. */
-    private static void edge(BufferBuilder builder, Matrix4f mat, Vector3f right, Vector3f down, float angle, float radius, float thickness, float r, float g, float b)
-    {
-        Vector3f rim = new Vector3f();
-        Vector3f perp = new Vector3f();
-
-        rimPoint(rim, right, down, angle, radius);
-        rimPoint(perp, right, down, angle + (float) (Math.PI / 2D), thickness);
-
-        builder.addVertex(mat, perp.x, perp.y, perp.z).setColor(r, g, b, 1F);
-        builder.addVertex(mat, -perp.x, -perp.y, -perp.z).setColor(r, g, b, 1F);
-        builder.addVertex(mat, rim.x - perp.x, rim.y - perp.y, rim.z - perp.z).setColor(r, g, b, 1F);
-
-        builder.addVertex(mat, perp.x, perp.y, perp.z).setColor(r, g, b, 1F);
-        builder.addVertex(mat, rim.x - perp.x, rim.y - perp.y, rim.z - perp.z).setColor(r, g, b, 1F);
-        builder.addVertex(mat, rim.x + perp.x, rim.y + perp.y, rim.z + perp.z).setColor(r, g, b, 1F);
     }
 
     /** Sweep pie for one of the three axis rings, drawn in the ring's own plane. */

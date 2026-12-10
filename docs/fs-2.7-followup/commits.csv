@@ -1,0 +1,8 @@
+upstream_sha,batch,final_behavior,implementation
+f67eca4964a60c5fbe395093af1fd2722842610c,A,Export glint follows scene time,RenderStateShardMixin and VideoRecorder
+866d97ee8e028e6e23bebb9398933f34a178ef5c,A,Minecraft 1.21.1 glint integration,Mojmap RenderStateShard.setupGlintTexturing and Util.getMillis
+81494bab0fc6894efdb31a91218e53036767d912,B,Ctrl snaps selected scale axes,ScaleDrag AdditiveDrag TransformGestureHud and EN/RU/ZH strings
+5a021a6e2229f55d0c7e253372a8dc1d289110a4,B,Uniform scale uses projected pivot,UniformScaleDrag and DragStrategyFactory
+5c9616dac497c91bf1e3d21e3c958c15c99ed095,B,Screen rotation has no filled wedge,GizmoPie; existing public sweep getters remain meaningful
+13bd62dab1980b974b8ea0f78d037e8e82684b84,B,Uniform scale has no hovered axis guide,Gizmo.drawInfiniteLine follows the active gesture
+d697ac7db01ef6af2dea93681f0e3e7387913f77,B,Final Minecraft 1.21.1 integration,Combined final Gizmo behavior with retained FSR extensions

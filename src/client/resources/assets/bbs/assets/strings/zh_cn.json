@@ -2185,7 +2185,7 @@
     "bbs.config.transformation.snap_rotate": "旋转吸附步长",
     "bbs.config.transformation.snap_rotate-comment": "拖动时按住 Ctrl，轴环会按该角度吸附；否则可自由旋转",
     "bbs.config.transformation.snap_scale": "缩放吸附步长",
-    "bbs.config.transformation.snap_scale-comment": "拖动时按住 Ctrl，缩放会按该步长吸附（Ctrl 也会启用等比缩放）",
+    "bbs.config.transformation.snap_scale-comment": "拖动时按住 Ctrl，缩放会按该步长吸附",
     "bbs.config.transformation.rotate_hotkey_order": "旋转键循环顺序",
     "bbs.config.transformation.rotate_hotkey_order-comment": "重复按旋转键时，按此顺序循环视角环、3D 球体和轴环模式。拖动标签可重新排序，右键可重置。",
     "bbs.config.transformation.scale_hotkey_order": "缩放键循环顺序",

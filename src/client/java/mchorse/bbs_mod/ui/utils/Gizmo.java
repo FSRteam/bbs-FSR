@@ -1030,12 +1030,8 @@ public class Gizmo
 
     private void drawInfiniteLine(PoseStack stack)
     {
-        int debugIndex = this.index;
-
-        if ((debugIndex < STENCIL_X || debugIndex > STENCIL_ZY) && this.currentGesture != null)
-        {
-            debugIndex = this.currentGesture.getDebugLineStencilIndex();
-        }
+        int debugIndex = this.currentGesture != null && this.currentGesture.isEditing()
+            ? this.currentGesture.getDebugLineStencilIndex() : this.index;
 
         if (debugIndex < STENCIL_X || debugIndex > STENCIL_ZY)
         {

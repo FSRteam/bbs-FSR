@@ -2043,7 +2043,7 @@
     "bbs.config.transformation.snap_rotate": "Rotation snap step",
     "bbs.config.transformation.snap_rotate-comment": "Degrees the axis rings snap to while Ctrl is held during a drag; rotation is free otherwise",
     "bbs.config.transformation.snap_scale": "Scale snap step",
-    "bbs.config.transformation.snap_scale-comment": "Step the scale snaps to while Ctrl is held during a drag (Ctrl also scales uniformly)",
+    "bbs.config.transformation.snap_scale-comment": "Step the scale snaps to while Ctrl is held during a drag",
     "bbs.config.transformation.rotate_hotkey_order": "Rotation key cycle",
     "bbs.config.transformation.rotate_hotkey_order-comment": "The order in which repeated presses of the rotation key walk the modes: the view ring, the 3D sphere and the axis rings. Drag the chips to rearrange, right click to reset",
     "bbs.config.transformation.scale_hotkey_order": "Scale key cycle",
