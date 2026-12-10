@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.framework.elements.input.drag;
 
 import mchorse.bbs_mod.utils.Axis;
+import mchorse.bbs_mod.ui.utils.GizmoDrag;
+import org.joml.Vector2f;
 
 /**
  * Resolves an edit request to the drag strategy that will drive it. The
@@ -37,12 +39,18 @@ public final class DragStrategyFactory
 
     public static DragStrategy create(DragContext ctx, TransformOp op, Axis axis, Axis axis2, Variant variant)
     {
-        boolean rayAllowed = ctx.drag() != null;
+        GizmoDrag drag = ctx.drag();
+        boolean rayAllowed = drag != null;
 
         switch (variant)
         {
             case UNIFORM_SCALE:
-                return rayAllowed ? new UniformScaleDrag(ctx) : new AdditiveDrag(ctx, TransformOp.SCALE, axis, axis2, true);
+                /* A snapshot without a viewport or a projectable pivot cannot
+                 * supply the screen lever; keep the no-view additive fallback. */
+                boolean projected = rayAllowed && drag.viewportW > 0 && drag.viewportH > 0
+                    && drag.projectToScreen(drag.gizmoOrigin, new Vector2f());
+
+                return projected ? new UniformScaleDrag(ctx) : new AdditiveDrag(ctx, TransformOp.SCALE, axis, axis2, true);
 
             case SCREEN:
                 return rayAllowed ? new ScreenTranslateDrag(ctx) : new AdditiveDrag(ctx, TransformOp.TRANSLATE, axis, axis2, false);
