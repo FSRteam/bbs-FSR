@@ -24,15 +24,15 @@ Daemon will be stopped at the end of the build
 > Task :supplyRawJarForneoFormJoined1.21.1-20240808.144430 UP-TO-DATE
 > Task :selectRawArtifactNg_dummy_ng.net.neoforged_neoforge_21.1.222 UP-TO-DATE
 > Task :compileJava UP-TO-DATE
-> Task :processResources UP-TO-DATE
-> Task :classes UP-TO-DATE
-> Task :compileClientJava
+> Task :processResources
+> Task :classes
+> Task :compileClientJava UP-TO-DATE
 > Task :processClientResources UP-TO-DATE
-> Task :clientClasses
+> Task :clientClasses UP-TO-DATE
 > Task :apiCheck
 > Task :jar
 > Task :jarJar SKIPPED
-> Task :sourcesJar UP-TO-DATE
+> Task :sourcesJar
 > Task :compileTestJava NO-SOURCE
 > Task :processTestResources NO-SOURCE
 > Task :testClasses UP-TO-DATE
@@ -70,13 +70,13 @@ AudioLifecycleTest: all tests passed; captured 26 expected failure diagnostics
 > Task :audioVerificationTestClasses UP-TO-DATE
 
 > Task :testAudioVerification
-[03:55:39] [main/WARN] [mc.bb.se.va.ui.ValueExportChannelLayout/]: Unsupported audio channel layout '<missing>'; using mono
-[03:55:39] [main/WARN] [mc.bb.se.va.ui.ValueExportChannelLayout/]: Unsupported audio channel layout 'unknown'; using mono
-[03:55:39] [main/WARN] [mc.bb.se.va.ui.ValueExportChannelLayout/]: Unsupported audio channel layout '5.1'; using mono
-[03:55:39] [main/WARN] [mc.bb.se.va.ui.ValueExportChannelLayout/]: Unsupported audio channel layout 'SURROUND_5_1'; using mono
-[03:55:39] [main/WARN] [mc.bb.se.va.ui.ValueExportChannelLayout/]: Unsupported audio channel layout 'hrtf'; using mono
-[03:55:39] [main/WARN] [mc.bb.se.va.ui.ValueExportChannelLayout/]: Unsupported audio channel layout 'binaural'; using mono
-[03:55:39] [main/WARN] [mc.bb.se.va.ui.ValueExportChannelLayout/]: Unsupported audio channel layout 'spatializer'; using mono
+[04:17:29] [main/WARN] [mc.bb.se.va.ui.ValueExportChannelLayout/]: Unsupported audio channel layout '<missing>'; using mono
+[04:17:29] [main/WARN] [mc.bb.se.va.ui.ValueExportChannelLayout/]: Unsupported audio channel layout 'unknown'; using mono
+[04:17:29] [main/WARN] [mc.bb.se.va.ui.ValueExportChannelLayout/]: Unsupported audio channel layout '5.1'; using mono
+[04:17:29] [main/WARN] [mc.bb.se.va.ui.ValueExportChannelLayout/]: Unsupported audio channel layout 'SURROUND_5_1'; using mono
+[04:17:29] [main/WARN] [mc.bb.se.va.ui.ValueExportChannelLayout/]: Unsupported audio channel layout 'hrtf'; using mono
+[04:17:29] [main/WARN] [mc.bb.se.va.ui.ValueExportChannelLayout/]: Unsupported audio channel layout 'binaural'; using mono
+[04:17:29] [main/WARN] [mc.bb.se.va.ui.ValueExportChannelLayout/]: Unsupported audio channel layout 'spatializer'; using mono
 MEDIA SKIPPED: ffmpeg=missing, ffprobe=missing
 AudioVerificationContractTest: all hermetic contracts passed
 
@@ -231,72 +231,72 @@ BBSFilmCollaborationApiTest: all tests passed
 > Task :testFilmEditorMigration
 EditorLayoutPersistenceTest: all checks passed
 SettingsMigrationTest passed
-[03:55:49] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:55:49] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:55:49] [main/WARN] [mc.bb.fi.Film/]: Film '' camera reference camera_tracks/1/id='duplicate': duplicate camera id; source data retained
-[03:55:49] [main/WARN] [mc.bb.fi.Film/]: Film '' camera reference camera_tracks/2/id='': missing or reserved camera id; source data retained
-[03:55:49] [main/WARN] [mc.bb.fi.Film/]: Film '' camera reference active_camera='missing-output': unavailable output camera; source data retained
-[03:55:49] [main/WARN] [mc.bb.fi.Film/]: Film '' camera reference camera_cuts/0/camera='duplicate': unavailable cut camera; source data retained
-[03:55:49] [main/WARN] [mc.bb.fi.Film/]: Film '' camera reference camera_cuts/1/camera='missing-cut': unavailable cut camera; source data retained
-[03:55:49] [main/WARN] [mc.bb.fi.Film/]: Film '' camera reference camera_cuts/2/camera='': unavailable cut camera; source data retained
+[04:17:38] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:17:38] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:17:38] [main/WARN] [mc.bb.fi.Film/]: Film '' camera reference camera_tracks/1/id='duplicate': duplicate camera id; source data retained
+[04:17:38] [main/WARN] [mc.bb.fi.Film/]: Film '' camera reference camera_tracks/2/id='': missing or reserved camera id; source data retained
+[04:17:38] [main/WARN] [mc.bb.fi.Film/]: Film '' camera reference active_camera='missing-output': unavailable output camera; source data retained
+[04:17:38] [main/WARN] [mc.bb.fi.Film/]: Film '' camera reference camera_cuts/0/camera='duplicate': unavailable cut camera; source data retained
+[04:17:38] [main/WARN] [mc.bb.fi.Film/]: Film '' camera reference camera_cuts/1/camera='missing-cut': unavailable cut camera; source data retained
+[04:17:38] [main/WARN] [mc.bb.fi.Film/]: Film '' camera reference camera_cuts/2/camera='': unavailable cut camera; source data retained
 IrisViewHistoryResetTest: repeated seeks retain pipelines; all checks passed
 SodiumCompatibilityTest: net.caffeinemc.mods.sodium.client.gui.SodiumGameOptions$PerformanceSettings; LegacyScheduler; all checks passed
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-2d0d1575-977e-4c40-9b37-4377c8aff6e6 tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=toggle film= view=preview camera=camera-2d0d1575-977e-4c40-9b37-4377c8aff6e6 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-2d0d1575-977e-4c40-9b37-4377c8aff6e6 tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-086464e5-6b33-4de4-b3a6-b3e2ff3174f8 tick=12 editingCamera=true locked=true target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=toggle film= view=preview camera=camera-086464e5-6b33-4de4-b3a6-b3e2ff3174f8 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-086464e5-6b33-4de4-b3a6-b3e2ff3174f8 tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview2 camera=camera-970e342c-bcfa-4642-aa16-98e7b46c260d tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=toggle film= view=preview2 camera=camera-970e342c-bcfa-4642-aa16-98e7b46c260d startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-970e342c-bcfa-4642-aa16-98e7b46c260d tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview2 camera=camera-dfb91af8-e6e0-4de7-a33c-f7e0bfc4e1e4 tick=12 editingCamera=true locked=true target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=toggle film= view=preview2 camera=camera-dfb91af8-e6e0-4de7-a33c-f7e0bfc4e1e4 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-dfb91af8-e6e0-4de7-a33c-f7e0bfc4e1e4 tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-67266a1c-1a38-487d-b52a-e4e2a85716a4 tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=seek film= view=preview camera=camera-67266a1c-1a38-487d-b52a-e4e2a85716a4 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(120.000,74.000,-31.000) yaw=48.75 pitch=5.12 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-67266a1c-1a38-487d-b52a-e4e2a85716a4 tick=12 target=IdleClip@0+40/layer=1 requested=(120.000,74.000,-31.000) yaw=48.75 pitch=5.12 roll=5.00 fov=70.00 evaluated=(120.000,74.000,-31.000) yaw=48.75 pitch=5.12 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-ce6c1ba3-a7f4-4709-bec5-c5f77cc06d04 tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=toggle film= view=preview camera=camera-ce6c1ba3-a7f4-4709-bec5-c5f77cc06d04 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-ce6c1ba3-a7f4-4709-bec5-c5f77cc06d04 tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-ad1e9380-4278-4e0a-b0df-0bdd6ed46d54 tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=seek film= view=preview camera=camera-ad1e9380-4278-4e0a-b0df-0bdd6ed46d54 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-ad1e9380-4278-4e0a-b0df-0bdd6ed46d54 tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-04fc342c-433f-48cd-9555-98930332b29f tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=toggle film= view=preview camera=camera-04fc342c-433f-48cd-9555-98930332b29f startTick=12 currentTick=12 editingCamera=true changed=false valid=true write=false pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #2 film= view=preview camera=camera-04fc342c-433f-48cd-9555-98930332b29f tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #2 reason=seek film= view=preview camera=camera-04fc342c-433f-48cd-9555-98930332b29f startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-04fc342c-433f-48cd-9555-98930332b29f tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-f74f28d2-3557-42c3-a282-fa440d488233 tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=clip-selection film= view=preview camera=camera-f74f28d2-3557-42c3-a282-fa440d488233 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-f74f28d2-3557-42c3-a282-fa440d488233 tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview2 camera=camera-a5a67dfd-cf91-4f05-be9a-fe78fa5a5369 tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=clip-selection film= view=preview2 camera=camera-a5a67dfd-cf91-4f05-be9a-fe78fa5a5369 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-a5a67dfd-cf91-4f05-be9a-fe78fa5a5369 tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview2 camera=camera-c3ead1e5-edb9-433e-a8cd-800cec9ab698 tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=seek film= view=preview2 camera=camera-c3ead1e5-edb9-433e-a8cd-800cec9ab698 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-c3ead1e5-edb9-433e-a8cd-800cec9ab698 tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-1c43a343-d9c2-4b91-90f4-72d0fd0b831a tick=12 editingCamera=false locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=seek film= view=preview camera=camera-1c43a343-d9c2-4b91-90f4-72d0fd0b831a startTick=12 currentTick=12 editingCamera=false changed=true valid=true write=false pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-66da1ac5-3602-4dd2-9106-e085ee5b56b6 tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=cancel film= view=preview camera=camera-66da1ac5-3602-4dd2-9106-e085ee5b56b6 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=false pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-9b149123-114c-4f81-9cd8-21b119212749 tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=toggle film= view=preview camera=camera-9b149123-114c-4f81-9cd8-21b119212749 startTick=12 currentTick=12 editingCamera=true changed=true valid=false write=false pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-7b84f88b-70f5-4081-afc7-34d8386db046 tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(128.000,76.000,-34.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=toggle film= view=preview camera=camera-7b84f88b-70f5-4081-afc7-34d8386db046 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-7b84f88b-70f5-4081-afc7-34d8386db046 tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-87bb28fa-4204-4afd-a2e8-cad571ce095a tick=12 editingCamera=true locked=false target=KeyframeClip@10+20/layer=3 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=seek film= view=preview camera=camera-87bb28fa-4204-4afd-a2e8-cad571ce095a startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-87bb28fa-4204-4afd-a2e8-cad571ce095a tick=12 target=KeyframeClip@10+20/layer=3 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-481f1761-c005-44df-ba68-d12caa2c58a4 tick=30 editingCamera=true locked=false target=KeyframeClip@10+20/layer=3 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=seek film= view=preview camera=camera-481f1761-c005-44df-ba68-d12caa2c58a4 startTick=30 currentTick=30 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-481f1761-c005-44df-ba68-d12caa2c58a4 tick=30 target=KeyframeClip@10+20/layer=3 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-1fb603c7-771f-4445-99cd-97aa6d4ca81d tick=17 editingCamera=true locked=false target=KeyframeClip@10+30/layer=3 pose=(128.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=seek film= view=preview camera=camera-1fb603c7-771f-4445-99cd-97aa6d4ca81d startTick=17 currentTick=17 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-1fb603c7-771f-4445-99cd-97aa6d4ca81d tick=17 target=KeyframeClip@10+30/layer=3 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview2 camera=camera-63222233-19a5-4f34-b018-477d374aefc3 tick=17 editingCamera=true locked=false target=KeyframeClip@10+30/layer=3 pose=(128.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=seek film= view=preview2 camera=camera-63222233-19a5-4f34-b018-477d374aefc3 startTick=17 currentTick=17 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
-[03:55:50] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-63222233-19a5-4f34-b018-477d374aefc3 tick=17 target=KeyframeClip@10+30/layer=3 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-984cc4c2-09be-4f46-aa31-0206af334132 tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=toggle film= view=preview camera=camera-984cc4c2-09be-4f46-aa31-0206af334132 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-984cc4c2-09be-4f46-aa31-0206af334132 tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-dfa1e677-c110-420f-833e-3079afdd276c tick=12 editingCamera=true locked=true target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=toggle film= view=preview camera=camera-dfa1e677-c110-420f-833e-3079afdd276c startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-dfa1e677-c110-420f-833e-3079afdd276c tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview2 camera=camera-873d786a-e763-4230-b4bd-737444154c28 tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=toggle film= view=preview2 camera=camera-873d786a-e763-4230-b4bd-737444154c28 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-873d786a-e763-4230-b4bd-737444154c28 tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview2 camera=camera-cb8d5b7b-595f-4e31-9188-fa135c405008 tick=12 editingCamera=true locked=true target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=toggle film= view=preview2 camera=camera-cb8d5b7b-595f-4e31-9188-fa135c405008 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-cb8d5b7b-595f-4e31-9188-fa135c405008 tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-d2bc19b8-81b0-4bc3-87c0-67047943ef5b tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=seek film= view=preview camera=camera-d2bc19b8-81b0-4bc3-87c0-67047943ef5b startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(120.000,74.000,-31.000) yaw=48.75 pitch=5.12 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-d2bc19b8-81b0-4bc3-87c0-67047943ef5b tick=12 target=IdleClip@0+40/layer=1 requested=(120.000,74.000,-31.000) yaw=48.75 pitch=5.12 roll=5.00 fov=70.00 evaluated=(120.000,74.000,-31.000) yaw=48.75 pitch=5.12 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-fc8d0efe-8808-4d30-9dd4-a93c84925743 tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=toggle film= view=preview camera=camera-fc8d0efe-8808-4d30-9dd4-a93c84925743 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-fc8d0efe-8808-4d30-9dd4-a93c84925743 tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-c31108ce-404a-4e78-88ae-c5cbaabf09d5 tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=seek film= view=preview camera=camera-c31108ce-404a-4e78-88ae-c5cbaabf09d5 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-c31108ce-404a-4e78-88ae-c5cbaabf09d5 tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-f4592fd4-3680-4179-a16f-926842371eda tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=toggle film= view=preview camera=camera-f4592fd4-3680-4179-a16f-926842371eda startTick=12 currentTick=12 editingCamera=true changed=false valid=true write=false pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #2 film= view=preview camera=camera-f4592fd4-3680-4179-a16f-926842371eda tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #2 reason=seek film= view=preview camera=camera-f4592fd4-3680-4179-a16f-926842371eda startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-f4592fd4-3680-4179-a16f-926842371eda tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-e2667fdc-5027-4927-9bed-e3324ac970b2 tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=clip-selection film= view=preview camera=camera-e2667fdc-5027-4927-9bed-e3324ac970b2 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-e2667fdc-5027-4927-9bed-e3324ac970b2 tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview2 camera=camera-3311d06d-11d7-4d34-b2c5-4265b8e84159 tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=clip-selection film= view=preview2 camera=camera-3311d06d-11d7-4d34-b2c5-4265b8e84159 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-3311d06d-11d7-4d34-b2c5-4265b8e84159 tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview2 camera=camera-3b79db20-8c7f-459d-9c93-b0bcce7876b9 tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=seek film= view=preview2 camera=camera-3b79db20-8c7f-459d-9c93-b0bcce7876b9 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-3b79db20-8c7f-459d-9c93-b0bcce7876b9 tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-4c5a8ca0-4679-4805-b54a-db55edd5eb9a tick=12 editingCamera=false locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=seek film= view=preview camera=camera-4c5a8ca0-4679-4805-b54a-db55edd5eb9a startTick=12 currentTick=12 editingCamera=false changed=true valid=true write=false pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-89224f28-1182-4e6d-9f0f-b5b73522e151 tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=cancel film= view=preview camera=camera-89224f28-1182-4e6d-9f0f-b5b73522e151 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=false pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-bfb2bc1f-72eb-4314-8b75-8e3845d16c3e tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=toggle film= view=preview camera=camera-bfb2bc1f-72eb-4314-8b75-8e3845d16c3e startTick=12 currentTick=12 editingCamera=true changed=true valid=false write=false pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-2e2a1f83-3d34-4e91-8586-2cb8859159bf tick=12 editingCamera=true locked=false target=IdleClip@0+40/layer=1 pose=(128.000,76.000,-34.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=toggle film= view=preview camera=camera-2e2a1f83-3d34-4e91-8586-2cb8859159bf startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-2e2a1f83-3d34-4e91-8586-2cb8859159bf tick=12 target=IdleClip@0+40/layer=1 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-7be3238c-00bc-46b9-a324-06ae845d61f5 tick=12 editingCamera=true locked=false target=KeyframeClip@10+20/layer=3 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=seek film= view=preview camera=camera-7be3238c-00bc-46b9-a324-06ae845d61f5 startTick=12 currentTick=12 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-7be3238c-00bc-46b9-a324-06ae845d61f5 tick=12 target=KeyframeClip@10+20/layer=3 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-29f22041-2766-4732-8be7-5542500f8550 tick=30 editingCamera=true locked=false target=KeyframeClip@10+20/layer=3 pose=(120.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=seek film= view=preview camera=camera-29f22041-2766-4732-8be7-5542500f8550 startTick=30 currentTick=30 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-29f22041-2766-4732-8be7-5542500f8550 tick=30 target=KeyframeClip@10+20/layer=3 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview camera=camera-82dc3210-607a-4efe-9e86-36f54f038af4 tick=17 editingCamera=true locked=false target=KeyframeClip@10+30/layer=3 pose=(128.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=seek film= view=preview camera=camera-82dc3210-607a-4efe-9e86-36f54f038af4 startTick=17 currentTick=17 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-82dc3210-607a-4efe-9e86-36f54f038af4 tick=17 target=KeyframeClip@10+30/layer=3 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] start #1 film= view=preview2 camera=camera-1a80e22c-2d24-42a3-a9da-69de68cf965c tick=17 editingCamera=true locked=false target=KeyframeClip@10+30/layer=3 pose=(128.000,74.000,-31.000) yaw=35.00 pitch=12.00 roll=5.00 fov=70.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] finish #1 reason=seek film= view=preview2 camera=camera-1a80e22c-2d24-42a3-a9da-69de68cf965c startTick=17 currentTick=17 editingCamera=true changed=true valid=true write=true pose=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
+[04:17:38] [main/INFO] [mc.bb.ui.fi.UIFilmPanel/]: [FilmFlight] write film= camera=camera-1a80e22c-2d24-42a3-a9da-69de68cf965c tick=17 target=KeyframeClip@10+30/layer=3 requested=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00 evaluated=(132.000,81.000,-22.000) yaw=62.00 pitch=-8.00 roll=9.00 fov=83.00
 FilmFlightEditingTest: all checks passed
 [form-data] model form: preserved: bone_tracks, id, materials, model, texture
 [form-data] model form: still dropped: (none)
@@ -362,41 +362,41 @@ IKPhysicsConsistencyTest: OK
 > Task :networkSecurityTestClasses UP-TO-DATE
 
 > Task :testNetworkSecurity
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=legacy_unscoped_receiver
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=71 index=1 total=2 size=1 readable=1
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=retired_connection channel=bbs:crusher_test_a id=75 index=0 total=2 size=30000 readable=30000
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=retired_connection channel=bbs:crusher_test_a id=74 index=1 total=2 size=1 readable=1
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=owner_transfer_capacity channel=bbs:crusher_test_a id=2 index=0 total=2 size=30000 readable=30000
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=2 index=1 total=2 size=1 readable=1
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=global_transfer_capacity channel=bbs:crusher_test_a id=3 index=0 total=2 size=30000 readable=30000
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=3 index=1 total=2 size=1 readable=1
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=owner_byte_capacity channel=bbs:crusher_test_a id=2 index=0 total=2 size=30000 readable=30000
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=2 index=1 total=2 size=1 readable=1
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=global_byte_capacity channel=bbs:crusher_test_a id=4 index=0 total=2 size=30000 readable=30000
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=4 index=1 total=2 size=1 readable=1
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=owner_transfer_capacity channel=bbs:crusher_test_a id=9 index=0 total=2 size=30000 readable=30000
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=9 index=1 total=2 size=1 readable=1
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=expire result=drop reason=idle_timeout transfers=1
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=8 index=1 total=2 size=1 readable=1
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=global_transfer_capacity channel=bbs:crusher_test_a id=10 index=0 total=2 size=30000 readable=30000
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=10 index=1 total=2 size=1 readable=1
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=expire result=drop reason=idle_timeout transfers=1
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=truncated_chunk channel=bbs:crusher_test_a id=10 index=1 total=2 size=1 readable=0
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=10 index=1 total=2 size=1 readable=1
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=duplicate_start channel=bbs:crusher_test_a id=11 index=0 total=2 size=30000 readable=30000
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=11 index=1 total=2 size=1 readable=1
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=out_of_order channel=bbs:crusher_test_a id=12 index=2 total=3 size=1 readable=1
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=1 index=1 total=2 size=1 readable=1
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=2 index=1 total=2 size=1 readable=1
-[03:55:58] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=declared_capacity channel=bbs:crusher_test_a id=41 index=0 total=561 size=30000 readable=30000
-[03:55:58] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:55:58] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:55:58] [main/INFO] [mc.bb.ut.ma.BaseManager/]: Converting "fixture" from format 0 to 2...
-[03:55:58] [main/INFO] [mc.bb.ut.ma.BaseManager/]: Converting "fixture" from format 0 to 2...
-[03:55:58] [main/WARN] [bbs-film/]: [BBS-SEM] topic=film.load phase=preflight_or_typed_decode result=rejected error_class=java.lang.IllegalStateException
-[03:55:58] [main/WARN] [bbs-film/]: [BBS-SEM] topic=film.load phase=preflight_or_typed_decode result=rejected error_class=java.lang.IllegalStateException
-[03:55:58] [main/INFO] [mc.bb.ut.ma.BaseManager/]: Converting "fixture" from format 0 to 2...
-[03:55:58] [main/WARN] [bbs-film/]: [BBS-SEM] topic=film.load phase=preflight_or_typed_decode result=rejected error_class=java.lang.LinkageError
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=legacy_unscoped_receiver
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=71 index=1 total=2 size=1 readable=1
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=retired_connection channel=bbs:crusher_test_a id=75 index=0 total=2 size=30000 readable=30000
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=retired_connection channel=bbs:crusher_test_a id=74 index=1 total=2 size=1 readable=1
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=owner_transfer_capacity channel=bbs:crusher_test_a id=2 index=0 total=2 size=30000 readable=30000
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=2 index=1 total=2 size=1 readable=1
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=global_transfer_capacity channel=bbs:crusher_test_a id=3 index=0 total=2 size=30000 readable=30000
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=3 index=1 total=2 size=1 readable=1
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=owner_byte_capacity channel=bbs:crusher_test_a id=2 index=0 total=2 size=30000 readable=30000
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=2 index=1 total=2 size=1 readable=1
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=global_byte_capacity channel=bbs:crusher_test_a id=4 index=0 total=2 size=30000 readable=30000
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=4 index=1 total=2 size=1 readable=1
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=owner_transfer_capacity channel=bbs:crusher_test_a id=9 index=0 total=2 size=30000 readable=30000
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=9 index=1 total=2 size=1 readable=1
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=expire result=drop reason=idle_timeout transfers=1
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=8 index=1 total=2 size=1 readable=1
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=global_transfer_capacity channel=bbs:crusher_test_a id=10 index=0 total=2 size=30000 readable=30000
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=10 index=1 total=2 size=1 readable=1
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=expire result=drop reason=idle_timeout transfers=1
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=truncated_chunk channel=bbs:crusher_test_a id=10 index=1 total=2 size=1 readable=0
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=10 index=1 total=2 size=1 readable=1
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=duplicate_start channel=bbs:crusher_test_a id=11 index=0 total=2 size=30000 readable=30000
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=11 index=1 total=2 size=1 readable=1
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=out_of_order channel=bbs:crusher_test_a id=12 index=2 total=3 size=1 readable=1
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=1 index=1 total=2 size=1 readable=1
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=missing_start channel=bbs:crusher_test_a id=2 index=1 total=2 size=1 readable=1
+[04:17:46] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.crusher phase=receive result=drop reason=declared_capacity channel=bbs:crusher_test_a id=41 index=0 total=561 size=30000 readable=30000
+[04:17:46] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:17:46] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:17:46] [main/INFO] [mc.bb.ut.ma.BaseManager/]: Converting "fixture" from format 0 to 2...
+[04:17:46] [main/INFO] [mc.bb.ut.ma.BaseManager/]: Converting "fixture" from format 0 to 2...
+[04:17:46] [main/WARN] [bbs-film/]: [BBS-SEM] topic=film.load phase=preflight_or_typed_decode result=rejected error_class=java.lang.IllegalStateException
+[04:17:46] [main/WARN] [bbs-film/]: [BBS-SEM] topic=film.load phase=preflight_or_typed_decode result=rejected error_class=java.lang.IllegalStateException
+[04:17:46] [main/INFO] [mc.bb.ut.ma.BaseManager/]: Converting "fixture" from format 0 to 2...
+[04:17:46] [main/WARN] [bbs-film/]: [BBS-SEM] topic=film.load phase=preflight_or_typed_decode result=rejected error_class=java.lang.LinkageError
 NetworkSecurityTest passed
 
 > Task :compileParticleRuntimeTestJava UP-TO-DATE
@@ -426,7 +426,7 @@ PluginRuntimePrimitivesTest: all tests passed
 PluginStructuralRegistriesTest: all tests passed
 DashboardPanelStructuralRegistrationTest: staged replacement passed
 Plugin content/watcher tests passed
-[03:56:03] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.addon_broker phase=receive direction=s2c result=drop reason=unbound_subprotocol id=broker-route-test:message detail=receiver=missing suppressed=0
+[04:17:52] [main/WARN] [bbs-network/]: [BBS-SEM] topic=net.addon_broker phase=receive direction=s2c result=drop reason=unbound_subprotocol id=broker-route-test:message detail=receiver=missing suppressed=0
 AddonPayloadBrokerHotRouteTest: all tests passed
 注: 由于在类路径中发现了一个或多个处理程序，因此启用了
   批注处理。未来发行版的 javac 可能会禁用批注处理，
@@ -436,9 +436,9 @@ AddonPayloadBrokerHotRouteTest: all tests passed
   可使用 -Xlint:-options 隐藏此消息。
   可使用 -proc:none 禁用批注处理。
 注: SpongePowered MIXIN Annotation Processor Version=0.8.7
-[03:56:04] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=fixture generation=1 state=STAGED code=PREPARE message=PREPARE
-[03:56:04] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=fixture generation=1 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:04] [main/INFO] [mc.bb.ev.EventBus/]: [bbs-eventbus] posting mchorse.bbs_mod.plugin.manager.ManagerProbeEvent to 1 subscriber(s)
+[04:17:53] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=fixture generation=1 state=STAGED code=PREPARE message=PREPARE
+[04:17:53] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=fixture generation=1 state=ACTIVE code=COMMIT message=COMMIT
+[04:17:53] [main/INFO] [mc.bb.ev.EventBus/]: [bbs-eventbus] posting mchorse.bbs_mod.plugin.manager.ManagerProbeEvent to 1 subscriber(s)
 注: 由于在类路径中发现了一个或多个处理程序，因此启用了
   批注处理。未来发行版的 javac 可能会禁用批注处理，
   除非至少按名称指定了一个处理程序 (-processor)，
@@ -447,12 +447,12 @@ AddonPayloadBrokerHotRouteTest: all tests passed
   可使用 -Xlint:-options 隐藏此消息。
   可使用 -proc:none 禁用批注处理。
 注: SpongePowered MIXIN Annotation Processor Version=0.8.7
-[03:56:05] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=fixture generation=1 state=STAGED code=PREPARE message=PREPARE
-[03:56:05] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=fixture generation=2 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:05] [main/INFO] [mc.bb.ev.EventBus/]: [bbs-eventbus] posting mchorse.bbs_mod.plugin.manager.ManagerProbeEvent to 1 subscriber(s)
-[03:56:05] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=fixture generation=2 state=STAGED code=PREPARE message=PREPARE
-[03:56:05] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=fixture generation=3 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:05] [main/INFO] [mc.bb.ev.EventBus/]: [bbs-eventbus] posting mchorse.bbs_mod.plugin.manager.ManagerProbeEvent to 1 subscriber(s)
+[04:17:54] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=fixture generation=1 state=STAGED code=PREPARE message=PREPARE
+[04:17:54] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=fixture generation=2 state=ACTIVE code=COMMIT message=COMMIT
+[04:17:54] [main/INFO] [mc.bb.ev.EventBus/]: [bbs-eventbus] posting mchorse.bbs_mod.plugin.manager.ManagerProbeEvent to 1 subscriber(s)
+[04:17:54] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=fixture generation=2 state=STAGED code=PREPARE message=PREPARE
+[04:17:54] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=fixture generation=3 state=ACTIVE code=COMMIT message=COMMIT
+[04:17:54] [main/INFO] [mc.bb.ev.EventBus/]: [bbs-eventbus] posting mchorse.bbs_mod.plugin.manager.ManagerProbeEvent to 1 subscriber(s)
 注: 由于在类路径中发现了一个或多个处理程序，因此启用了
   批注处理。未来发行版的 javac 可能会禁用批注处理，
   除非至少按名称指定了一个处理程序 (-processor)，
@@ -461,237 +461,237 @@ AddonPayloadBrokerHotRouteTest: all tests passed
   可使用 -Xlint:-options 隐藏此消息。
   可使用 -proc:none 禁用批注处理。
 注: SpongePowered MIXIN Annotation Processor Version=0.8.7
-[03:56:06] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=fixture generation=3 state=FAILED code=PREPARE message=fixture prepare failure
-[03:56:06] [main/INFO] [mc.bb.ev.EventBus/]: [bbs-eventbus] posting mchorse.bbs_mod.plugin.manager.ManagerProbeEvent to 1 subscriber(s)
-[03:56:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=fixture generation=4 state=DRAINING code=DRAIN message=DRAIN
-[03:56:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=fixture generation=4 state=LOGICALLY_UNLOADED code=UNLOAD message=UNLOAD
-[03:56:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=contentfixture generation=1 state=STAGED code=PREPARE message=PREPARE
-[03:56:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=contentfixture generation=1 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:09] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=contentfixture generation=1 state=STAGED code=PREPARE message=PREPARE
-[03:56:09] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=contentfixture generation=2 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:10] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=clientcontentfixture generation=1 state=FAILED code=PREPARE message=client-only plugin cannot load on dedicated server
-[03:56:11] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=clientcontentfixture generation=2 state=FAILED code=PREPARE message=client-only plugin cannot load on dedicated server
-[03:56:11] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=contentfixture generation=2 state=DRAINING code=DRAIN message=DRAIN
-[03:56:11] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=contentfixture generation=2 state=LOGICALLY_UNLOADED code=UNLOAD message=UNLOAD
+[04:17:55] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=fixture generation=3 state=FAILED code=PREPARE message=fixture prepare failure
+[04:17:55] [main/INFO] [mc.bb.ev.EventBus/]: [bbs-eventbus] posting mchorse.bbs_mod.plugin.manager.ManagerProbeEvent to 1 subscriber(s)
+[04:17:56] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=fixture generation=4 state=DRAINING code=DRAIN message=DRAIN
+[04:17:56] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=fixture generation=4 state=LOGICALLY_UNLOADED code=UNLOAD message=UNLOAD
+[04:17:57] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=contentfixture generation=1 state=STAGED code=PREPARE message=PREPARE
+[04:17:57] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=contentfixture generation=1 state=ACTIVE code=COMMIT message=COMMIT
+[04:17:58] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=contentfixture generation=1 state=STAGED code=PREPARE message=PREPARE
+[04:17:58] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=contentfixture generation=2 state=ACTIVE code=COMMIT message=COMMIT
+[04:17:59] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=clientcontentfixture generation=1 state=FAILED code=PREPARE message=client-only plugin cannot load on dedicated server
+[04:18:00] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=clientcontentfixture generation=2 state=FAILED code=PREPARE message=client-only plugin cannot load on dedicated server
+[04:18:00] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=contentfixture generation=2 state=DRAINING code=DRAIN message=DRAIN
+[04:18:00] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=contentfixture generation=2 state=LOGICALLY_UNLOADED code=UNLOAD message=UNLOAD
 BBSPluginManagerIntegrationTest: drop-in install/reload/content/delete passed
-[03:56:14] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=1 state=STAGED code=PREPARE message=PREPARE
-[03:56:14] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=1 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:15] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=1 state=STAGED code=PREPARE message=PREPARE
-[03:56:15] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=2 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:16] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=2 state=DRAINING code=DRAIN message=DRAIN
-[03:56:16] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=2 state=LOGICALLY_UNLOADED code=UNLOAD message=UNLOAD
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=3 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=3 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:03] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=1 state=STAGED code=PREPARE message=PREPARE
+[04:18:03] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=1 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:04] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=1 state=STAGED code=PREPARE message=PREPARE
+[04:18:04] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=2 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:05] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=2 state=DRAINING code=DRAIN message=DRAIN
+[04:18:05] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=2 state=LOGICALLY_UNLOADED code=UNLOAD message=UNLOAD
+[04:18:06] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=3 state=STAGED code=PREPARE message=PREPARE
+[04:18:06] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=3 state=ACTIVE code=COMMIT message=COMMIT
 PluginStructuralCapabilitiesE2ETest: forms/clips/particles/dashboard-panels/client-facade lifecycle passed
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=3 state=DRAINING code=DRAIN message=DRAIN
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=3 state=LOGICALLY_UNLOADED code=UNLOAD message=UNLOAD
+[04:18:06] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=3 state=DRAINING code=DRAIN message=DRAIN
+[04:18:06] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=structuralfixture generation=3 state=LOGICALLY_UNLOADED code=UNLOAD message=UNLOAD
 PluginStructuralRebuildFailureTest: all tests passed
 PluginStructuralReloadBusyRejectionTest: all tests passed
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=1 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=1 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [main/INFO] [bbs-particles/]: [bbs-particles] registered API 2.0 particle component 'leak_fixture_component' (leakfixture.LeakParticleComponent)
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=1 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=2 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=2 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=3 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=3 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=4 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=4 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=5 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=5 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=6 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=6 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=7 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=7 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=8 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=8 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=9 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=9 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=10 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=10 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=11 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=11 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=12 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=12 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=13 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=13 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=14 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=14 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=15 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=15 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=16 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=16 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=17 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=17 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=18 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=18 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=19 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=19 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=20 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=20 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=21 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=21 state=STAGED code=PREPARE message=PREPARE
-[03:56:17] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=22 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=22 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=23 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=23 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=24 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=24 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=25 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=25 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=26 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=26 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=27 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=27 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=28 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=28 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=29 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=29 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=30 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=30 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=31 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=31 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=32 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=32 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=33 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=33 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=34 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=34 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=35 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=35 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=36 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=36 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=37 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=37 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=38 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=38 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=39 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=39 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=40 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=40 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=41 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=41 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=42 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=42 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=43 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=43 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=44 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=44 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=45 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=45 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=46 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=46 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=47 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=47 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=48 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=48 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=49 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=49 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=50 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=50 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=51 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=51 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=52 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=52 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=53 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=53 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=54 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=54 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=55 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=55 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=56 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=56 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=57 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=57 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=58 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=58 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=59 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=59 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=60 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=60 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=61 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=61 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=62 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=62 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=63 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=63 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=64 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=64 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=65 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=65 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=66 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=66 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=67 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=67 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=68 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=68 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=69 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=69 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=70 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=70 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=71 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=71 state=STAGED code=PREPARE message=PREPARE
-[03:56:18] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=72 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=72 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=73 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=73 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=74 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=74 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=75 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=75 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=76 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=76 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=77 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=77 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=78 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=78 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=79 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=79 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=80 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=80 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=81 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=81 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=82 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=82 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=83 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=83 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=84 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=84 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=85 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=85 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=86 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=86 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=87 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=87 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=88 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=88 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=89 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=89 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=90 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=90 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=91 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=91 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=92 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=92 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=93 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=93 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=94 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=94 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=95 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=95 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=96 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=96 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=97 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=97 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=98 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=98 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=99 state=ACTIVE code=COMMIT message=COMMIT
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=99 state=STAGED code=PREPARE message=PREPARE
-[03:56:19] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=100 state=ACTIVE code=COMMIT message=COMMIT
-PluginStructuralReloadLeakBaselineE2ETest: 100 alternating 1.0/2.0 reloads took 1975ms
-[03:56:20] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=100 state=DRAINING code=DRAIN message=DRAIN
-[03:56:20] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=100 state=LOGICALLY_UNLOADED code=UNLOAD message=UNLOAD
-[03:56:20] [main/INFO] [bbs-particles/]: [bbs-particles] unregistered API 2.0 particle component 'leak_fixture_component'
+[04:18:06] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=1 state=STAGED code=PREPARE message=PREPARE
+[04:18:06] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=1 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:06] [main/INFO] [bbs-particles/]: [bbs-particles] registered API 2.0 particle component 'leak_fixture_component' (leakfixture.LeakParticleComponent)
+[04:18:06] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=1 state=STAGED code=PREPARE message=PREPARE
+[04:18:06] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=2 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:06] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=2 state=STAGED code=PREPARE message=PREPARE
+[04:18:06] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=3 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:06] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=3 state=STAGED code=PREPARE message=PREPARE
+[04:18:06] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=4 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:06] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=4 state=STAGED code=PREPARE message=PREPARE
+[04:18:06] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=5 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:06] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=5 state=STAGED code=PREPARE message=PREPARE
+[04:18:06] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=6 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=6 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=7 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=7 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=8 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=8 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=9 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=9 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=10 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=10 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=11 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=11 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=12 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=12 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=13 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=13 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=14 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=14 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=15 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=15 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=16 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=16 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=17 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=17 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=18 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=18 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=19 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=19 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=20 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=20 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=21 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=21 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=22 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=22 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=23 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=23 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=24 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=24 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=25 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=25 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=26 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=26 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=27 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=27 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=28 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=28 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=29 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=29 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=30 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=30 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=31 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=31 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=32 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=32 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=33 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=33 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=34 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=34 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=35 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=35 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=36 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=36 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=37 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=37 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=38 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=38 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=39 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=39 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=40 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=40 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=41 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=41 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=42 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=42 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=43 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=43 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=44 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=44 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=45 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=45 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=46 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=46 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=47 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=47 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=48 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=48 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=49 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=49 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=50 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=50 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=51 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=51 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=52 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=52 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=53 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=53 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=54 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=54 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=55 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=55 state=STAGED code=PREPARE message=PREPARE
+[04:18:07] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=56 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=56 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=57 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=57 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=58 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=58 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=59 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=59 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=60 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=60 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=61 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=61 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=62 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=62 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=63 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=63 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=64 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=64 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=65 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=65 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=66 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=66 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=67 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=67 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=68 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=68 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=69 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=69 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=70 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=70 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=71 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=71 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=72 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=72 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=73 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=73 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=74 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=74 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=75 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=75 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=76 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=76 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=77 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=77 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=78 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=78 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=79 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=79 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=80 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=80 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=81 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=81 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=82 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=82 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=83 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=83 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=84 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=84 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=85 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=85 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=86 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=86 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=87 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=87 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=88 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=88 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=89 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=89 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=90 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=90 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=91 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=91 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=92 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=92 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=93 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=93 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=94 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=94 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=95 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=95 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=96 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=96 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=97 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=97 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=98 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=98 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=99 state=ACTIVE code=COMMIT message=COMMIT
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=99 state=STAGED code=PREPARE message=PREPARE
+[04:18:08] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=100 state=ACTIVE code=COMMIT message=COMMIT
+PluginStructuralReloadLeakBaselineE2ETest: 100 alternating 1.0/2.0 reloads took 1986ms
+[04:18:09] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=100 state=DRAINING code=DRAIN message=DRAIN
+[04:18:09] [BBS plugin lifecycle/INFO] [bbs-plugin-runtime/]: [bbs-plugin] id=leakfixture generation=100 state=LOGICALLY_UNLOADED code=UNLOAD message=UNLOAD
+[04:18:09] [main/INFO] [bbs-particles/]: [bbs-particles] unregistered API 2.0 particle component 'leak_fixture_component'
 PluginStructuralReloadLeakBaselineE2ETest: registration faces, particle tables and classloaders all returned to baseline
 FilmCollaborationGenerationTest: all tests passed
 PluginHotReloadTestSuite: all hot-plugin gates passed
@@ -701,29 +701,27 @@ PluginHotReloadTestSuite: all hot-plugin gates passed
 > Task :replayKeyframeTestClasses UP-TO-DATE
 
 > Task :testReplayKeyframeConsistency
-[03:56:25] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:25] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:25] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:25] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:25] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:25] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:25] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:25] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:25] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:25] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:25] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:25] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:25] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:25] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:25] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:25] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:25] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:12] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:12] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:12] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:12] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:12] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:12] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:12] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:12] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:12] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:12] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:12] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:12] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:12] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:12] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:12] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:12] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:12] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
 [bbs] Keyframe channel "foreign_channel" has unknown value type "myaddon:custom_factory"; its keyframes are left out.
 AssetProviderParityTest passed
-[03:56:25] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:12] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
 Failed to load BBS file: assets:models/first/model.bbs.json
-Model "first" was loaded!
-Model "second" was loaded!
 java.io.FileNotFoundException: Asset assets:models/first/model.vox couldn't be found!
 	at mchorse.bbs_mod.resources.AssetProvider.getAsset(AssetProvider.java:149)
 	at mchorse.bbs_mod.cubic.model.loaders.VoxModelLoader.load(VoxModelLoader.java:33)
@@ -748,16 +746,18 @@ java.io.FileNotFoundException: Asset assets:models/after_unregister/model.vox co
 	at mchorse.bbs_mod.ui.model_editor.ModelEditorMigrationTest.runAll(ModelEditorMigrationTest.java:71)
 	at mchorse.bbs_mod.ui.film.replays.ReplayIndexRemappingTest.main(ReplayIndexRemappingTest.java:147)
 Model "after_unregister" wasn't loaded properly, or was loaded with no top level groups!
+Model "first" was loaded!
+Model "second" was loaded!
 Pose visibility checks passed
 Model editor migration tests passed
-[03:56:26] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:26] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:26] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:26] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:26] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:26] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:26] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:26] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:13] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:13] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:13] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:13] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:13] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:13] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:13] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:13] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
 Replay folder shared owner tests passed
 AutoKeyframeUndoTest passed
 FormStorageParityTest passed
@@ -765,13 +765,13 @@ FormRenderRuntimeParityTest passed
 FormPaletteParityTest passed
 BodyPartTreeParityTest passed
 FaceSetupParityTest passed
-[03:56:26] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:26] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:26] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
-[03:56:26] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:13] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:13] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:13] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
+[04:18:13] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "" points at body part [] which does not exist; leaving the orphan as is
 FilmEditTargetParityTest passed
 TextureEditorParity: animation sidecar, shared actions, layout persistence and model picker passed
-[03:56:26] [main/WARN] [bbs-video-export/]: [BBS-SEM] topic=ffmpeg.process phase=launch result=failed error_class=java.io.IOException
+[04:18:13] [main/WARN] [bbs-video-export/]: [BBS-SEM] topic=ffmpeg.process phase=launch result=failed error_class=java.io.IOException
 UtilsRangeParityTest passed
 [bbs] Keyframe channel "abcd1234/sample:mass" has unknown value type "missing:factory"; its keyframes are left out.
 PublicRenderContracts: ownership, overlays, film lifecycle, editor factories and early addon registration passed
@@ -783,7 +783,7 @@ Replay/keyframe consistency tests passed
 > Task :dataMigrationTestClasses UP-TO-DATE
 
 > Task :testSaveVersionMigration
-[03:56:28] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "99/pose" points at body part [99] which does not exist; leaving the orphan as is
+[04:18:15] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Track key "99/pose" points at body part [99] which does not exist; leaving the orphan as is
 PASS: nested tracks and states
 PASS: anchor target and camera references
 PASS: independent reads
@@ -791,9 +791,9 @@ PASS: idempotence
 PASS: legacy bodyParts anchors
 PASS: duplicate saved ids
 PASS: partially converted references
-[03:56:28] [main/WARN] [mc.bb.da.mi.FilmStableIds/]: Anchor points at replay [99] which does not exist; unanchoring
+[04:18:15] [main/WARN] [mc.bb.da.mi.FilmStableIds/]: Anchor points at replay [99] which does not exist; unanchoring
 PASS: missing targets
-[03:56:28] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Cannot migrate track "0/pose" to "abcdef01/pose": both exist; keeping both
+[04:18:15] [main/WARN] [mc.bb.da.mi.FormStableIds/]: Cannot migrate track "0/pose" to "abcdef01/pose": both exist; keeping both
 PASS: track rename collision
 PASS: replay preset and axes attachment
 PASS: binary round trip and list edits
@@ -812,28 +812,28 @@ SoundAcousticsTest: all tests passed
 > Task :themeCoreTestClasses UP-TO-DATE
 
 > Task :testThemeCore
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "a": circular base chain at "a", ignoring the rest of the chain
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "t0": base chain is deeper than 4, ignoring the rest of the chain
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad": color "chrome" has invalid value "#12", keeping the inherited color
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad": color "primary" has invalid value "not-a-color", keeping the inherited color
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad": motion "overlay" uses unknown easing "warp-speed", falling back to sine_out
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad-tokens": color "field_fill" has invalid value "bad", keeping the inherited color
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad-tokens": color "scrollbar_shadow" has invalid value "#1", keeping the inherited color
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "spring": motion "hover" has invalid response "fast", falling back to 0.3
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "spring": motion "hover" has invalid damping "soft", falling back to 0.9
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "spring": motion "context_menu" uses unknown type "warp", falling back to ease
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "future": unsupported format 99 (this version supports format 1)
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "missing-format": unsupported format -1 (this version supports format 1)
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "future": unsupported format 99 (this version supports format 1)
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "okay": base theme "future" can't be loaded, continuing with defaults
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "a": circular base chain at "a", ignoring the rest of the chain
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "t0": base chain is deeper than 4, ignoring the rest of the chain
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad": color "chrome" has invalid value "#12", keeping the inherited color
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad": color "primary" has invalid value "not-a-color", keeping the inherited color
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad": motion "overlay" uses unknown easing "warp-speed", falling back to sine_out
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad-tokens": color "field_fill" has invalid value "bad", keeping the inherited color
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad-tokens": color "scrollbar_shadow" has invalid value "#1", keeping the inherited color
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "spring": motion "hover" has invalid response "fast", falling back to 0.3
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "spring": motion "hover" has invalid damping "soft", falling back to 0.9
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "spring": motion "context_menu" uses unknown type "warp", falling back to ease
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "future": unsupported format 99 (this version supports format 1)
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "missing-format": unsupported format -1 (this version supports format 1)
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "future": unsupported format 99 (this version supports format 1)
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "okay": base theme "future" can't be loaded, continuing with defaults
 ThemeWidgetForegroundTest: all tests passed
 SecondarySurfaceTest: all tests passed
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad": motion "overlay" uses unknown preset "nope", ignoring it
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad": motion "overlay" track "alpha" has invalid from value, keeping 1.0
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad": unknown background_mode "diagonal", keeping STRETCH
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad": decoration 0 has no texture, dropping it
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad": decoration 1 has unknown anchor "somewhere", dropping it
-[03:56:29] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "many": more than 16 decorations, ignoring the rest
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad": motion "overlay" uses unknown preset "nope", ignoring it
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad": motion "overlay" track "alpha" has invalid from value, keeping 1.0
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad": unknown background_mode "diagonal", keeping STRETCH
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad": decoration 0 has no texture, dropping it
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "bad": decoration 1 has unknown anchor "somewhere", dropping it
+[04:18:16] [main/WARN] [mc.bb.ui.th.ThemeParser/]: Theme "many": more than 16 decorations, ignoring the rest
 ThemeCoreTest: all tests passed
 
 > Task :compileUiInputMailboxTestJava UP-TO-DATE
@@ -852,8 +852,8 @@ BBSUiInputDispatcherTest: all tests passed; captured 3 expected failure diagnost
 > Task :uiMirrorDemandTestClasses UP-TO-DATE
 
 > Task :testUiMirrorDemand
-[03:56:35] [main/WARN] [bbs-client-ui-mirror/]: [bbs-client-ui-mirror] quarantined open (slow) listener for addon 'ui-demand-slow-listener' after 75 ms; retrying in 250 ms (0 problems suppressed)
-[03:56:35] [bbs-ui-mirror-ui-demand-throwing-listener-4/WARN] [bbs-client-ui-mirror/]: [bbs-client-ui-mirror] quarantined frame listener for addon 'ui-demand-throwing-listener'; retrying in 250 ms (0 problems suppressed)
+[04:18:22] [main/WARN] [bbs-client-ui-mirror/]: [bbs-client-ui-mirror] quarantined open (slow) listener for addon 'ui-demand-slow-listener' after 75 ms; retrying in 250 ms (0 problems suppressed)
+[04:18:22] [bbs-ui-mirror-ui-demand-throwing-listener-4/WARN] [bbs-client-ui-mirror/]: [bbs-client-ui-mirror] quarantined frame listener for addon 'ui-demand-throwing-listener'; retrying in 250 ms (0 problems suppressed)
 java.lang.IllegalStateException: deterministic listener failure
 	at mchorse.bbs_mod.client.ui.mirror.BBSUiMirrorDemandTest$4.onFrame(BBSUiMirrorDemandTest.java:319) ~[uiMirrorDemandTest/:?] {}
 	at mchorse.bbs_mod.client.ui.mirror.BBSUiMirrorRegistry$FrameDelivery.invoke(BBSUiMirrorRegistry.java:1297) ~[client/:?] {}
@@ -863,7 +863,7 @@ java.lang.IllegalStateException: deterministic listener failure
 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144) ~[?:?] {}
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642) ~[?:?] {}
 	at java.base/java.lang.Thread.run(Thread.java:1583) [?:?] {}
-[03:56:35] [bbs-ui-mirror-ui-failure-bare-error-5/WARN] [bbs-client-ui-mirror/]: [bbs-client-ui-mirror] quarantined frame listener for addon 'ui-failure-bare-error'; retrying in 250 ms (0 problems suppressed)
+[04:18:22] [bbs-ui-mirror-ui-failure-bare-error-5/WARN] [bbs-client-ui-mirror/]: [bbs-client-ui-mirror] quarantined frame listener for addon 'ui-failure-bare-error'; retrying in 250 ms (0 problems suppressed)
 java.lang.AssertionError: deterministic bare Error from addon frame callback
 	at mchorse.bbs_mod.client.ui.mirror.BBSUiMirrorFailureRecoveryTest$1.onFrame(BBSUiMirrorFailureRecoveryTest.java:79) ~[uiMirrorDemandTest/:?] {}
 	at mchorse.bbs_mod.client.ui.mirror.BBSUiMirrorRegistry$FrameDelivery.invoke(BBSUiMirrorRegistry.java:1297) ~[client/:?] {}
@@ -873,7 +873,7 @@ java.lang.AssertionError: deterministic bare Error from addon frame callback
 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144) ~[?:?] {}
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642) ~[?:?] {}
 	at java.base/java.lang.Thread.run(Thread.java:1583) [?:?] {}
-[03:56:35] [bbs-ui-mirror-ui-failure-fatal-error-6/WARN] [bbs-client-ui-mirror/]: [bbs-client-ui-mirror] quarantined frame listener for addon 'ui-failure-fatal-error'; retrying in 250 ms (0 problems suppressed)
+[04:18:22] [bbs-ui-mirror-ui-failure-fatal-error-6/WARN] [bbs-client-ui-mirror/]: [bbs-client-ui-mirror] quarantined frame listener for addon 'ui-failure-fatal-error'; retrying in 250 ms (0 problems suppressed)
 java.lang.StackOverflowError: synthetic fatal error
 	at mchorse.bbs_mod.client.ui.mirror.BBSUiMirrorFailureRecoveryTest$2.onFrame(BBSUiMirrorFailureRecoveryTest.java:152) ~[uiMirrorDemandTest/:?] {}
 	at mchorse.bbs_mod.client.ui.mirror.BBSUiMirrorRegistry$FrameDelivery.invoke(BBSUiMirrorRegistry.java:1297) ~[client/:?] {}
@@ -944,5 +944,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.8.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 1m 10s
-90 actionable tasks: 33 executed, 57 up-to-date
+BUILD SUCCESSFUL in 1m 6s
+90 actionable tasks: 34 executed, 56 up-to-date

@@ -1,8 +1,8 @@
 {
-  "commit": "c8d968d302d4ab3cced0257d35f0358ade67fbc4",
+  "commit": "95611c5e87e830d5946abecd6b1d0ab5b718b4d8",
   "machine": "m_agraxbibu3owstzhzm4pidiite",
   "status": "passed",
-  "started_utc": "2026-12-10T03:55:27.117693+00:00",
+  "started_utc": "2026-12-10T04:17:18.738285+00:00",
   "command": [
     "bash",
     "./gradlew",
@@ -19,7 +19,7 @@
   ],
   "checkout": "/data/workspace/fs27-followup-20261210",
   "exit_code": 0,
-  "head_after": "c8d968d302d4ab3cced0257d35f0358ade67fbc4",
+  "head_after": "95611c5e87e830d5946abecd6b1d0ab5b718b4d8",
   "worktree_status": "",
   "executed_test_tasks": [
     ":testAddonLifecycle",
@@ -53,23 +53,22 @@
     ":testWeldGeometryCache"
   ],
   "api_check_executed": true,
-  "log_sha256": "c3c9fc6923e4fae752b185916699fec719e1a16375c010fde1d02fab959177e1",
+  "log_sha256": "77571194cc8822bdb1ec5a6a8f841b8bdf94ab0268e9b660094496f6feea7531",
   "artifact": {
     "path": "/data/workspace/fs27-followup-20261210/build/libs/BBS_FSR_beta_v0.0.11.jar",
-    "bytes": 13129564,
-    "sha256": "f921483dac6c314da935ef92fc1f8ee7d2fcbc6b549039637e6962490c145528"
+    "bytes": 13129481,
+    "sha256": "b833ca26027543f5f1b41bd20635db4d15b74a168799a24a4c45eca6fc7e17fd"
   },
   "packaged_new_classes": [
     "mchorse/bbs_mod/mixin/client/RenderStateShardMixin.class",
     "mchorse/bbs_mod/ui/framework/elements/input/drag/UniformScaleDrag.class"
   ],
   "packaged_mixin_registered": true,
-  "finished_utc": "2026-12-10T03:56:38.353670+00:00",
+  "finished_utc": "2026-12-10T04:18:24.989778+00:00",
   "tests_or_fixtures_changed": false,
-  "runtime_gui_gl_verified": false,
-  "runtime_iris_verified": false,
   "source_review_performed": false,
-  "upstream_base": "da84e5f8fa1dcb49faffcc310aa2b80013fab99f",
-  "upstream_target": "d697ac7db01ef6af2dea93681f0e3e7387913f77",
-  "remaining_upstream_commits_implemented": 7
+  "runtime_client_world_smoke_passed": true,
+  "runtime_validation": "runtime/runtime-status.json",
+  "runtime_full_gui_gl_acceptance_verified": false,
+  "runtime_iris_shaderpack_verified": false
 }

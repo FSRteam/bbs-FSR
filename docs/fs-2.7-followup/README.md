@@ -20,13 +20,14 @@ The user requested direct implementation without another source review.
 | `24381220` | Export glint and recorder clock |
 | `cc9987d0` | Final Gizmo scale and guide behavior |
 | `c8d968d3` | Additive fallback for an unusable viewport |
+| `95611c5e` | Pixel-text shader compatibility found during world validation |
 
 [commits.csv](commits.csv) maps all seven source commits, including both merges.
 [contracts.md](contracts.md) records the actual boundaries and fallback behavior.
 
 ## Validation and artifact
 
-Exact code SHA: `c8d968d302d4ab3cced0257d35f0358ade67fbc4`.
+Latest validated code SHA: `95611c5e87e830d5946abecd6b1d0ab5b718b4d8`.
 On the previously authorized box, the bundled Gradle wrapper completed
 `check build apiCheck jar` successfully, with all 29 existing custom test tasks
 actually executed. Tests, fixtures, API snapshots, platform identity and FSR
@@ -37,13 +38,19 @@ The JAR contains `RenderStateShardMixin` and `UniformScaleDrag`, with the Mixin
 registered in `bbs.client.mixins.json`. Its injection target was confirmed as the
 `Util.getMillis()` invocation in Mojmap `RenderStateShard.setupGlintTexturing(float)`.
 
-Artifact: `BBS_FSR_beta_v0.0.11.jar`, 13,129,564 bytes.
-SHA-256: `f921483dac6c314da935ef92fc1f8ee7d2fcbc6b549039637e6962490c145528`.
+Artifact: `BBS_FSR_beta_v0.0.11.jar`, 13,129,481 bytes.
+SHA-256: `b833ca26027543f5f1b41bd20635db4d15b74a168799a24a4c45eca6fc7e17fd`.
 Local artifact: `/home/fsrsrc/fs27-followup-20261210/build/libs/BBS_FSR_beta_v0.0.11.jar`.
 The [build receipt](validation/build-status.json) and [log](validation/build.log)
 bind these results to the tested code SHA. Later documentation-only commits do
 not change the tested source tree.
 
-Real GUI/GL, device and Iris acceptance was not performed. PR #35 and master
-remain unmerged. The original 676-commit migration and independent review archive
-are preserved.
+[Client/world smoke validation](runtime-validation.md) now confirms real client
+startup, saved-world entry, an equipped enchanted sword, FSR dashboard opening and
+normal save/quit on box. The run found and fixed two pixel-text shader fog signatures;
+relaunch no longer reported shader compiler errors. See the [world](runtime/verified-world.png),
+[F3](runtime/verified-world-f3.png), [dashboard](runtime/verified-dashboard.png), and
+[runtime receipt](runtime/runtime-status.json). This used Mesa software rendering,
+Iris/Sodium loaded, with no shaderpack selected. Full export/Gizmo/multiview and
+physical-device/shaderpack acceptance remain separate. PR #35 and master remain
+unmerged; the original migration and independent review archive are preserved.

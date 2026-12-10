@@ -18,8 +18,25 @@ IViewRotMat declarations and JSON uniform entries are removed together.
 This fixes a concrete GPU shader compilation failure outside the seven source
 commits, discovered by the requested runtime check. Tests and fixtures are unchanged.
 
-The updated source will be committed/pushed, checked on the exact box SHA, and
-launched again into the saved validation world before this smoke result is closed.
+## Verified relaunch
+
+Exact updated code `95611c5e87e830d5946abecd6b1d0ab5b718b4d8` passed
+`check build apiCheck jar`, with all 29 existing custom checks actually executing.
+The bundled `runClient` task then reopened the same saved world using Minecraft's
+quick-play argument. The equipped enchanted sword survived the restart. The FSR
+dashboard rendered, and neither `fog_distance` nor shader-compiler errors occurred.
+The captured F3 frame showed 49 FPS and an active integrated server.
+
+The game menu saved all dimensions and returned to the title screen. The title
+screen's Quit Game action exited normally; `runClient` returned 0 and reported
+BUILD SUCCESSFUL. [The runtime receipt](runtime/runtime-status.json) binds the
+world, F3 and dashboard screenshots plus the log to the exact source commit.
+
+The first client was ended through an X11 window-destruction command, causing a
+BadDrawable error at shutdown. The final relaunch used the game's normal save/quit
+flow; that shutdown error did not recur.
+
 Full export timing, Gizmo manipulation, multiple views, physical audio devices and
 shaderpack rendering are separate from client/world startup. The box lacks the
-native flite narrator library and a usable physical OpenAL output device.
+native flite narrator library and a usable physical OpenAL output device. The final
+launch used the OpenAL null backend; this does not verify physical audio output.
