@@ -1,0 +1,1111 @@
+Compiled from "RenderStateShard.java"
+public abstract class net.minecraft.client.renderer.RenderStateShard {
+  public static final float VIEW_SCALE_Z_EPSILON;
+
+  public static final double MAX_ENCHANTMENT_GLINT_SPEED_MILLIS;
+
+  public final java.lang.String name;
+
+  public final java.lang.Runnable setupState;
+
+  public final java.lang.Runnable clearState;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$TransparencyStateShard NO_TRANSPARENCY;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$TransparencyStateShard ADDITIVE_TRANSPARENCY;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$TransparencyStateShard LIGHTNING_TRANSPARENCY;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$TransparencyStateShard GLINT_TRANSPARENCY;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$TransparencyStateShard CRUMBLING_TRANSPARENCY;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$TransparencyStateShard TRANSLUCENT_TRANSPARENCY;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard NO_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard POSITION_COLOR_LIGHTMAP_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard POSITION_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard POSITION_TEX_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard POSITION_COLOR_TEX_LIGHTMAP_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard POSITION_COLOR_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_SOLID_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_CUTOUT_MIPPED_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_CUTOUT_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_TRANSLUCENT_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_TRANSLUCENT_MOVING_BLOCK_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_ARMOR_CUTOUT_NO_CULL_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_ENTITY_SOLID_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_ENTITY_CUTOUT_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_ENTITY_CUTOUT_NO_CULL_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_ENTITY_CUTOUT_NO_CULL_Z_OFFSET_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_ENTITY_TRANSLUCENT_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_ENTITY_SMOOTH_CUTOUT_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_BEACON_BEAM_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_ENTITY_DECAL_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_ENTITY_NO_OUTLINE_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_ENTITY_SHADOW_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_ENTITY_ALPHA_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_EYES_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_ENERGY_SWIRL_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_LEASH_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_WATER_MASK_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_OUTLINE_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_ARMOR_ENTITY_GLINT_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_GLINT_TRANSLUCENT_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_GLINT_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_ENTITY_GLINT_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_ENTITY_GLINT_DIRECT_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_CRUMBLING_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_TEXT_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_TEXT_BACKGROUND_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_TEXT_INTENSITY_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_TEXT_SEE_THROUGH_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_TEXT_BACKGROUND_SEE_THROUGH_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_TEXT_INTENSITY_SEE_THROUGH_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_LIGHTNING_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_TRIPWIRE_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_END_PORTAL_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_END_GATEWAY_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_CLOUDS_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_LINES_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_GUI_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_GUI_OVERLAY_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_GUI_TEXT_HIGHLIGHT_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_GUI_GHOST_RECIPE_OVERLAY_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ShaderStateShard RENDERTYPE_BREEZE_WIND_SHADER;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$TextureStateShard BLOCK_SHEET_MIPPED;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$TextureStateShard BLOCK_SHEET;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$EmptyTextureStateShard NO_TEXTURE;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$TexturingStateShard DEFAULT_TEXTURING;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$TexturingStateShard GLINT_TEXTURING;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$TexturingStateShard ENTITY_GLINT_TEXTURING;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$LightmapStateShard LIGHTMAP;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$LightmapStateShard NO_LIGHTMAP;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$OverlayStateShard OVERLAY;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$OverlayStateShard NO_OVERLAY;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$CullStateShard CULL;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$CullStateShard NO_CULL;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$DepthTestStateShard NO_DEPTH_TEST;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$DepthTestStateShard EQUAL_DEPTH_TEST;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$DepthTestStateShard LEQUAL_DEPTH_TEST;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$DepthTestStateShard GREATER_DEPTH_TEST;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$WriteMaskStateShard COLOR_DEPTH_WRITE;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$WriteMaskStateShard COLOR_WRITE;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$WriteMaskStateShard DEPTH_WRITE;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$LayeringStateShard NO_LAYERING;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$LayeringStateShard POLYGON_OFFSET_LAYERING;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$LayeringStateShard VIEW_OFFSET_Z_LAYERING;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$OutputStateShard MAIN_TARGET;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$OutputStateShard OUTLINE_TARGET;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$OutputStateShard TRANSLUCENT_TARGET;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$OutputStateShard PARTICLES_TARGET;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$OutputStateShard WEATHER_TARGET;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$OutputStateShard CLOUDS_TARGET;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$OutputStateShard ITEM_ENTITY_TARGET;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$LineStateShard DEFAULT_LINE;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ColorLogicStateShard NO_COLOR_LOGIC;
+
+  public static final net.minecraft.client.renderer.RenderStateShard$ColorLogicStateShard OR_REVERSE_COLOR_LOGIC;
+
+  public net.minecraft.client.renderer.RenderStateShard(java.lang.String, java.lang.Runnable, java.lang.Runnable);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: aload_1
+       6: putfield      #7                  // Field name:Ljava/lang/String;
+       9: aload_0
+      10: aload_2
+      11: putfield      #13                 // Field setupState:Ljava/lang/Runnable;
+      14: aload_0
+      15: aload_3
+      16: putfield      #17                 // Field clearState:Ljava/lang/Runnable;
+      19: return
+
+  public void setupRenderState();
+    Code:
+       0: aload_0
+       1: getfield      #13                 // Field setupState:Ljava/lang/Runnable;
+       4: invokeinterface #20,  1           // InterfaceMethod java/lang/Runnable.run:()V
+       9: return
+
+  public void clearRenderState();
+    Code:
+       0: aload_0
+       1: getfield      #17                 // Field clearState:Ljava/lang/Runnable;
+       4: invokeinterface #20,  1           // InterfaceMethod java/lang/Runnable.run:()V
+       9: return
+
+  public java.lang.String toString();
+    Code:
+       0: aload_0
+       1: getfield      #7                  // Field name:Ljava/lang/String;
+       4: areturn
+
+  public static void setupGlintTexturing(float);
+    Code:
+       0: invokestatic  #25                 // Method net/minecraft/Util.getMillis:()J
+       3: l2d
+       4: invokestatic  #31                 // Method net/minecraft/client/Minecraft.getInstance:()Lnet/minecraft/client/Minecraft;
+       7: getfield      #37                 // Field net/minecraft/client/Minecraft.options:Lnet/minecraft/client/Options;
+      10: invokevirtual #41                 // Method net/minecraft/client/Options.glintSpeed:()Lnet/minecraft/client/OptionInstance;
+      13: invokevirtual #47                 // Method net/minecraft/client/OptionInstance.get:()Ljava/lang/Object;
+      16: checkcast     #53                 // class java/lang/Double
+      19: invokevirtual #55                 // Method java/lang/Double.doubleValue:()D
+      22: dmul
+      23: ldc2_w        #59                 // double 8.0d
+      26: dmul
+      27: d2l
+      28: lstore_1
+      29: lload_1
+      30: ldc2_w        #61                 // long 110000l
+      33: lrem
+      34: l2f
+      35: ldc           #63                 // float 110000.0f
+      37: fdiv
+      38: fstore_3
+      39: lload_1
+      40: ldc2_w        #64                 // long 30000l
+      43: lrem
+      44: l2f
+      45: ldc           #66                 // float 30000.0f
+      47: fdiv
+      48: fstore        4
+      50: new           #67                 // class org/joml/Matrix4f
+      53: dup
+      54: invokespecial #69                 // Method org/joml/Matrix4f."<init>":()V
+      57: fload_3
+      58: fneg
+      59: fload         4
+      61: fconst_0
+      62: invokevirtual #70                 // Method org/joml/Matrix4f.translation:(FFF)Lorg/joml/Matrix4f;
+      65: astore        5
+      67: aload         5
+      69: ldc           #76                 // float 0.17453292f
+      71: invokevirtual #77                 // Method org/joml/Matrix4f.rotateZ:(F)Lorg/joml/Matrix4f;
+      74: fload_0
+      75: invokevirtual #81                 // Method org/joml/Matrix4f.scale:(F)Lorg/joml/Matrix4f;
+      78: pop
+      79: aload         5
+      81: invokestatic  #84                 // Method com/mojang/blaze3d/systems/RenderSystem.setTextureMatrix:(Lorg/joml/Matrix4f;)V
+      84: return
+
+  private static void lambda$static$41();
+    Code:
+       0: invokestatic  #90                 // Method com/mojang/blaze3d/systems/RenderSystem.disableColorLogicOp:()V
+       3: return
+
+  private static void lambda$static$40();
+    Code:
+       0: invokestatic  #93                 // Method com/mojang/blaze3d/systems/RenderSystem.enableColorLogicOp:()V
+       3: getstatic     #96                 // Field com/mojang/blaze3d/platform/GlStateManager$LogicOp.OR_REVERSE:Lcom/mojang/blaze3d/platform/GlStateManager$LogicOp;
+       6: invokestatic  #102                // Method com/mojang/blaze3d/systems/RenderSystem.logicOp:(Lcom/mojang/blaze3d/platform/GlStateManager$LogicOp;)V
+       9: return
+
+  private static void lambda$static$39();
+    Code:
+       0: return
+
+  private static void lambda$static$38();
+    Code:
+       0: invokestatic  #90                 // Method com/mojang/blaze3d/systems/RenderSystem.disableColorLogicOp:()V
+       3: return
+
+  private static void lambda$static$37();
+    Code:
+       0: invokestatic  #106                // Method net/minecraft/client/Minecraft.useShaderTransparency:()Z
+       3: ifeq          16
+       6: invokestatic  #31                 // Method net/minecraft/client/Minecraft.getInstance:()Lnet/minecraft/client/Minecraft;
+       9: invokevirtual #110                // Method net/minecraft/client/Minecraft.getMainRenderTarget:()Lcom/mojang/blaze3d/pipeline/RenderTarget;
+      12: iconst_0
+      13: invokevirtual #114                // Method com/mojang/blaze3d/pipeline/RenderTarget.bindWrite:(Z)V
+      16: return
+
+  private static void lambda$static$36();
+    Code:
+       0: invokestatic  #106                // Method net/minecraft/client/Minecraft.useShaderTransparency:()Z
+       3: ifeq          19
+       6: invokestatic  #31                 // Method net/minecraft/client/Minecraft.getInstance:()Lnet/minecraft/client/Minecraft;
+       9: getfield      #120                // Field net/minecraft/client/Minecraft.levelRenderer:Lnet/minecraft/client/renderer/LevelRenderer;
+      12: invokevirtual #124                // Method net/minecraft/client/renderer/LevelRenderer.getItemEntityTarget:()Lcom/mojang/blaze3d/pipeline/RenderTarget;
+      15: iconst_0
+      16: invokevirtual #114                // Method com/mojang/blaze3d/pipeline/RenderTarget.bindWrite:(Z)V
+      19: return
+
+  private static void lambda$static$35();
+    Code:
+       0: invokestatic  #106                // Method net/minecraft/client/Minecraft.useShaderTransparency:()Z
+       3: ifeq          16
+       6: invokestatic  #31                 // Method net/minecraft/client/Minecraft.getInstance:()Lnet/minecraft/client/Minecraft;
+       9: invokevirtual #110                // Method net/minecraft/client/Minecraft.getMainRenderTarget:()Lcom/mojang/blaze3d/pipeline/RenderTarget;
+      12: iconst_0
+      13: invokevirtual #114                // Method com/mojang/blaze3d/pipeline/RenderTarget.bindWrite:(Z)V
+      16: return
+
+  private static void lambda$static$34();
+    Code:
+       0: invokestatic  #106                // Method net/minecraft/client/Minecraft.useShaderTransparency:()Z
+       3: ifeq          19
+       6: invokestatic  #31                 // Method net/minecraft/client/Minecraft.getInstance:()Lnet/minecraft/client/Minecraft;
+       9: getfield      #120                // Field net/minecraft/client/Minecraft.levelRenderer:Lnet/minecraft/client/renderer/LevelRenderer;
+      12: invokevirtual #129                // Method net/minecraft/client/renderer/LevelRenderer.getCloudsTarget:()Lcom/mojang/blaze3d/pipeline/RenderTarget;
+      15: iconst_0
+      16: invokevirtual #114                // Method com/mojang/blaze3d/pipeline/RenderTarget.bindWrite:(Z)V
+      19: return
+
+  private static void lambda$static$33();
+    Code:
+       0: invokestatic  #106                // Method net/minecraft/client/Minecraft.useShaderTransparency:()Z
+       3: ifeq          16
+       6: invokestatic  #31                 // Method net/minecraft/client/Minecraft.getInstance:()Lnet/minecraft/client/Minecraft;
+       9: invokevirtual #110                // Method net/minecraft/client/Minecraft.getMainRenderTarget:()Lcom/mojang/blaze3d/pipeline/RenderTarget;
+      12: iconst_0
+      13: invokevirtual #114                // Method com/mojang/blaze3d/pipeline/RenderTarget.bindWrite:(Z)V
+      16: return
+
+  private static void lambda$static$32();
+    Code:
+       0: invokestatic  #106                // Method net/minecraft/client/Minecraft.useShaderTransparency:()Z
+       3: ifeq          19
+       6: invokestatic  #31                 // Method net/minecraft/client/Minecraft.getInstance:()Lnet/minecraft/client/Minecraft;
+       9: getfield      #120                // Field net/minecraft/client/Minecraft.levelRenderer:Lnet/minecraft/client/renderer/LevelRenderer;
+      12: invokevirtual #132                // Method net/minecraft/client/renderer/LevelRenderer.getWeatherTarget:()Lcom/mojang/blaze3d/pipeline/RenderTarget;
+      15: iconst_0
+      16: invokevirtual #114                // Method com/mojang/blaze3d/pipeline/RenderTarget.bindWrite:(Z)V
+      19: return
+
+  private static void lambda$static$31();
+    Code:
+       0: invokestatic  #106                // Method net/minecraft/client/Minecraft.useShaderTransparency:()Z
+       3: ifeq          16
+       6: invokestatic  #31                 // Method net/minecraft/client/Minecraft.getInstance:()Lnet/minecraft/client/Minecraft;
+       9: invokevirtual #110                // Method net/minecraft/client/Minecraft.getMainRenderTarget:()Lcom/mojang/blaze3d/pipeline/RenderTarget;
+      12: iconst_0
+      13: invokevirtual #114                // Method com/mojang/blaze3d/pipeline/RenderTarget.bindWrite:(Z)V
+      16: return
+
+  private static void lambda$static$30();
+    Code:
+       0: invokestatic  #106                // Method net/minecraft/client/Minecraft.useShaderTransparency:()Z
+       3: ifeq          19
+       6: invokestatic  #31                 // Method net/minecraft/client/Minecraft.getInstance:()Lnet/minecraft/client/Minecraft;
+       9: getfield      #120                // Field net/minecraft/client/Minecraft.levelRenderer:Lnet/minecraft/client/renderer/LevelRenderer;
+      12: invokevirtual #135                // Method net/minecraft/client/renderer/LevelRenderer.getParticlesTarget:()Lcom/mojang/blaze3d/pipeline/RenderTarget;
+      15: iconst_0
+      16: invokevirtual #114                // Method com/mojang/blaze3d/pipeline/RenderTarget.bindWrite:(Z)V
+      19: return
+
+  private static void lambda$static$29();
+    Code:
+       0: invokestatic  #106                // Method net/minecraft/client/Minecraft.useShaderTransparency:()Z
+       3: ifeq          16
+       6: invokestatic  #31                 // Method net/minecraft/client/Minecraft.getInstance:()Lnet/minecraft/client/Minecraft;
+       9: invokevirtual #110                // Method net/minecraft/client/Minecraft.getMainRenderTarget:()Lcom/mojang/blaze3d/pipeline/RenderTarget;
+      12: iconst_0
+      13: invokevirtual #114                // Method com/mojang/blaze3d/pipeline/RenderTarget.bindWrite:(Z)V
+      16: return
+
+  private static void lambda$static$28();
+    Code:
+       0: invokestatic  #106                // Method net/minecraft/client/Minecraft.useShaderTransparency:()Z
+       3: ifeq          19
+       6: invokestatic  #31                 // Method net/minecraft/client/Minecraft.getInstance:()Lnet/minecraft/client/Minecraft;
+       9: getfield      #120                // Field net/minecraft/client/Minecraft.levelRenderer:Lnet/minecraft/client/renderer/LevelRenderer;
+      12: invokevirtual #138                // Method net/minecraft/client/renderer/LevelRenderer.getTranslucentTarget:()Lcom/mojang/blaze3d/pipeline/RenderTarget;
+      15: iconst_0
+      16: invokevirtual #114                // Method com/mojang/blaze3d/pipeline/RenderTarget.bindWrite:(Z)V
+      19: return
+
+  private static void lambda$static$27();
+    Code:
+       0: invokestatic  #31                 // Method net/minecraft/client/Minecraft.getInstance:()Lnet/minecraft/client/Minecraft;
+       3: invokevirtual #110                // Method net/minecraft/client/Minecraft.getMainRenderTarget:()Lcom/mojang/blaze3d/pipeline/RenderTarget;
+       6: iconst_0
+       7: invokevirtual #114                // Method com/mojang/blaze3d/pipeline/RenderTarget.bindWrite:(Z)V
+      10: return
+
+  private static void lambda$static$26();
+    Code:
+       0: invokestatic  #31                 // Method net/minecraft/client/Minecraft.getInstance:()Lnet/minecraft/client/Minecraft;
+       3: getfield      #120                // Field net/minecraft/client/Minecraft.levelRenderer:Lnet/minecraft/client/renderer/LevelRenderer;
+       6: invokevirtual #141                // Method net/minecraft/client/renderer/LevelRenderer.entityTarget:()Lcom/mojang/blaze3d/pipeline/RenderTarget;
+       9: iconst_0
+      10: invokevirtual #114                // Method com/mojang/blaze3d/pipeline/RenderTarget.bindWrite:(Z)V
+      13: return
+
+  private static void lambda$static$25();
+    Code:
+       0: return
+
+  private static void lambda$static$24();
+    Code:
+       0: return
+
+  private static void lambda$static$23();
+    Code:
+       0: invokestatic  #144                // Method com/mojang/blaze3d/systems/RenderSystem.getModelViewStack:()Lorg/joml/Matrix4fStack;
+       3: astore_0
+       4: aload_0
+       5: invokevirtual #148                // Method org/joml/Matrix4fStack.popMatrix:()Lorg/joml/Matrix4fStack;
+       8: pop
+       9: invokestatic  #153                // Method com/mojang/blaze3d/systems/RenderSystem.applyModelViewMatrix:()V
+      12: return
+
+  private static void lambda$static$22();
+    Code:
+       0: invokestatic  #144                // Method com/mojang/blaze3d/systems/RenderSystem.getModelViewStack:()Lorg/joml/Matrix4fStack;
+       3: astore_0
+       4: aload_0
+       5: invokevirtual #156                // Method org/joml/Matrix4fStack.pushMatrix:()Lorg/joml/Matrix4fStack;
+       8: pop
+       9: aload_0
+      10: ldc           #159                // float 0.99975586f
+      12: ldc           #159                // float 0.99975586f
+      14: ldc           #159                // float 0.99975586f
+      16: invokevirtual #160                // Method org/joml/Matrix4fStack.scale:(FFF)Lorg/joml/Matrix4f;
+      19: pop
+      20: invokestatic  #153                // Method com/mojang/blaze3d/systems/RenderSystem.applyModelViewMatrix:()V
+      23: return
+
+  private static void lambda$static$21();
+    Code:
+       0: fconst_0
+       1: fconst_0
+       2: invokestatic  #162                // Method com/mojang/blaze3d/systems/RenderSystem.polygonOffset:(FF)V
+       5: invokestatic  #166                // Method com/mojang/blaze3d/systems/RenderSystem.disablePolygonOffset:()V
+       8: return
+
+  private static void lambda$static$20();
+    Code:
+       0: ldc           #169                // float -1.0f
+       2: ldc           #170                // float -10.0f
+       4: invokestatic  #162                // Method com/mojang/blaze3d/systems/RenderSystem.polygonOffset:(FF)V
+       7: invokestatic  #171                // Method com/mojang/blaze3d/systems/RenderSystem.enablePolygonOffset:()V
+      10: return
+
+  private static void lambda$static$19();
+    Code:
+       0: return
+
+  private static void lambda$static$18();
+    Code:
+       0: return
+
+  private static void lambda$static$17();
+    Code:
+       0: invokestatic  #174                // Method com/mojang/blaze3d/systems/RenderSystem.resetTextureMatrix:()V
+       3: return
+
+  private static void lambda$static$16();
+    Code:
+       0: ldc           #177                // float 0.16f
+       2: invokestatic  #178                // Method setupGlintTexturing:(F)V
+       5: return
+
+  private static void lambda$static$15();
+    Code:
+       0: invokestatic  #174                // Method com/mojang/blaze3d/systems/RenderSystem.resetTextureMatrix:()V
+       3: return
+
+  private static void lambda$static$14();
+    Code:
+       0: ldc           #182                // float 8.0f
+       2: invokestatic  #178                // Method setupGlintTexturing:(F)V
+       5: return
+
+  private static void lambda$static$13();
+    Code:
+       0: return
+
+  private static void lambda$static$12();
+    Code:
+       0: return
+
+  private static void lambda$static$11();
+    Code:
+       0: invokestatic  #183                // Method com/mojang/blaze3d/systems/RenderSystem.disableBlend:()V
+       3: invokestatic  #186                // Method com/mojang/blaze3d/systems/RenderSystem.defaultBlendFunc:()V
+       6: return
+
+  private static void lambda$static$10();
+    Code:
+       0: invokestatic  #189                // Method com/mojang/blaze3d/systems/RenderSystem.enableBlend:()V
+       3: getstatic     #192                // Field com/mojang/blaze3d/platform/GlStateManager$SourceFactor.SRC_ALPHA:Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;
+       6: getstatic     #198                // Field com/mojang/blaze3d/platform/GlStateManager$DestFactor.ONE_MINUS_SRC_ALPHA:Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;
+       9: getstatic     #204                // Field com/mojang/blaze3d/platform/GlStateManager$SourceFactor.ONE:Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;
+      12: getstatic     #198                // Field com/mojang/blaze3d/platform/GlStateManager$DestFactor.ONE_MINUS_SRC_ALPHA:Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;
+      15: invokestatic  #207                // Method com/mojang/blaze3d/systems/RenderSystem.blendFuncSeparate:(Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;)V
+      18: return
+
+  private static void lambda$static$9();
+    Code:
+       0: invokestatic  #183                // Method com/mojang/blaze3d/systems/RenderSystem.disableBlend:()V
+       3: invokestatic  #186                // Method com/mojang/blaze3d/systems/RenderSystem.defaultBlendFunc:()V
+       6: return
+
+  private static void lambda$static$8();
+    Code:
+       0: invokestatic  #189                // Method com/mojang/blaze3d/systems/RenderSystem.enableBlend:()V
+       3: getstatic     #211                // Field com/mojang/blaze3d/platform/GlStateManager$SourceFactor.DST_COLOR:Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;
+       6: getstatic     #214                // Field com/mojang/blaze3d/platform/GlStateManager$DestFactor.SRC_COLOR:Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;
+       9: getstatic     #204                // Field com/mojang/blaze3d/platform/GlStateManager$SourceFactor.ONE:Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;
+      12: getstatic     #217                // Field com/mojang/blaze3d/platform/GlStateManager$DestFactor.ZERO:Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;
+      15: invokestatic  #207                // Method com/mojang/blaze3d/systems/RenderSystem.blendFuncSeparate:(Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;)V
+      18: return
+
+  private static void lambda$static$7();
+    Code:
+       0: invokestatic  #183                // Method com/mojang/blaze3d/systems/RenderSystem.disableBlend:()V
+       3: invokestatic  #186                // Method com/mojang/blaze3d/systems/RenderSystem.defaultBlendFunc:()V
+       6: return
+
+  private static void lambda$static$6();
+    Code:
+       0: invokestatic  #189                // Method com/mojang/blaze3d/systems/RenderSystem.enableBlend:()V
+       3: getstatic     #220                // Field com/mojang/blaze3d/platform/GlStateManager$SourceFactor.SRC_COLOR:Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;
+       6: getstatic     #222                // Field com/mojang/blaze3d/platform/GlStateManager$DestFactor.ONE:Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;
+       9: getstatic     #224                // Field com/mojang/blaze3d/platform/GlStateManager$SourceFactor.ZERO:Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;
+      12: getstatic     #222                // Field com/mojang/blaze3d/platform/GlStateManager$DestFactor.ONE:Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;
+      15: invokestatic  #207                // Method com/mojang/blaze3d/systems/RenderSystem.blendFuncSeparate:(Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;)V
+      18: return
+
+  private static void lambda$static$5();
+    Code:
+       0: invokestatic  #183                // Method com/mojang/blaze3d/systems/RenderSystem.disableBlend:()V
+       3: invokestatic  #186                // Method com/mojang/blaze3d/systems/RenderSystem.defaultBlendFunc:()V
+       6: return
+
+  private static void lambda$static$4();
+    Code:
+       0: invokestatic  #189                // Method com/mojang/blaze3d/systems/RenderSystem.enableBlend:()V
+       3: getstatic     #192                // Field com/mojang/blaze3d/platform/GlStateManager$SourceFactor.SRC_ALPHA:Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;
+       6: getstatic     #222                // Field com/mojang/blaze3d/platform/GlStateManager$DestFactor.ONE:Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;
+       9: invokestatic  #226                // Method com/mojang/blaze3d/systems/RenderSystem.blendFunc:(Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;)V
+      12: return
+
+  private static void lambda$static$3();
+    Code:
+       0: invokestatic  #183                // Method com/mojang/blaze3d/systems/RenderSystem.disableBlend:()V
+       3: invokestatic  #186                // Method com/mojang/blaze3d/systems/RenderSystem.defaultBlendFunc:()V
+       6: return
+
+  private static void lambda$static$2();
+    Code:
+       0: invokestatic  #189                // Method com/mojang/blaze3d/systems/RenderSystem.enableBlend:()V
+       3: getstatic     #204                // Field com/mojang/blaze3d/platform/GlStateManager$SourceFactor.ONE:Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;
+       6: getstatic     #222                // Field com/mojang/blaze3d/platform/GlStateManager$DestFactor.ONE:Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;
+       9: invokestatic  #226                // Method com/mojang/blaze3d/systems/RenderSystem.blendFunc:(Lcom/mojang/blaze3d/platform/GlStateManager$SourceFactor;Lcom/mojang/blaze3d/platform/GlStateManager$DestFactor;)V
+      12: return
+
+  private static void lambda$static$1();
+    Code:
+       0: return
+
+  private static void lambda$static$0();
+    Code:
+       0: invokestatic  #183                // Method com/mojang/blaze3d/systems/RenderSystem.disableBlend:()V
+       3: return
+
+  static {};
+    Code:
+       0: new           #230                // class net/minecraft/client/renderer/RenderStateShard$TransparencyStateShard
+       3: dup
+       4: ldc           #232                // String no_transparency
+       6: invokedynamic #234,  0            // InvokeDynamic #0:run:()Ljava/lang/Runnable;
+      11: invokedynamic #237,  0            // InvokeDynamic #1:run:()Ljava/lang/Runnable;
+      16: invokespecial #238                // Method net/minecraft/client/renderer/RenderStateShard$TransparencyStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+      19: putstatic     #241                // Field NO_TRANSPARENCY:Lnet/minecraft/client/renderer/RenderStateShard$TransparencyStateShard;
+      22: new           #230                // class net/minecraft/client/renderer/RenderStateShard$TransparencyStateShard
+      25: dup
+      26: ldc           #245                // String additive_transparency
+      28: invokedynamic #247,  0            // InvokeDynamic #2:run:()Ljava/lang/Runnable;
+      33: invokedynamic #248,  0            // InvokeDynamic #3:run:()Ljava/lang/Runnable;
+      38: invokespecial #238                // Method net/minecraft/client/renderer/RenderStateShard$TransparencyStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+      41: putstatic     #249                // Field ADDITIVE_TRANSPARENCY:Lnet/minecraft/client/renderer/RenderStateShard$TransparencyStateShard;
+      44: new           #230                // class net/minecraft/client/renderer/RenderStateShard$TransparencyStateShard
+      47: dup
+      48: ldc           #252                // String lightning_transparency
+      50: invokedynamic #254,  0            // InvokeDynamic #4:run:()Ljava/lang/Runnable;
+      55: invokedynamic #255,  0            // InvokeDynamic #5:run:()Ljava/lang/Runnable;
+      60: invokespecial #238                // Method net/minecraft/client/renderer/RenderStateShard$TransparencyStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+      63: putstatic     #256                // Field LIGHTNING_TRANSPARENCY:Lnet/minecraft/client/renderer/RenderStateShard$TransparencyStateShard;
+      66: new           #230                // class net/minecraft/client/renderer/RenderStateShard$TransparencyStateShard
+      69: dup
+      70: ldc_w         #259                // String glint_transparency
+      73: invokedynamic #261,  0            // InvokeDynamic #6:run:()Ljava/lang/Runnable;
+      78: invokedynamic #262,  0            // InvokeDynamic #7:run:()Ljava/lang/Runnable;
+      83: invokespecial #238                // Method net/minecraft/client/renderer/RenderStateShard$TransparencyStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+      86: putstatic     #263                // Field GLINT_TRANSPARENCY:Lnet/minecraft/client/renderer/RenderStateShard$TransparencyStateShard;
+      89: new           #230                // class net/minecraft/client/renderer/RenderStateShard$TransparencyStateShard
+      92: dup
+      93: ldc_w         #266                // String crumbling_transparency
+      96: invokedynamic #268,  0            // InvokeDynamic #8:run:()Ljava/lang/Runnable;
+     101: invokedynamic #269,  0            // InvokeDynamic #9:run:()Ljava/lang/Runnable;
+     106: invokespecial #238                // Method net/minecraft/client/renderer/RenderStateShard$TransparencyStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+     109: putstatic     #270                // Field CRUMBLING_TRANSPARENCY:Lnet/minecraft/client/renderer/RenderStateShard$TransparencyStateShard;
+     112: new           #230                // class net/minecraft/client/renderer/RenderStateShard$TransparencyStateShard
+     115: dup
+     116: ldc_w         #273                // String translucent_transparency
+     119: invokedynamic #275,  0            // InvokeDynamic #10:run:()Ljava/lang/Runnable;
+     124: invokedynamic #276,  0            // InvokeDynamic #11:run:()Ljava/lang/Runnable;
+     129: invokespecial #238                // Method net/minecraft/client/renderer/RenderStateShard$TransparencyStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+     132: putstatic     #277                // Field TRANSLUCENT_TRANSPARENCY:Lnet/minecraft/client/renderer/RenderStateShard$TransparencyStateShard;
+     135: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     138: dup
+     139: invokespecial #282                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":()V
+     142: putstatic     #283                // Field NO_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     145: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     148: dup
+     149: invokedynamic #287,  0            // InvokeDynamic #12:get:()Ljava/util/function/Supplier;
+     154: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     157: putstatic     #293                // Field POSITION_COLOR_LIGHTMAP_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     160: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     163: dup
+     164: invokedynamic #296,  0            // InvokeDynamic #13:get:()Ljava/util/function/Supplier;
+     169: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     172: putstatic     #297                // Field POSITION_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     175: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     178: dup
+     179: invokedynamic #300,  0            // InvokeDynamic #14:get:()Ljava/util/function/Supplier;
+     184: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     187: putstatic     #301                // Field POSITION_TEX_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     190: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     193: dup
+     194: invokedynamic #304,  0            // InvokeDynamic #15:get:()Ljava/util/function/Supplier;
+     199: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     202: putstatic     #305                // Field POSITION_COLOR_TEX_LIGHTMAP_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     205: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     208: dup
+     209: invokedynamic #308,  0            // InvokeDynamic #16:get:()Ljava/util/function/Supplier;
+     214: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     217: putstatic     #309                // Field POSITION_COLOR_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     220: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     223: dup
+     224: invokedynamic #312,  0            // InvokeDynamic #17:get:()Ljava/util/function/Supplier;
+     229: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     232: putstatic     #313                // Field RENDERTYPE_SOLID_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     235: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     238: dup
+     239: invokedynamic #316,  0            // InvokeDynamic #18:get:()Ljava/util/function/Supplier;
+     244: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     247: putstatic     #317                // Field RENDERTYPE_CUTOUT_MIPPED_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     250: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     253: dup
+     254: invokedynamic #320,  0            // InvokeDynamic #19:get:()Ljava/util/function/Supplier;
+     259: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     262: putstatic     #321                // Field RENDERTYPE_CUTOUT_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     265: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     268: dup
+     269: invokedynamic #324,  0            // InvokeDynamic #20:get:()Ljava/util/function/Supplier;
+     274: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     277: putstatic     #325                // Field RENDERTYPE_TRANSLUCENT_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     280: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     283: dup
+     284: invokedynamic #328,  0            // InvokeDynamic #21:get:()Ljava/util/function/Supplier;
+     289: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     292: putstatic     #329                // Field RENDERTYPE_TRANSLUCENT_MOVING_BLOCK_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     295: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     298: dup
+     299: invokedynamic #332,  0            // InvokeDynamic #22:get:()Ljava/util/function/Supplier;
+     304: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     307: putstatic     #333                // Field RENDERTYPE_ARMOR_CUTOUT_NO_CULL_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     310: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     313: dup
+     314: invokedynamic #336,  0            // InvokeDynamic #23:get:()Ljava/util/function/Supplier;
+     319: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     322: putstatic     #337                // Field RENDERTYPE_ENTITY_SOLID_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     325: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     328: dup
+     329: invokedynamic #340,  0            // InvokeDynamic #24:get:()Ljava/util/function/Supplier;
+     334: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     337: putstatic     #341                // Field RENDERTYPE_ENTITY_CUTOUT_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     340: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     343: dup
+     344: invokedynamic #344,  0            // InvokeDynamic #25:get:()Ljava/util/function/Supplier;
+     349: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     352: putstatic     #345                // Field RENDERTYPE_ENTITY_CUTOUT_NO_CULL_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     355: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     358: dup
+     359: invokedynamic #348,  0            // InvokeDynamic #26:get:()Ljava/util/function/Supplier;
+     364: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     367: putstatic     #349                // Field RENDERTYPE_ENTITY_CUTOUT_NO_CULL_Z_OFFSET_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     370: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     373: dup
+     374: invokedynamic #352,  0            // InvokeDynamic #27:get:()Ljava/util/function/Supplier;
+     379: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     382: putstatic     #353                // Field RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     385: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     388: dup
+     389: invokedynamic #356,  0            // InvokeDynamic #28:get:()Ljava/util/function/Supplier;
+     394: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     397: putstatic     #357                // Field RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     400: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     403: dup
+     404: invokedynamic #360,  0            // InvokeDynamic #29:get:()Ljava/util/function/Supplier;
+     409: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     412: putstatic     #361                // Field RENDERTYPE_ENTITY_TRANSLUCENT_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     415: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     418: dup
+     419: invokedynamic #364,  0            // InvokeDynamic #30:get:()Ljava/util/function/Supplier;
+     424: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     427: putstatic     #365                // Field RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     430: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     433: dup
+     434: invokedynamic #368,  0            // InvokeDynamic #31:get:()Ljava/util/function/Supplier;
+     439: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     442: putstatic     #369                // Field RENDERTYPE_ENTITY_SMOOTH_CUTOUT_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     445: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     448: dup
+     449: invokedynamic #372,  0            // InvokeDynamic #32:get:()Ljava/util/function/Supplier;
+     454: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     457: putstatic     #373                // Field RENDERTYPE_BEACON_BEAM_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     460: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     463: dup
+     464: invokedynamic #376,  0            // InvokeDynamic #33:get:()Ljava/util/function/Supplier;
+     469: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     472: putstatic     #377                // Field RENDERTYPE_ENTITY_DECAL_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     475: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     478: dup
+     479: invokedynamic #380,  0            // InvokeDynamic #34:get:()Ljava/util/function/Supplier;
+     484: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     487: putstatic     #381                // Field RENDERTYPE_ENTITY_NO_OUTLINE_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     490: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     493: dup
+     494: invokedynamic #384,  0            // InvokeDynamic #35:get:()Ljava/util/function/Supplier;
+     499: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     502: putstatic     #385                // Field RENDERTYPE_ENTITY_SHADOW_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     505: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     508: dup
+     509: invokedynamic #388,  0            // InvokeDynamic #36:get:()Ljava/util/function/Supplier;
+     514: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     517: putstatic     #389                // Field RENDERTYPE_ENTITY_ALPHA_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     520: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     523: dup
+     524: invokedynamic #392,  0            // InvokeDynamic #37:get:()Ljava/util/function/Supplier;
+     529: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     532: putstatic     #393                // Field RENDERTYPE_EYES_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     535: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     538: dup
+     539: invokedynamic #396,  0            // InvokeDynamic #38:get:()Ljava/util/function/Supplier;
+     544: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     547: putstatic     #397                // Field RENDERTYPE_ENERGY_SWIRL_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     550: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     553: dup
+     554: invokedynamic #400,  0            // InvokeDynamic #39:get:()Ljava/util/function/Supplier;
+     559: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     562: putstatic     #401                // Field RENDERTYPE_LEASH_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     565: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     568: dup
+     569: invokedynamic #404,  0            // InvokeDynamic #40:get:()Ljava/util/function/Supplier;
+     574: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     577: putstatic     #405                // Field RENDERTYPE_WATER_MASK_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     580: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     583: dup
+     584: invokedynamic #408,  0            // InvokeDynamic #41:get:()Ljava/util/function/Supplier;
+     589: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     592: putstatic     #409                // Field RENDERTYPE_OUTLINE_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     595: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     598: dup
+     599: invokedynamic #412,  0            // InvokeDynamic #42:get:()Ljava/util/function/Supplier;
+     604: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     607: putstatic     #413                // Field RENDERTYPE_ARMOR_ENTITY_GLINT_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     610: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     613: dup
+     614: invokedynamic #416,  0            // InvokeDynamic #43:get:()Ljava/util/function/Supplier;
+     619: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     622: putstatic     #417                // Field RENDERTYPE_GLINT_TRANSLUCENT_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     625: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     628: dup
+     629: invokedynamic #420,  0            // InvokeDynamic #44:get:()Ljava/util/function/Supplier;
+     634: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     637: putstatic     #421                // Field RENDERTYPE_GLINT_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     640: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     643: dup
+     644: invokedynamic #424,  0            // InvokeDynamic #45:get:()Ljava/util/function/Supplier;
+     649: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     652: putstatic     #425                // Field RENDERTYPE_ENTITY_GLINT_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     655: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     658: dup
+     659: invokedynamic #428,  0            // InvokeDynamic #46:get:()Ljava/util/function/Supplier;
+     664: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     667: putstatic     #429                // Field RENDERTYPE_ENTITY_GLINT_DIRECT_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     670: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     673: dup
+     674: invokedynamic #432,  0            // InvokeDynamic #47:get:()Ljava/util/function/Supplier;
+     679: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     682: putstatic     #433                // Field RENDERTYPE_CRUMBLING_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     685: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     688: dup
+     689: invokedynamic #436,  0            // InvokeDynamic #48:get:()Ljava/util/function/Supplier;
+     694: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     697: putstatic     #437                // Field RENDERTYPE_TEXT_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     700: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     703: dup
+     704: invokedynamic #440,  0            // InvokeDynamic #49:get:()Ljava/util/function/Supplier;
+     709: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     712: putstatic     #441                // Field RENDERTYPE_TEXT_BACKGROUND_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     715: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     718: dup
+     719: invokedynamic #444,  0            // InvokeDynamic #50:get:()Ljava/util/function/Supplier;
+     724: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     727: putstatic     #445                // Field RENDERTYPE_TEXT_INTENSITY_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     730: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     733: dup
+     734: invokedynamic #448,  0            // InvokeDynamic #51:get:()Ljava/util/function/Supplier;
+     739: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     742: putstatic     #449                // Field RENDERTYPE_TEXT_SEE_THROUGH_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     745: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     748: dup
+     749: invokedynamic #452,  0            // InvokeDynamic #52:get:()Ljava/util/function/Supplier;
+     754: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     757: putstatic     #453                // Field RENDERTYPE_TEXT_BACKGROUND_SEE_THROUGH_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     760: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     763: dup
+     764: invokedynamic #456,  0            // InvokeDynamic #53:get:()Ljava/util/function/Supplier;
+     769: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     772: putstatic     #457                // Field RENDERTYPE_TEXT_INTENSITY_SEE_THROUGH_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     775: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     778: dup
+     779: invokedynamic #460,  0            // InvokeDynamic #54:get:()Ljava/util/function/Supplier;
+     784: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     787: putstatic     #461                // Field RENDERTYPE_LIGHTNING_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     790: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     793: dup
+     794: invokedynamic #464,  0            // InvokeDynamic #55:get:()Ljava/util/function/Supplier;
+     799: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     802: putstatic     #465                // Field RENDERTYPE_TRIPWIRE_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     805: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     808: dup
+     809: invokedynamic #468,  0            // InvokeDynamic #56:get:()Ljava/util/function/Supplier;
+     814: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     817: putstatic     #469                // Field RENDERTYPE_END_PORTAL_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     820: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     823: dup
+     824: invokedynamic #472,  0            // InvokeDynamic #57:get:()Ljava/util/function/Supplier;
+     829: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     832: putstatic     #473                // Field RENDERTYPE_END_GATEWAY_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     835: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     838: dup
+     839: invokedynamic #476,  0            // InvokeDynamic #58:get:()Ljava/util/function/Supplier;
+     844: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     847: putstatic     #477                // Field RENDERTYPE_CLOUDS_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     850: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     853: dup
+     854: invokedynamic #480,  0            // InvokeDynamic #59:get:()Ljava/util/function/Supplier;
+     859: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     862: putstatic     #481                // Field RENDERTYPE_LINES_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     865: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     868: dup
+     869: invokedynamic #484,  0            // InvokeDynamic #60:get:()Ljava/util/function/Supplier;
+     874: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     877: putstatic     #485                // Field RENDERTYPE_GUI_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     880: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     883: dup
+     884: invokedynamic #488,  0            // InvokeDynamic #61:get:()Ljava/util/function/Supplier;
+     889: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     892: putstatic     #489                // Field RENDERTYPE_GUI_OVERLAY_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     895: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     898: dup
+     899: invokedynamic #492,  0            // InvokeDynamic #62:get:()Ljava/util/function/Supplier;
+     904: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     907: putstatic     #493                // Field RENDERTYPE_GUI_TEXT_HIGHLIGHT_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     910: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     913: dup
+     914: invokedynamic #496,  0            // InvokeDynamic #63:get:()Ljava/util/function/Supplier;
+     919: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     922: putstatic     #497                // Field RENDERTYPE_GUI_GHOST_RECIPE_OVERLAY_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     925: new           #280                // class net/minecraft/client/renderer/RenderStateShard$ShaderStateShard
+     928: dup
+     929: invokedynamic #500,  0            // InvokeDynamic #64:get:()Ljava/util/function/Supplier;
+     934: invokespecial #290                // Method net/minecraft/client/renderer/RenderStateShard$ShaderStateShard."<init>":(Ljava/util/function/Supplier;)V
+     937: putstatic     #501                // Field RENDERTYPE_BREEZE_WIND_SHADER:Lnet/minecraft/client/renderer/RenderStateShard$ShaderStateShard;
+     940: new           #504                // class net/minecraft/client/renderer/RenderStateShard$TextureStateShard
+     943: dup
+     944: getstatic     #506                // Field net/minecraft/client/renderer/texture/TextureAtlas.LOCATION_BLOCKS:Lnet/minecraft/resources/ResourceLocation;
+     947: iconst_0
+     948: iconst_1
+     949: invokespecial #512                // Method net/minecraft/client/renderer/RenderStateShard$TextureStateShard."<init>":(Lnet/minecraft/resources/ResourceLocation;ZZ)V
+     952: putstatic     #515                // Field BLOCK_SHEET_MIPPED:Lnet/minecraft/client/renderer/RenderStateShard$TextureStateShard;
+     955: new           #504                // class net/minecraft/client/renderer/RenderStateShard$TextureStateShard
+     958: dup
+     959: getstatic     #506                // Field net/minecraft/client/renderer/texture/TextureAtlas.LOCATION_BLOCKS:Lnet/minecraft/resources/ResourceLocation;
+     962: iconst_0
+     963: iconst_0
+     964: invokespecial #512                // Method net/minecraft/client/renderer/RenderStateShard$TextureStateShard."<init>":(Lnet/minecraft/resources/ResourceLocation;ZZ)V
+     967: putstatic     #519                // Field BLOCK_SHEET:Lnet/minecraft/client/renderer/RenderStateShard$TextureStateShard;
+     970: new           #522                // class net/minecraft/client/renderer/RenderStateShard$EmptyTextureStateShard
+     973: dup
+     974: invokespecial #524                // Method net/minecraft/client/renderer/RenderStateShard$EmptyTextureStateShard."<init>":()V
+     977: putstatic     #525                // Field NO_TEXTURE:Lnet/minecraft/client/renderer/RenderStateShard$EmptyTextureStateShard;
+     980: new           #529                // class net/minecraft/client/renderer/RenderStateShard$TexturingStateShard
+     983: dup
+     984: ldc_w         #531                // String default_texturing
+     987: invokedynamic #533,  0            // InvokeDynamic #65:run:()Ljava/lang/Runnable;
+     992: invokedynamic #534,  0            // InvokeDynamic #66:run:()Ljava/lang/Runnable;
+     997: invokespecial #535                // Method net/minecraft/client/renderer/RenderStateShard$TexturingStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+    1000: putstatic     #536                // Field DEFAULT_TEXTURING:Lnet/minecraft/client/renderer/RenderStateShard$TexturingStateShard;
+    1003: new           #529                // class net/minecraft/client/renderer/RenderStateShard$TexturingStateShard
+    1006: dup
+    1007: ldc_w         #540                // String glint_texturing
+    1010: invokedynamic #542,  0            // InvokeDynamic #67:run:()Ljava/lang/Runnable;
+    1015: invokedynamic #543,  0            // InvokeDynamic #68:run:()Ljava/lang/Runnable;
+    1020: invokespecial #535                // Method net/minecraft/client/renderer/RenderStateShard$TexturingStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+    1023: putstatic     #544                // Field GLINT_TEXTURING:Lnet/minecraft/client/renderer/RenderStateShard$TexturingStateShard;
+    1026: new           #529                // class net/minecraft/client/renderer/RenderStateShard$TexturingStateShard
+    1029: dup
+    1030: ldc_w         #547                // String entity_glint_texturing
+    1033: invokedynamic #549,  0            // InvokeDynamic #69:run:()Ljava/lang/Runnable;
+    1038: invokedynamic #550,  0            // InvokeDynamic #70:run:()Ljava/lang/Runnable;
+    1043: invokespecial #535                // Method net/minecraft/client/renderer/RenderStateShard$TexturingStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+    1046: putstatic     #551                // Field ENTITY_GLINT_TEXTURING:Lnet/minecraft/client/renderer/RenderStateShard$TexturingStateShard;
+    1049: new           #554                // class net/minecraft/client/renderer/RenderStateShard$LightmapStateShard
+    1052: dup
+    1053: iconst_1
+    1054: invokespecial #556                // Method net/minecraft/client/renderer/RenderStateShard$LightmapStateShard."<init>":(Z)V
+    1057: putstatic     #558                // Field LIGHTMAP:Lnet/minecraft/client/renderer/RenderStateShard$LightmapStateShard;
+    1060: new           #554                // class net/minecraft/client/renderer/RenderStateShard$LightmapStateShard
+    1063: dup
+    1064: iconst_0
+    1065: invokespecial #556                // Method net/minecraft/client/renderer/RenderStateShard$LightmapStateShard."<init>":(Z)V
+    1068: putstatic     #562                // Field NO_LIGHTMAP:Lnet/minecraft/client/renderer/RenderStateShard$LightmapStateShard;
+    1071: new           #565                // class net/minecraft/client/renderer/RenderStateShard$OverlayStateShard
+    1074: dup
+    1075: iconst_1
+    1076: invokespecial #567                // Method net/minecraft/client/renderer/RenderStateShard$OverlayStateShard."<init>":(Z)V
+    1079: putstatic     #568                // Field OVERLAY:Lnet/minecraft/client/renderer/RenderStateShard$OverlayStateShard;
+    1082: new           #565                // class net/minecraft/client/renderer/RenderStateShard$OverlayStateShard
+    1085: dup
+    1086: iconst_0
+    1087: invokespecial #567                // Method net/minecraft/client/renderer/RenderStateShard$OverlayStateShard."<init>":(Z)V
+    1090: putstatic     #572                // Field NO_OVERLAY:Lnet/minecraft/client/renderer/RenderStateShard$OverlayStateShard;
+    1093: new           #575                // class net/minecraft/client/renderer/RenderStateShard$CullStateShard
+    1096: dup
+    1097: iconst_1
+    1098: invokespecial #577                // Method net/minecraft/client/renderer/RenderStateShard$CullStateShard."<init>":(Z)V
+    1101: putstatic     #578                // Field CULL:Lnet/minecraft/client/renderer/RenderStateShard$CullStateShard;
+    1104: new           #575                // class net/minecraft/client/renderer/RenderStateShard$CullStateShard
+    1107: dup
+    1108: iconst_0
+    1109: invokespecial #577                // Method net/minecraft/client/renderer/RenderStateShard$CullStateShard."<init>":(Z)V
+    1112: putstatic     #582                // Field NO_CULL:Lnet/minecraft/client/renderer/RenderStateShard$CullStateShard;
+    1115: new           #585                // class net/minecraft/client/renderer/RenderStateShard$DepthTestStateShard
+    1118: dup
+    1119: ldc_w         #587                // String always
+    1122: sipush        519
+    1125: invokespecial #589                // Method net/minecraft/client/renderer/RenderStateShard$DepthTestStateShard."<init>":(Ljava/lang/String;I)V
+    1128: putstatic     #592                // Field NO_DEPTH_TEST:Lnet/minecraft/client/renderer/RenderStateShard$DepthTestStateShard;
+    1131: new           #585                // class net/minecraft/client/renderer/RenderStateShard$DepthTestStateShard
+    1134: dup
+    1135: ldc_w         #596                // String ==
+    1138: sipush        514
+    1141: invokespecial #589                // Method net/minecraft/client/renderer/RenderStateShard$DepthTestStateShard."<init>":(Ljava/lang/String;I)V
+    1144: putstatic     #598                // Field EQUAL_DEPTH_TEST:Lnet/minecraft/client/renderer/RenderStateShard$DepthTestStateShard;
+    1147: new           #585                // class net/minecraft/client/renderer/RenderStateShard$DepthTestStateShard
+    1150: dup
+    1151: ldc_w         #601                // String <=
+    1154: sipush        515
+    1157: invokespecial #589                // Method net/minecraft/client/renderer/RenderStateShard$DepthTestStateShard."<init>":(Ljava/lang/String;I)V
+    1160: putstatic     #603                // Field LEQUAL_DEPTH_TEST:Lnet/minecraft/client/renderer/RenderStateShard$DepthTestStateShard;
+    1163: new           #585                // class net/minecraft/client/renderer/RenderStateShard$DepthTestStateShard
+    1166: dup
+    1167: ldc_w         #606                // String >
+    1170: sipush        516
+    1173: invokespecial #589                // Method net/minecraft/client/renderer/RenderStateShard$DepthTestStateShard."<init>":(Ljava/lang/String;I)V
+    1176: putstatic     #608                // Field GREATER_DEPTH_TEST:Lnet/minecraft/client/renderer/RenderStateShard$DepthTestStateShard;
+    1179: new           #611                // class net/minecraft/client/renderer/RenderStateShard$WriteMaskStateShard
+    1182: dup
+    1183: iconst_1
+    1184: iconst_1
+    1185: invokespecial #613                // Method net/minecraft/client/renderer/RenderStateShard$WriteMaskStateShard."<init>":(ZZ)V
+    1188: putstatic     #616                // Field COLOR_DEPTH_WRITE:Lnet/minecraft/client/renderer/RenderStateShard$WriteMaskStateShard;
+    1191: new           #611                // class net/minecraft/client/renderer/RenderStateShard$WriteMaskStateShard
+    1194: dup
+    1195: iconst_1
+    1196: iconst_0
+    1197: invokespecial #613                // Method net/minecraft/client/renderer/RenderStateShard$WriteMaskStateShard."<init>":(ZZ)V
+    1200: putstatic     #620                // Field COLOR_WRITE:Lnet/minecraft/client/renderer/RenderStateShard$WriteMaskStateShard;
+    1203: new           #611                // class net/minecraft/client/renderer/RenderStateShard$WriteMaskStateShard
+    1206: dup
+    1207: iconst_0
+    1208: iconst_1
+    1209: invokespecial #613                // Method net/minecraft/client/renderer/RenderStateShard$WriteMaskStateShard."<init>":(ZZ)V
+    1212: putstatic     #623                // Field DEPTH_WRITE:Lnet/minecraft/client/renderer/RenderStateShard$WriteMaskStateShard;
+    1215: new           #626                // class net/minecraft/client/renderer/RenderStateShard$LayeringStateShard
+    1218: dup
+    1219: ldc_w         #628                // String no_layering
+    1222: invokedynamic #630,  0            // InvokeDynamic #71:run:()Ljava/lang/Runnable;
+    1227: invokedynamic #631,  0            // InvokeDynamic #72:run:()Ljava/lang/Runnable;
+    1232: invokespecial #632                // Method net/minecraft/client/renderer/RenderStateShard$LayeringStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+    1235: putstatic     #633                // Field NO_LAYERING:Lnet/minecraft/client/renderer/RenderStateShard$LayeringStateShard;
+    1238: new           #626                // class net/minecraft/client/renderer/RenderStateShard$LayeringStateShard
+    1241: dup
+    1242: ldc_w         #637                // String polygon_offset_layering
+    1245: invokedynamic #639,  0            // InvokeDynamic #73:run:()Ljava/lang/Runnable;
+    1250: invokedynamic #640,  0            // InvokeDynamic #74:run:()Ljava/lang/Runnable;
+    1255: invokespecial #632                // Method net/minecraft/client/renderer/RenderStateShard$LayeringStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+    1258: putstatic     #641                // Field POLYGON_OFFSET_LAYERING:Lnet/minecraft/client/renderer/RenderStateShard$LayeringStateShard;
+    1261: new           #626                // class net/minecraft/client/renderer/RenderStateShard$LayeringStateShard
+    1264: dup
+    1265: ldc_w         #644                // String view_offset_z_layering
+    1268: invokedynamic #646,  0            // InvokeDynamic #75:run:()Ljava/lang/Runnable;
+    1273: invokedynamic #647,  0            // InvokeDynamic #76:run:()Ljava/lang/Runnable;
+    1278: invokespecial #632                // Method net/minecraft/client/renderer/RenderStateShard$LayeringStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+    1281: putstatic     #648                // Field VIEW_OFFSET_Z_LAYERING:Lnet/minecraft/client/renderer/RenderStateShard$LayeringStateShard;
+    1284: new           #651                // class net/minecraft/client/renderer/RenderStateShard$OutputStateShard
+    1287: dup
+    1288: ldc_w         #653                // String main_target
+    1291: invokedynamic #655,  0            // InvokeDynamic #77:run:()Ljava/lang/Runnable;
+    1296: invokedynamic #656,  0            // InvokeDynamic #78:run:()Ljava/lang/Runnable;
+    1301: invokespecial #657                // Method net/minecraft/client/renderer/RenderStateShard$OutputStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+    1304: putstatic     #658                // Field MAIN_TARGET:Lnet/minecraft/client/renderer/RenderStateShard$OutputStateShard;
+    1307: new           #651                // class net/minecraft/client/renderer/RenderStateShard$OutputStateShard
+    1310: dup
+    1311: ldc_w         #662                // String outline_target
+    1314: invokedynamic #664,  0            // InvokeDynamic #79:run:()Ljava/lang/Runnable;
+    1319: invokedynamic #665,  0            // InvokeDynamic #80:run:()Ljava/lang/Runnable;
+    1324: invokespecial #657                // Method net/minecraft/client/renderer/RenderStateShard$OutputStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+    1327: putstatic     #666                // Field OUTLINE_TARGET:Lnet/minecraft/client/renderer/RenderStateShard$OutputStateShard;
+    1330: new           #651                // class net/minecraft/client/renderer/RenderStateShard$OutputStateShard
+    1333: dup
+    1334: ldc_w         #669                // String translucent_target
+    1337: invokedynamic #671,  0            // InvokeDynamic #81:run:()Ljava/lang/Runnable;
+    1342: invokedynamic #672,  0            // InvokeDynamic #82:run:()Ljava/lang/Runnable;
+    1347: invokespecial #657                // Method net/minecraft/client/renderer/RenderStateShard$OutputStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+    1350: putstatic     #673                // Field TRANSLUCENT_TARGET:Lnet/minecraft/client/renderer/RenderStateShard$OutputStateShard;
+    1353: new           #651                // class net/minecraft/client/renderer/RenderStateShard$OutputStateShard
+    1356: dup
+    1357: ldc_w         #676                // String particles_target
+    1360: invokedynamic #678,  0            // InvokeDynamic #83:run:()Ljava/lang/Runnable;
+    1365: invokedynamic #679,  0            // InvokeDynamic #84:run:()Ljava/lang/Runnable;
+    1370: invokespecial #657                // Method net/minecraft/client/renderer/RenderStateShard$OutputStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+    1373: putstatic     #680                // Field PARTICLES_TARGET:Lnet/minecraft/client/renderer/RenderStateShard$OutputStateShard;
+    1376: new           #651                // class net/minecraft/client/renderer/RenderStateShard$OutputStateShard
+    1379: dup
+    1380: ldc_w         #683                // String weather_target
+    1383: invokedynamic #685,  0            // InvokeDynamic #85:run:()Ljava/lang/Runnable;
+    1388: invokedynamic #686,  0            // InvokeDynamic #86:run:()Ljava/lang/Runnable;
+    1393: invokespecial #657                // Method net/minecraft/client/renderer/RenderStateShard$OutputStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+    1396: putstatic     #687                // Field WEATHER_TARGET:Lnet/minecraft/client/renderer/RenderStateShard$OutputStateShard;
+    1399: new           #651                // class net/minecraft/client/renderer/RenderStateShard$OutputStateShard
+    1402: dup
+    1403: ldc_w         #690                // String clouds_target
+    1406: invokedynamic #692,  0            // InvokeDynamic #87:run:()Ljava/lang/Runnable;
+    1411: invokedynamic #693,  0            // InvokeDynamic #88:run:()Ljava/lang/Runnable;
+    1416: invokespecial #657                // Method net/minecraft/client/renderer/RenderStateShard$OutputStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+    1419: putstatic     #694                // Field CLOUDS_TARGET:Lnet/minecraft/client/renderer/RenderStateShard$OutputStateShard;
+    1422: new           #651                // class net/minecraft/client/renderer/RenderStateShard$OutputStateShard
+    1425: dup
+    1426: ldc_w         #697                // String item_entity_target
+    1429: invokedynamic #699,  0            // InvokeDynamic #89:run:()Ljava/lang/Runnable;
+    1434: invokedynamic #700,  0            // InvokeDynamic #90:run:()Ljava/lang/Runnable;
+    1439: invokespecial #657                // Method net/minecraft/client/renderer/RenderStateShard$OutputStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+    1442: putstatic     #701                // Field ITEM_ENTITY_TARGET:Lnet/minecraft/client/renderer/RenderStateShard$OutputStateShard;
+    1445: new           #704                // class net/minecraft/client/renderer/RenderStateShard$LineStateShard
+    1448: dup
+    1449: dconst_1
+    1450: invokestatic  #706                // Method java/util/OptionalDouble.of:(D)Ljava/util/OptionalDouble;
+    1453: invokespecial #712                // Method net/minecraft/client/renderer/RenderStateShard$LineStateShard."<init>":(Ljava/util/OptionalDouble;)V
+    1456: putstatic     #715                // Field DEFAULT_LINE:Lnet/minecraft/client/renderer/RenderStateShard$LineStateShard;
+    1459: new           #719                // class net/minecraft/client/renderer/RenderStateShard$ColorLogicStateShard
+    1462: dup
+    1463: ldc_w         #721                // String no_color_logic
+    1466: invokedynamic #723,  0            // InvokeDynamic #91:run:()Ljava/lang/Runnable;
+    1471: invokedynamic #724,  0            // InvokeDynamic #92:run:()Ljava/lang/Runnable;
+    1476: invokespecial #725                // Method net/minecraft/client/renderer/RenderStateShard$ColorLogicStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+    1479: putstatic     #726                // Field NO_COLOR_LOGIC:Lnet/minecraft/client/renderer/RenderStateShard$ColorLogicStateShard;
+    1482: new           #719                // class net/minecraft/client/renderer/RenderStateShard$ColorLogicStateShard
+    1485: dup
+    1486: ldc_w         #730                // String or_reverse
+    1489: invokedynamic #732,  0            // InvokeDynamic #93:run:()Ljava/lang/Runnable;
+    1494: invokedynamic #733,  0            // InvokeDynamic #94:run:()Ljava/lang/Runnable;
+    1499: invokespecial #725                // Method net/minecraft/client/renderer/RenderStateShard$ColorLogicStateShard."<init>":(Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
+    1502: putstatic     #734                // Field OR_REVERSE_COLOR_LOGIC:Lnet/minecraft/client/renderer/RenderStateShard$ColorLogicStateShard;
+    1505: return
+}

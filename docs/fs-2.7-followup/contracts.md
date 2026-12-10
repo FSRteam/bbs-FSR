@@ -1,0 +1,70 @@
+# Export glint and scale gesture contracts
+
+## 1. Scope
+
+Remaining FS 2.7 changes after the pinned migration, for NeoForge/Mojmap 1.21.1.
+Use the shared VideoRecorder and the initiating editor viewport's GizmoDrag.
+
+## 2. Signatures
+
+- `VideoRecorder.getGlintTimeMillis(long realtimeMillis, float partialTick): long`
+- `RenderStateShardMixin.bbs$recordingGlintTime(long): long` modifies the
+  `Util.getMillis()` expression in `RenderStateShard.setupGlintTexturing(float)`.
+- `UniformScaleDrag(DragContext)` implements the existing DragStrategy lifecycle.
+- `DragStrategyFactory.create(...)` preserves both existing overloads.
+
+## 3. Contracts
+
+Glint samples `serverTicks + partialTick`, at 50 ms per tick. The first read anchors
+to the current realtime value. `resetTiming()` clears that anchor at the existing
+export start/finish/cancel boundaries. Reads never advance time. Held frames and
+secondary views therefore consume the same scene time, while ordinary play retains
+vanilla realtime. Iris keeps its existing independent integration.
+
+Uniform scaling uses the pivot-to-grab screen projection and the original cached
+scale proportions. A grab within 8 pixels of the pivot uses a 64-pixel horizontal
+lever. Cursor wrapping reanchors the offset without dividing by live scale. Clearing
+numeric input restores the cached transform and factor 1 before mouse resumption.
+Ctrl snaps the multiplier; axis/plane scale only snaps its selected components.
+
+The factory selects the projection strategy only for positive viewport dimensions
+and a projectable pivot. Otherwise it returns the existing additive uniform fallback.
+Do not use the retired hotkey switch to disable ordinary ray gestures.
+
+Only axis rotation draws a wedge. Existing public screen angle/sweep APIs remain
+implemented. An active gesture owns guide lines; idle hover retains ordinary guides.
+
+## 4. Boundary matrix
+
+| Condition | Result |
+| --- | --- |
+| Recording inactive | Return vanilla realtime |
+| First glint read in an export | Anchor to supplied realtime |
+| Two exports without a glint draw between them | Reset with recorder timing |
+| Held frame or another view | Read existing time without advancing |
+| Valid viewport and projectable pivot | Use UniformScaleDrag |
+| Missing/empty viewport or unprojectable pivot | Use additive uniform fallback |
+| Ctrl with axis/plane scale | Snap selected axes only |
+| Uniform scale at zero or negative multiplier | Preserve base proportions |
+| Active screen translate/uniform scale | No hovered axis guide |
+| Screen rotation | Rotation remains active; no filled wedge |
+
+## 5. Cases
+
+Good: a rotated/scaled viewport supplies its own projection and original scale.
+Base: no-view hotkey operations retain additive behavior. Bad: selecting a screen
+lever from a newly constructed GizmoDrag with zero viewport width/height.
+
+## 6. Validation
+
+Run the existing `check build apiCheck jar` via the bundled wrapper on the exact
+pushed box SHA. Preserve tests, fixtures and API snapshots. `testUiInputMailbox`
+contains the unconfigured-snapshot fallback assertion; keep it meaningful alongside
+the new configured-viewport path. Live GUI/GL, slow exports, device and Iris checks
+remain separate from this build's result.
+
+## 7. Wrong and correct
+
+Wrong: infer a usable screen lever solely from `ctx.drag() != null`.
+Correct: require a positive viewport and a projectable pivot, then use the shared
+projection strategy; otherwise retain the real additive fallback.
