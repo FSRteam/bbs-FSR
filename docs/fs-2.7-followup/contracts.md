@@ -68,3 +68,16 @@ remain separate from this build's result.
 Wrong: infer a usable screen lever solely from `ctx.drag() != null`.
 Correct: require a positive viewport and a projectable pivot, then use the shared
 projection strategy; otherwise retain the real additive fallback.
+
+## Context-menu child release routing
+
+`UIItems.subMouseReleased` consumes a matching list press, including an ordinary
+row click. `UIElement.mouseReleased` then skips the parent's own release handler.
+`UISimpleContextMenu.childrenMouseReleased` must first dispatch child cleanup and
+then finish its pending action when the current button owns its generation.
+Return the menu as handled after executing the action so it runs exactly once.
+Unrelated releases retain the child's result; cancellation clears the pending
+action without executing it. Keep list/scroll gesture cleanup and the existing
+public menu API intact. Direct calls to `subMouseReleased` alone cannot verify
+this child-to-parent dispatch boundary. Live acceptance must click action rows
+through the real screen, including the timeline add-clip and Film options menus.

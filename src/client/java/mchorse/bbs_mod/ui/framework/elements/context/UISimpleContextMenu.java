@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.framework.elements.context;
 
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIList;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.utils.MouseGestureOwnership;
@@ -116,6 +117,24 @@ public class UISimpleContextMenu extends UIContextMenu
         }
 
         super.render(context);
+    }
+
+    @Override
+    protected IUIElement childrenMouseReleased(UIContext context)
+    {
+        IUIElement handled = super.childrenMouseReleased(context);
+
+        /* The action list consumes its release while clearing its gesture.
+         * Finish the menu's pending action after that cleanup, even when the
+         * child handled the event. Foreign-button releases stay with the child. */
+        if (this.actionOwnership.isOwnedBy(context.mouseButton, this.actionGeneration))
+        {
+            this.subMouseReleased(context);
+
+            return this;
+        }
+
+        return handled;
     }
 
     @Override
