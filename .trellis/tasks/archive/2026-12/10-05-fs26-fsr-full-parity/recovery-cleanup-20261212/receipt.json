@@ -1,5 +1,5 @@
 {
-  "status": "archiving",
+  "status": "complete",
   "source_directory": "/home/fsrsrc/fs26-migration-recovery-20261204",
   "archive_branch": "codex/fs26-review-archive-20261209",
   "archive_base": "54843bf6cebe87ade7a539f22dff605be0a47306",
@@ -360,8 +360,8 @@
       "unique_members": 14
     }
   ],
-  "deleted_files": 30278,
-  "deleted_bytes": 1623974019,
+  "deleted_files": 30302,
+  "deleted_bytes": 1671167041,
   "removed_worktrees": [
     {
       "relative": "BBSClient-startup-order-worktree",
@@ -448,6 +448,10 @@
     "sha256": "b833ca26027543f5f1b41bd20635db4d15b74a168799a24a4c45eca6fc7e17fd",
     "bytes": 13129481
   },
-  "archive_commit": "649b07591337b1bf87a237a0aab5a9d1eb67cb58",
-  "covered_chunks": 48
+  "archive_commit": "43825715e1ca5a3bc9dbe268c975e833778c35c6",
+  "covered_chunks": 50,
+  "directory_deleted": true,
+  "finished_utc": "2026-12-12T03:27:41.381546+00:00",
+  "free_after": 3431387136,
+  "protected_verified": true
 }
