@@ -1,0 +1,986 @@
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+import org.gradle.api.credentials.HttpHeaderCredentials
+import org.gradle.authentication.http.HttpHeaderAuthentication
+import java.io.ByteArrayOutputStream
+import java.io.OutputStream
+import java.nio.charset.StandardCharsets
+import java.util.Locale
+
+/** Detect uncaptured ERROR diagnostics emitted by a JavaExec-backed test. */
+class BbsTestErrorOutputStream extends OutputStream {
+    private final OutputStream delegate
+    private final ByteArrayOutputStream line = new ByteArrayOutputStream()
+    private boolean error
+    private String firstErrorLine
+
+    BbsTestErrorOutputStream(OutputStream delegate) {
+        this.delegate = delegate
+    }
+
+    @Override
+    synchronized void write(int value) throws IOException {
+        delegate.write(value)
+        this.accept(value)
+    }
+
+    @Override
+    synchronized void write(byte[] bytes, int offset, int length) throws IOException {
+        delegate.write(bytes, offset, length)
+
+        for (int i = offset; i < offset + length; i += 1) {
+            this.accept(bytes[i] & 0xff)
+        }
+    }
+
+    @Override
+    synchronized void flush() throws IOException {
+        delegate.flush()
+    }
+
+    @Override
+    synchronized void close() throws IOException {
+        this.finish()
+        delegate.flush()
+    }
+
+    synchronized boolean hasError() {
+        this.finish()
+        return error
+    }
+
+    synchronized String firstErrorLine() {
+        this.finish()
+        return firstErrorLine
+    }
+
+    private void accept(int value) {
+        if (value == '\n' || value == '\r') {
+            this.inspectLine()
+            line.reset()
+        } else {
+            line.write(value)
+        }
+    }
+
+    private void finish() {
+        if (line.size() > 0) {
+            this.inspectLine()
+            line.reset()
+        }
+    }
+
+    private void inspectLine() {
+        String value = line.toString(StandardCharsets.UTF_8)
+        String upper = value.toUpperCase(Locale.ROOT)
+
+        if (upper.contains('/ERROR]') || upper.contains('[ERROR]') || upper.trim().startsWith('ERROR ')) {
+            error = true
+
+            if (firstErrorLine == null) {
+                firstErrorLine = value.trim()
+            }
+        }
+    }
+}
+
+plugins {
+    id 'net.neoforged.gradle.userdev' version '7.1.21'
+    id 'maven-publish'
+}
+
+minecraft.accessTransformers.file rootProject.file('src/main/resources/META-INF/accesstransformer.cfg')
+
+def cliPreferMirror = gradle.startParameter.projectProperties.get("bbsPreferMirror")
+def envPreferMirror = System.getenv("BBS_PREFER_MIRROR")
+def bbsPreferMirror = (cliPreferMirror ?: (envPreferMirror ?: (findProperty("bbsPreferMirror")?.toString() ?: "false"))).toBoolean()
+def bbsNeoMirrorUrl = findProperty("bbsNeoMirrorUrl")?.toString() ?: "https://cdnneo.sweatent.top/releases"
+def bbsProxyKey = findProperty("bbsProxyKey")?.toString() ?: (System.getenv("BBS_PROXY_KEY") ?: "")
+def neoForgedOfficial = 'https://maven.neoforged.net/releases'
+def neoForgedMirror = bbsNeoMirrorUrl
+String forceBuildProperty = providers.gradleProperty('forceBuild').orNull
+
+if (forceBuildProperty != null
+    && !['true', 'false'].contains(forceBuildProperty.toLowerCase(Locale.ROOT))) {
+    throw new GradleException("forceBuild must be true or false; use -PforceBuild=true only for an explicit forced build")
+}
+
+boolean forceBuild = 'true'.equalsIgnoreCase(forceBuildProperty)
+
+def applyBbsProxyHeaderAuth = { MavenArtifactRepository repository, String repositoryUrl ->
+    if (!repositoryUrl.contains("cdnneo.sweatent.top") || bbsProxyKey.isEmpty()) {
+        return
+    }
+
+    repository.credentials(HttpHeaderCredentials) {
+        name = "x-proxy-key"
+        value = bbsProxyKey
+    }
+    repository.authentication {
+        header(HttpHeaderAuthentication)
+    }
+}
+
+def rewriteNeoForgedRepoUrl = { MavenArtifactRepository repository ->
+    if (!bbsPreferMirror || repository.url == null) {
+        return
+    }
+
+    String repositoryUrl = repository.url.toString().replaceAll('/+$', '')
+    String officialUrl = neoForgedOfficial.replaceAll('/+$', '')
+
+    if (repositoryUrl == officialUrl) {
+        repository.setUrl(uri(neoForgedMirror))
+        applyBbsProxyHeaderAuth(repository, neoForgedMirror.toString())
+    }
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = archives_base_name
+}
+
+sourceSets {
+    main {
+        java.srcDirs = ['src/main/java']
+        resources.srcDirs = ['src/main/resources']
+    }
+    client {
+        java.srcDirs = ['src/client/java']
+        resources.srcDirs = ['src/client/resources']
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+    videoExportTest {
+        java.srcDirs = ['src/videoExportTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.client.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output + sourceSets.client.output
+    }
+    ffmpegDownloadTest {
+        java.srcDirs = ['src/ffmpegDownloadTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output
+    }
+    platformResourceTest {
+        java.srcDirs = ['src/platformResourceTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += output + compileClasspath
+    }
+    themeCoreTest {
+        java.srcDirs = ['src/themeCoreTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.client.output
+        runtimeClasspath += output + compileClasspath
+    }
+    anchorInterpolationTest {
+        java.srcDirs = ['src/anchorInterpolationTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.client.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output + sourceSets.client.output
+    }
+    folderManagerTest {
+        java.srcDirs = ['src/folderManagerTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += output + compileClasspath
+    }
+    dataMigrationTest {
+        java.srcDirs = ['src/dataMigrationTest/java', 'src/testSupport/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.client.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output + sourceSets.client.output
+    }
+    interactionActionTest {
+        java.srcDirs = ['src/interactionActionTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output
+    }
+    networkSecurityTest {
+        java.srcDirs = ['src/networkSecurityTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += output + compileClasspath
+    }
+    addonLifecycleTest {
+        java.srcDirs = ['src/addonLifecycleTest/java', 'src/testSupport/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output
+    }
+    filmCollaborationTest {
+        java.srcDirs = ['src/filmCollaborationTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.client.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output + sourceSets.client.output
+    }
+    surfaceMirrorTest {
+        java.srcDirs = ['src/surfaceMirrorTest/java', 'src/testSupport/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.client.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output + sourceSets.client.output
+    }
+    uiInputMailboxTest {
+        java.srcDirs = ['src/uiInputMailboxTest/java', 'src/testSupport/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.client.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output + sourceSets.client.output
+    }
+    uiMirrorDemandTest {
+        java.srcDirs = ['src/uiMirrorDemandTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.client.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output + sourceSets.client.output
+    }
+    replayKeyframeTest {
+        java.srcDirs = ['src/replayKeyframeTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.client.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output + sourceSets.client.output
+    }
+    filmEditorTest {
+        java.srcDirs = ['src/filmEditorTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.client.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output + sourceSets.client.output
+    }
+    particleRuntimeTest {
+        java.srcDirs = ['src/particleRuntimeTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.client.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output + sourceSets.client.output
+    }
+    ikPhysicsTest {
+        java.srcDirs = ['src/ikPhysicsTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.client.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output + sourceSets.client.output
+    }
+    weldGeometryTest {
+        java.srcDirs = ['src/weldGeometryTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.client.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output + sourceSets.client.output
+    }
+    clientRegistrationTest {
+        java.srcDirs = ['src/clientRegistrationTest/java', 'src/testSupport/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.client.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output + sourceSets.client.output
+    }
+    audioFormatTest {
+        java.srcDirs = ['src/audioFormatTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += output + compileClasspath
+    }
+    audioLifecycleTest {
+        java.srcDirs = ['src/audioLifecycleTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.client.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output + sourceSets.client.output
+    }
+    audioVerificationTest {
+        java.srcDirs = ['src/audioVerificationTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.client.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output + sourceSets.client.output
+    }
+    pluginHotReloadTest {
+        java.srcDirs = ['src/pluginHotReloadTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.client.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output + sourceSets.client.output
+    }
+    soundAcousticsTest {
+        java.srcDirs = ['src/soundAcousticsTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += output + compileClasspath
+    }
+    pluginSmokeFixture {
+        java.srcDirs = ['src/pluginSmokeFixture/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output + sourceSets.client.output
+        runtimeClasspath += output + compileClasspath + sourceSets.main.output + sourceSets.client.output
+    }
+    cemTest {
+        java.srcDirs = ['src/cemTest/java']
+        resources.srcDirs = []
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += output + compileClasspath
+    }
+}
+
+runs {
+    client {
+        modSource sourceSets.client
+    }
+}
+
+configurations {
+    clientImplementation.extendsFrom implementation
+    clientCompileOnly.extendsFrom compileOnly
+    clientRuntimeOnly.extendsFrom runtimeOnly
+    videoExportTestImplementation.extendsFrom clientImplementation
+    videoExportTestRuntimeOnly.extendsFrom clientRuntimeOnly
+    platformResourceTestImplementation.extendsFrom implementation
+    platformResourceTestRuntimeOnly.extendsFrom runtimeOnly
+    themeCoreTestImplementation.extendsFrom clientImplementation
+    themeCoreTestRuntimeOnly.extendsFrom clientRuntimeOnly
+    folderManagerTestImplementation.extendsFrom implementation
+    folderManagerTestRuntimeOnly.extendsFrom runtimeOnly
+    dataMigrationTestImplementation.extendsFrom clientImplementation
+    dataMigrationTestRuntimeOnly.extendsFrom clientRuntimeOnly
+    interactionActionTestImplementation.extendsFrom implementation
+    interactionActionTestRuntimeOnly.extendsFrom runtimeOnly
+    networkSecurityTestImplementation.extendsFrom implementation
+    networkSecurityTestRuntimeOnly.extendsFrom runtimeOnly
+    addonLifecycleTestImplementation.extendsFrom implementation
+    addonLifecycleTestRuntimeOnly.extendsFrom runtimeOnly
+    filmCollaborationTestImplementation.extendsFrom clientImplementation
+    filmCollaborationTestRuntimeOnly.extendsFrom clientRuntimeOnly
+    surfaceMirrorTestImplementation.extendsFrom clientImplementation
+    surfaceMirrorTestRuntimeOnly.extendsFrom clientRuntimeOnly
+    uiInputMailboxTestImplementation.extendsFrom clientImplementation
+    uiInputMailboxTestRuntimeOnly.extendsFrom clientRuntimeOnly
+    uiMirrorDemandTestImplementation.extendsFrom clientImplementation
+    uiMirrorDemandTestRuntimeOnly.extendsFrom clientRuntimeOnly
+    replayKeyframeTestImplementation.extendsFrom clientImplementation
+    replayKeyframeTestRuntimeOnly.extendsFrom clientRuntimeOnly
+    filmEditorTestImplementation.extendsFrom clientImplementation
+    filmEditorTestRuntimeOnly.extendsFrom clientRuntimeOnly
+    particleRuntimeTestImplementation.extendsFrom clientImplementation
+    particleRuntimeTestRuntimeOnly.extendsFrom clientRuntimeOnly
+    ikPhysicsTestImplementation.extendsFrom clientImplementation
+    ikPhysicsTestRuntimeOnly.extendsFrom clientRuntimeOnly
+    weldGeometryTestImplementation.extendsFrom clientImplementation
+    weldGeometryTestRuntimeOnly.extendsFrom clientRuntimeOnly
+    clientRegistrationTestImplementation.extendsFrom clientImplementation
+    clientRegistrationTestRuntimeOnly.extendsFrom clientRuntimeOnly
+    audioFormatTestImplementation.extendsFrom implementation
+    audioFormatTestRuntimeOnly.extendsFrom runtimeOnly
+    ffmpegDownloadTestImplementation.extendsFrom implementation
+    ffmpegDownloadTestRuntimeOnly.extendsFrom runtimeOnly
+    audioLifecycleTestImplementation.extendsFrom clientImplementation
+    audioLifecycleTestRuntimeOnly.extendsFrom clientRuntimeOnly
+    audioVerificationTestImplementation.extendsFrom clientImplementation
+    audioVerificationTestRuntimeOnly.extendsFrom clientRuntimeOnly
+    pluginHotReloadTestImplementation.extendsFrom clientImplementation
+    pluginHotReloadTestRuntimeOnly.extendsFrom clientRuntimeOnly
+    pluginSmokeFixtureImplementation.extendsFrom clientImplementation
+    pluginSmokeFixtureRuntimeOnly.extendsFrom clientRuntimeOnly
+    cemTestImplementation.extendsFrom implementation
+    cemTestRuntimeOnly.extendsFrom runtimeOnly
+    anchorInterpolationTestImplementation.extendsFrom clientImplementation
+    anchorInterpolationTestRuntimeOnly.extendsFrom clientRuntimeOnly
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version)
+    withSourcesJar()
+}
+
+runs {
+    client {
+        modSource sourceSets.client
+    }
+}
+
+repositories {
+    maven { url = "https://bmclapi2.bangbang93.com/maven" }
+
+    mavenCentral()
+    if (bbsPreferMirror) {
+        maven {
+            name = 'NeoForged Mirror Primary'
+            url = neoForgedMirror
+            applyBbsProxyHeaderAuth(delegate, neoForgedMirror.toString())
+        }
+        maven {
+            name = 'NeoForged Official Fallback'
+            url = neoForgedOfficial
+        }
+    } else {
+        maven {
+            name = 'NeoForged Official'
+            url = neoForgedOfficial
+        }
+    }
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+    /* Optional GeckoLib for Iron's Spellbooks / Iron's Lib armor rendering.
+     * compileOnly only: the runtime jar never embeds gecko, and the armor branch
+     * is guarded by a Class.forName presence probe so a BBS install without
+     * GeckoLib behaves exactly as before. Exclusive because the artifact is
+     * not published on the NeoForge maven at all — a hard network error while
+     * probing that repo must never abort GeckoLib resolution. */
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'GeckoLib Cloudsmith'
+                url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+            }
+        }
+        filter {
+            includeGroup 'software.bernie.geckolib'
+        }
+    }
+}
+
+repositories.withType(MavenArtifactRepository).configureEach(rewriteNeoForgedRepoUrl)
+
+dependencies {
+    implementation "net.neoforged:neoforge:${neo_version}"
+    clientImplementation sourceSets.main.output
+
+    implementation "org.anarres:jcpp:1.4.14"
+    implementation "io.github.douira:glsl-transformer:2.0.0-pre13"
+
+    clientCompileOnly "maven.modrinth:sodium:mc1.21.1-0.6.13-neoforge"
+    clientCompileOnly "maven.modrinth:iris:1.8.8+1.21.1-neoforge"
+    clientRuntimeOnly "maven.modrinth:sodium:mc1.21.1-0.6.13-neoforge"
+    clientRuntimeOnly "maven.modrinth:iris:1.8.8+1.21.1-neoforge"
+
+    /* Iron's Spellbooks / Iron's Lib armor support is optional. The dependency stays
+     * compileOnly so the shipped BBS jar has no hard requirement on GeckoLib; a null
+     * GeoRenderProvider probe disables the branch when the mod is absent. */
+    clientCompileOnly "software.bernie.geckolib:geckolib-neoforge-1.21.1:4.7.5.1"
+
+    // TODO: validate 1.21.1-compatible versions for optional client mods before re-enabling
+    // modCompileOnly "maven.modrinth:distanthorizons:2.1.0-a-1.20.4"
+    // modCompileOnly "maven.modrinth:indium:1.0.31+mc1.20.4"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // NeoForge 1.21.1 targets Java 21
+    options.release = java_version as int
+    options.compilerArgs.addAll([
+        '-Xdiags:verbose',
+        '-Xmaxerrs', '10000',
+        '-Xmaxwarns', '10000'
+    ])
+}
+
+tasks.named('clientClasses') {
+    dependsOn tasks.named('compileClientJava')
+}
+
+tasks.named('build') {
+    dependsOn tasks.named('clientClasses')
+}
+
+tasks.register('testVideoExportUtils', JavaExec) {
+    dependsOn tasks.named('clientClasses'), tasks.named('videoExportTestClasses')
+    classpath = sourceSets.videoExportTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.utils.VideoExportUtilsTest'
+}
+
+tasks.register('testFFMpegDownload', JavaExec) {
+    group = 'verification'
+    description = 'Runs hermetic FFmpeg manifest, resume, integrity, and publication regressions.'
+    dependsOn tasks.named('compileJava'), tasks.named('ffmpegDownloadTestClasses')
+    classpath = sourceSets.ffmpegDownloadTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.utils.FFMpegDownloadManagerTest'
+}
+
+tasks.register('testFSRUpdates', JavaExec) {
+    group = 'verification'
+    description = 'Runs FSR update checker/installer logic and push-platform contract regressions.'
+    dependsOn tasks.named('clientClasses'), tasks.named('filmEditorTestClasses')
+    classpath = sourceSets.filmEditorTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.update.FSRUpdatesSourceTest'
+}
+
+tasks.register('testMatrixUtils', JavaExec) {
+    dependsOn tasks.named('compileJava')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.utils.MatrixUtilsTest'
+}
+
+tasks.register('testPlatformResourceConsistency', JavaExec) {
+    dependsOn tasks.named('compileJava'), tasks.named('platformResourceTestClasses')
+    classpath = sourceSets.platformResourceTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.compat.PlatformResourceConsistencyTest'
+}
+
+tasks.register('testThemeCore', JavaExec) {
+    dependsOn tasks.named('clientClasses'), tasks.named('themeCoreTestClasses')
+    classpath = sourceSets.themeCoreTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.ui.themes.ThemeCoreTest'
+}
+
+tasks.register('testUiMotions', JavaExec) {
+    dependsOn tasks.named('clientClasses'), tasks.named('themeCoreTestClasses')
+    classpath = sourceSets.themeCoreTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.ui.themes.UIMotionsTest'
+}
+
+tasks.register('testAnchorInterpolation', JavaExec) {
+    dependsOn tasks.named('clientClasses'), tasks.named('anchorInterpolationTestClasses')
+    classpath = sourceSets.anchorInterpolationTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.utils.keyframes.AnchorInterpolationTest'
+}
+
+tasks.register('testFolderManagerContainment', JavaExec) {
+    dependsOn tasks.named('folderManagerTestClasses')
+    classpath = sourceSets.folderManagerTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.utils.manager.FolderManagerContainmentTest'
+}
+
+tasks.register('testSaveVersionMigration', JavaExec) {
+    group = 'verification'
+    description = 'Runs the save-format version stamping, legacy read, and newer-format refusal regressions.'
+    dependsOn tasks.named('clientClasses'), tasks.named('dataMigrationTestClasses')
+    classpath = sourceSets.dataMigrationTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.data.migration.SaveVersionMigrationTest'
+}
+
+tasks.register('testInteractionActions', JavaExec) {
+    dependsOn tasks.named('interactionActionTestClasses')
+    classpath = sourceSets.interactionActionTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.actions.InteractionActionSemanticsTest'
+}
+
+tasks.register('testNetworkSecurity', JavaExec) {
+    dependsOn tasks.named('networkSecurityTestClasses')
+    classpath = sourceSets.networkSecurityTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.network.NetworkSecurityTest'
+}
+
+tasks.register('testAddonLifecycle', JavaExec) {
+    dependsOn tasks.named('addonLifecycleTestClasses')
+    classpath = sourceSets.addonLifecycleTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.addon.v2.BBSAddonLifecycleTest'
+}
+
+tasks.register('testFilmCollaborationApi', JavaExec) {
+    dependsOn tasks.named('clientClasses'), tasks.named('filmCollaborationTestClasses')
+    classpath = sourceSets.filmCollaborationTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.client.film.collaboration.BBSFilmCollaborationApiTest'
+}
+
+tasks.register('testUiSurfacePlacement', JavaExec) {
+    dependsOn tasks.named('clientClasses'), tasks.named('surfaceMirrorTestClasses')
+    classpath = sourceSets.surfaceMirrorTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.client.ui.mirror.BBSUiSurfacePlacementTest'
+}
+
+tasks.register('testUiInputMailbox', JavaExec) {
+    dependsOn tasks.named('clientClasses'), tasks.named('uiInputMailboxTestClasses')
+    classpath = sourceSets.uiInputMailboxTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.client.ui.mirror.BBSUiInputDispatcherTest'
+}
+
+tasks.register('testUiMirrorDemand', JavaExec) {
+    dependsOn tasks.named('clientClasses'), tasks.named('uiMirrorDemandTestClasses')
+    classpath = sourceSets.uiMirrorDemandTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.client.ui.mirror.BBSUiMirrorDemandTest'
+}
+
+tasks.register('testCemParser', JavaExec) {
+    group = 'verification'
+    description = 'Runs the OptiFine CEM parser, geometry, and expression engine sanity checks (no Minecraft needed).'
+    dependsOn tasks.named('compileJava'), tasks.named('cemTestClasses')
+    classpath = sourceSets.cemTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.cubic.jem.CemTest'
+}
+
+tasks.register('testReplayKeyframeConsistency', JavaExec) {
+    dependsOn tasks.named('clientClasses'), tasks.named('replayKeyframeTestClasses')
+    classpath = sourceSets.replayKeyframeTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.ui.film.replays.ReplayIndexRemappingTest'
+}
+
+tasks.register('testFilmEditorMigration', JavaExec) {
+    dependsOn tasks.named('clientClasses'), tasks.named('filmEditorTestClasses')
+    classpath = sourceSets.filmEditorTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.ui.film.FilmEditorMigrationLogicTest'
+}
+
+tasks.register('testParticleRuntimeConsistency', JavaExec) {
+    dependsOn tasks.named('clientClasses'), tasks.named('particleRuntimeTestClasses')
+    classpath = sourceSets.particleRuntimeTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.particles.ParticleRuntimeConsistencyTest'
+}
+
+tasks.register('testIkPhysicsConsistency', JavaExec) {
+    dependsOn tasks.named('clientClasses'), tasks.named('ikPhysicsTestClasses')
+    classpath = sourceSets.ikPhysicsTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.cubic.ik.IKPhysicsConsistencyTest'
+}
+
+tasks.register('testWeldGeometryCache', JavaExec) {
+    group = 'verification'
+    description = 'Runs the welded-geometry cache key and lending regressions.'
+    dependsOn tasks.named('clientClasses'), tasks.named('weldGeometryTestClasses')
+    classpath = sourceSets.weldGeometryTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.cubic.WeldGeometryCacheTest'
+}
+
+tasks.register('testClientStructuralRegistration', JavaExec) {
+    dependsOn tasks.named('clientClasses'), tasks.named('clientRegistrationTestClasses')
+    classpath = sourceSets.clientRegistrationTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.client.compat.ClientStructuralRegistrationWindowTest'
+}
+
+tasks.register('testBinaryCompatibility', JavaExec) {
+    dependsOn tasks.named('clientClasses'), tasks.named('clientRegistrationTestClasses')
+    classpath = sourceSets.clientRegistrationTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.client.compat.LegacyPublicDescriptorCompatibilityTest'
+}
+
+tasks.register('testSoundAcoustics', JavaExec) {
+    dependsOn tasks.named('compileJava'), tasks.named('soundAcousticsTestClasses')
+    classpath = sourceSets.soundAcousticsTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.audio.SoundAcousticsTest'
+}
+
+tasks.register('testAudioFormat', JavaExec) {
+    dependsOn tasks.named('compileJava'), tasks.named('audioFormatTestClasses')
+    classpath = sourceSets.audioFormatTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.audio.AudioFormatContractTest'
+}
+
+tasks.register('testAudioLifecycle', JavaExec) {
+    dependsOn tasks.named('clientClasses'), tasks.named('audioLifecycleTestClasses')
+    classpath = sourceSets.audioLifecycleTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.audio.AudioLifecycleTest'
+}
+
+tasks.register('testAudioVerification', JavaExec) {
+    dependsOn tasks.named('clientClasses'), tasks.named('audioVerificationTestClasses')
+    classpath = sourceSets.audioVerificationTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.audio.AudioVerificationContractTest'
+    systemProperty 'requireMediaTools', 'false'
+    if (project.hasProperty('ffmpegPath')) systemProperty 'ffmpegPath', project.property('ffmpegPath')
+    if (project.hasProperty('ffprobePath')) systemProperty 'ffprobePath', project.property('ffprobePath')
+}
+
+tasks.register('testAudioMediaIntegration', JavaExec) {
+    group = 'verification'
+    description = 'Runs the strict audio media capability gate with FFmpeg and ffprobe required.'
+    dependsOn tasks.named('clientClasses'), tasks.named('audioVerificationTestClasses')
+    classpath = sourceSets.audioVerificationTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.audio.AudioMediaIntegrationTest'
+    systemProperty 'requireMediaTools', project.findProperty('requireMediaTools') ?: 'false'
+    if (project.hasProperty('audioVerificationPerformance')) {
+        systemProperty 'audioVerificationPerformance', project.property('audioVerificationPerformance')
+    }
+    if (project.hasProperty('ffmpegPath')) systemProperty 'ffmpegPath', project.property('ffmpegPath')
+    if (project.hasProperty('ffprobePath')) systemProperty 'ffprobePath', project.property('ffprobePath')
+}
+
+tasks.register('testPluginHotReload', JavaExec) {
+    group = 'verification'
+    description = 'Runs the isolated FSR hot-plugin classloader feasibility gate.'
+    dependsOn tasks.named('clientClasses'), tasks.named('pluginHotReloadTestClasses')
+    classpath = sourceSets.pluginHotReloadTest.runtimeClasspath
+    mainClass = 'mchorse.bbs_mod.plugin.PluginHotReloadTestSuite'
+}
+
+tasks.register('smokeFixturePluginV1Jar', Jar) {
+    group = 'bbs'
+    description = 'Packages the 1.0 generation of the real on-disk FSR structural-capability smoke fixture plugin.'
+    dependsOn tasks.named('pluginSmokeFixtureClasses')
+    destinationDirectory = layout.buildDirectory.dir('smoke-plugins')
+    archiveFileName = 'bbssmokefixture-1.0.0.jar'
+    from(sourceSets.pluginSmokeFixture.output) {
+        include 'bbssmokefixture/v1/**'
+    }
+    from(file('src/pluginSmokeFixture/manifests/v1/bbs-plugin.json')) {
+        into 'META-INF'
+    }
+}
+
+tasks.register('smokeFixturePluginV2Jar', Jar) {
+    group = 'bbs'
+    description = 'Packages the 2.0 generation of the real on-disk FSR structural-capability smoke fixture plugin.'
+    dependsOn tasks.named('pluginSmokeFixtureClasses')
+    destinationDirectory = layout.buildDirectory.dir('smoke-plugins')
+    archiveFileName = 'bbssmokefixture-2.0.0.jar'
+    from(sourceSets.pluginSmokeFixture.output) {
+        include 'bbssmokefixture/v2/**'
+    }
+    from(file('src/pluginSmokeFixture/manifests/v2/bbs-plugin.json')) {
+        into 'META-INF'
+    }
+}
+
+tasks.register('buildSmokeFixturePlugins') {
+    group = 'bbs'
+    description = 'Builds the real, on-disk 1.0/2.0 FSR structural-capability smoke fixture plugin jars for manual NeoForge client/server smoke testing (see .trellis/tasks/07-23-fsr-plugin-structural-hot-reload).'
+    dependsOn tasks.named('smokeFixturePluginV1Jar'), tasks.named('smokeFixturePluginV2Jar')
+}
+
+def bbsVerificationTaskNames = [
+    'testMatrixUtils',
+    'testSoundAcoustics',
+    'testPluginHotReload',
+    'testAudioFormat',
+    'testAudioLifecycle',
+    'testAudioVerification',
+    'testVideoExportUtils',
+    'testFFMpegDownload',
+    'testPlatformResourceConsistency',
+    'testThemeCore',
+    'testUiMotions',
+    'testFolderManagerContainment',
+    'testSaveVersionMigration',
+    'testFSRUpdates',
+    'testInteractionActions',
+    'testNetworkSecurity',
+    'testAddonLifecycle',
+    'testClientStructuralRegistration',
+    'testBinaryCompatibility',
+    'testFilmCollaborationApi',
+    'testUiSurfacePlacement',
+    'testUiInputMailbox',
+    'testUiMirrorDemand',
+    'testReplayKeyframeConsistency',
+    'testAnchorInterpolation',
+    'testFilmEditorMigration',
+    'testParticleRuntimeConsistency',
+    'testIkPhysicsConsistency',
+    'testWeldGeometryCache',
+    'testCemParser',
+    'apiCheck'
+]
+
+bbsVerificationTaskNames.each { taskName ->
+    /* Matching plus configureEach rather than named(name, JavaExec): apiCheck is a plain Task, not
+     * a JavaExec, and it is registered further down this file, so named(...) would fail at
+     * configuration time. JavaExec tasks keep the output-scanner wiring below; apiCheck, which
+     * writes nothing to the test streams, is deliberately left alone. */
+    tasks.matching { it.name == taskName && it instanceof JavaExec }.configureEach {
+        /* JavaExec exits are strict by default. A forced build is the only
+         * opt-in path that lets packaging continue after a test failure. */
+        ignoreExitValue = forceBuild
+
+        doFirst {
+            def stdoutScanner = new BbsTestErrorOutputStream(System.out)
+            def stderrScanner = new BbsTestErrorOutputStream(System.err)
+
+            standardOutput = stdoutScanner
+            errorOutput = stderrScanner
+            extensions.extraProperties.set('bbsStdoutScanner', stdoutScanner)
+            extensions.extraProperties.set('bbsStderrScanner', stderrScanner)
+
+            if (forceBuild) {
+                logger.warn("[BBS-BUILD] forceBuild=true: test failures in ${path} will not fail the build")
+            }
+        }
+
+        doLast {
+            def stdoutScanner = extensions.extraProperties.get('bbsStdoutScanner') as BbsTestErrorOutputStream
+            def stderrScanner = extensions.extraProperties.get('bbsStderrScanner') as BbsTestErrorOutputStream
+            boolean testLoggedError = stdoutScanner.hasError() || stderrScanner.hasError()
+
+            if (testLoggedError) {
+                String diagnostic = stdoutScanner.firstErrorLine() ?: stderrScanner.firstErrorLine() ?: 'ERROR diagnostic'
+
+                if (!forceBuild) {
+                    throw new GradleException("${path} emitted an uncaptured ERROR diagnostic: ${diagnostic}")
+                }
+
+                logger.warn("[BBS-BUILD] forceBuild=true ignored test ERROR diagnostic from ${path}: ${diagnostic}")
+            }
+        }
+    }
+}
+
+tasks.withType(JavaExec).matching { it.name.startsWith('test') }.configureEach {
+    /* Gradle captures test output, so no interactive JLine terminal exists. */
+    systemProperty 'terminal.jline', 'false'
+}
+
+tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {
+    systemProperty 'terminal.jline', 'false'
+    ignoreFailures = forceBuild
+}
+
+tasks.named('check') {
+    dependsOn bbsVerificationTaskNames.collect { tasks.named(it) }
+}
+
+tasks.named('build') {
+    doFirst {
+        if (forceBuild) {
+            logger.warn('[BBS-BUILD] forced build enabled; compile, resource, and packaging failures remain fatal')
+        }
+    }
+}
+
+tasks.named("cacheVersionExtractedServer${minecraft_version}") {
+    if (it.respondsTo('getOutput')) {
+        it.getOutput().set(layout.projectDirectory.file(".gradle/caches/minecraft/versions/${minecraft_version}/server-extracted.jar"))
+    }
+}
+
+tasks.named('jar') {
+    archiveFileName = "${archives_base_name}.jar"
+    from sourceSets.client.output
+}
+
+processResources {
+    inputs.properties(
+        mod_id: mod_id,
+        mod_version: mod_version,
+        mod_name: mod_name,
+        mod_license: mod_license,
+        minecraft_version: minecraft_version,
+        loader_version_range: loader_version_range,
+        neo_version_range: neo_version_range
+    )
+
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand project.properties
+    }
+}
+
+/* Addon API snapshot.
+ *
+ * The API's promise is only as good as the ability to notice it being broken, and nothing about a
+ * Java signature says "an addon depends on this". So the whole public surface of
+ * mchorse.bbs_mod.api is dumped into api/bbs-api.txt, which lives in the repository: a change to
+ * it shows up in the diff of the commit that made it, and an accidental one is caught by apiCheck
+ * before it ever reaches an addon.
+ *
+ * Deliberately NOT wired into check/build yet: the API surface is still growing (the addon
+ * extension points are being ported batch by batch), so every batch would fail the gate until its
+ * snapshot was re-dumped, and a red gate that everyone learns to ignore is worse than none. The
+ * snapshot gets taken and the wiring gets added once the surface is frozen, in the final
+ * verification batch. Until then these are opt-in: run `gradlew apiDump` after an intended API
+ * change and commit api/bbs-api.txt with it. */
+def apiSnapshotFile = rootProject.file("api/bbs-api.txt")
+
+def collectApiSignatures = {
+    def dirs = []
+
+    dirs.addAll(sourceSets.main.output.classesDirs.files)
+    dirs.addAll(sourceSets.client.output.classesDirs.files)
+
+    /* javap rather than a bytecode library: it comes with the JDK that is already running the
+     * build, and Gradle 9 took Project.exec away, so this is plain ProcessBuilder. */
+    def javap = new File(new File(System.getProperty("java.home"), "bin"), "javap")
+    def entries = [:]
+
+    dirs.findAll { it.exists() }.each { dir ->
+        def root = new File(dir, "mchorse/bbs_mod/api")
+
+        if (!root.exists()) {
+            return
+        }
+
+        def names = []
+
+        root.eachFileRecurse { file ->
+            if (file.name.endsWith(".class")) {
+                names << dir.toPath().relativize(file.toPath()).toString()
+                    .replace(File.separator, "/")
+                    .replaceAll(/\.class$/, "")
+                    .replace("/", ".")
+            }
+        }
+
+        if (names.isEmpty()) {
+            return
+        }
+
+        def process = new ProcessBuilder([javap.absolutePath, "-protected", "-classpath", dir.absolutePath] + names.sort())
+            .redirectErrorStream(true)
+            .start()
+        def output = process.inputStream.getText("UTF-8")
+
+        if (process.waitFor() != 0) {
+            throw new GradleException("javap failed while reading the addon API:\n" + output)
+        }
+
+        def header = null
+        def members = null
+
+        output.eachLine { line ->
+            def trimmed = line.trim()
+
+            if (trimmed.isEmpty() || trimmed.startsWith("Compiled from")) {
+                return
+            }
+
+            if (trimmed == "}") {
+                if (header != null) {
+                    entries.put(header, members.sort())
+                }
+
+                header = null
+                members = null
+            }
+            else if (header == null) {
+                header = trimmed
+                members = []
+            }
+            else {
+                members << trimmed
+            }
+        }
+    }
+
+    def builder = new StringBuilder()
+
+    entries.keySet().sort().each { key ->
+        builder.append(key).append("\n")
+        entries.get(key).each { member -> builder.append("    ").append(member).append("\n") }
+        builder.append("}\n\n")
+    }
+
+    return builder.toString()
+}
+
+tasks.register("apiDump") {
+    group = "verification"
+    description = "Writes the signatures of the addon API into api/bbs-api.txt."
+
+    dependsOn tasks.named("classes"), tasks.named("clientClasses")
+
+    doLast {
+        apiSnapshotFile.parentFile.mkdirs()
+        apiSnapshotFile.setText(collectApiSignatures(), "UTF-8")
+
+        logger.lifecycle("Addon API snapshot written to ${apiSnapshotFile}")
+    }
+}
+
+tasks.register("apiCheck") {
+    group = "verification"
+    description = "Fails when the addon API drifts from the snapshot in api/bbs-api.txt."
+
+    dependsOn tasks.named("classes"), tasks.named("clientClasses")
+
+    doLast {
+        def current = collectApiSignatures()
+
+        if (!apiSnapshotFile.exists()) {
+            throw new GradleException("There is no addon API snapshot at ${apiSnapshotFile}. Run `gradlew apiDump` and commit it.")
+        }
+
+        def stored = apiSnapshotFile.getText("UTF-8").replace("\r\n", "\n")
+
+        if (stored != current) {
+            throw new GradleException("The addon API no longer matches api/bbs-api.txt. If the change is intended, run `gradlew apiDump` and commit the snapshot along with it; if it is not, this is an addon-breaking change that slipped in.")
+        }
+    }
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+        }
+    }
+}
