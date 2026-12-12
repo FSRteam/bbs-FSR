@@ -1,0 +1,38 @@
+{
+  "commit": "830cf1546b8712e6a0708493ee8d2f2866e1f14a",
+  "machine": "m_agraxbibu3owstzhzm4pidiite",
+  "status": "passed",
+  "started_utc": "2026-12-12T14:07:01.316502+00:00",
+  "command": [
+    "bash",
+    "./gradlew",
+    "-Pneogradle.subsystems.decompiler.maxMemory=3072m",
+    "check",
+    "build",
+    "apiCheck",
+    "jar",
+    "--continue",
+    "--no-daemon",
+    "--no-parallel",
+    "--max-workers=1",
+    "--console=plain"
+  ],
+  "checkout": "/data/workspace/fs27-followup-20261210",
+  "exit_code": 0,
+  "head_after": "830cf1546b8712e6a0708493ee8d2f2866e1f14a",
+  "worktree_status": "",
+  "executed_test_tasks": [],
+  "api_check_executed": true,
+  "log_sha256": "b836080d8765e04d0055464fd8f6534290604b7145391a23cf68b151cdd2fa54",
+  "artifact": {
+    "path": "/data/workspace/fs27-followup-20261210/build/libs/BBS_FSR_beta_v0.0.11.jar",
+    "bytes": 13129608,
+    "sha256": "e26ca1115407517dc1ab7ed516a1f9f6d486b16302fdaa68c961a4c6810c661d"
+  },
+  "packaged_new_classes": [
+    "mchorse/bbs_mod/mixin/client/RenderStateShardMixin.class",
+    "mchorse/bbs_mod/ui/framework/elements/input/drag/UniformScaleDrag.class"
+  ],
+  "packaged_mixin_registered": true,
+  "finished_utc": "2026-12-12T14:07:11.917375+00:00"
+}

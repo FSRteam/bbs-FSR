@@ -24,3 +24,13 @@ named UIFormCategoryHitTest in production is UI hit-testing code, not a test.
 The last pre-removal build at ca2a8837557f64454971df7ea912473e9427b68b passed
 check/build/apiCheck/jar and executed all 29 custom checks. Builds after removal
 must report zero custom test tasks; this is the requested state, not test coverage.
+
+The legacy migration worktree originally at dabdc2730220b570d195fddfaa35ed8e27fb2ee9
+held the same 236 files as the development inventory. All SHA256 values matched
+before those local copies and their test build wiring were removed too. The three
+local project worktrees now contain production source sets only. The main
+workspace cleanup is committed locally as 0b621adb01867ad1878f1d641282d1a81e929169;
+its unrelated Trellis/hook changes and the legacy session file remain untouched.
+
+All build receipts, client logs and screenshots from this fix are archived in
+[menu-validation-20261212](../fs-2.7-followup/menu-validation-20261212/README.md).

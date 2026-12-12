@@ -1,5 +1,11 @@
 # Remaining FS 2.7 changes implemented
 
+Current follow-up (2026-12-12): [menu fixes and runtime evidence](menu-validation-20261212/README.md).
+The latest built code is 28b8c47280255c2cdf84822446f201c559728ad1. Tests and fixtures
+were archived to GitHub and removed by explicit user instruction; [archive receipts](../test-archive-20261212/README.md)
+and AGENTS.md supersede the historical preservation statements below.
+
+
 The seven upstream commits after `da84e5f8f`, through `d697ac7db`, are implemented
 on `codex/fs27-seven-commits-20261210`, based on PR #35's `7bf3573a` integration.
 The user requested direct implementation without another source review.
