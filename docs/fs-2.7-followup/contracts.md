@@ -58,10 +58,10 @@ lever from a newly constructed GizmoDrag with zero viewport width/height.
 ## 6. Validation
 
 Run the existing `check build apiCheck jar` via the bundled wrapper on the exact
-pushed box SHA. Preserve tests, fixtures and API snapshots. `testUiInputMailbox`
-contains the unconfigured-snapshot fallback assertion; keep it meaningful alongside
-the new configured-viewport path. Live GUI/GL, slow exports, device and Iris checks
-remain separate from this build's result.
+pushed box SHA. Existing tests and fixtures were archived and removed at the
+user's request on 2026-12-12; see ../test-archive-20261212/README.md and AGENTS.md.
+Preserve API snapshots. Live GUI/GL, slow exports, device and Iris checks remain
+separate from this build's result.
 
 ## 7. Wrong and correct
 
@@ -91,3 +91,12 @@ therefore immediately hides the requested preview again. Reuse the dock's existi
 registered-panel insertion and preserve the pre-change undo snapshot. A successful
 Show panel action removes that entry from the hidden menu and creates a visible
 preview slot; closing it and restoring it again must work without a window resize.
+
+## Render-only mob sound isolation
+
+MobFormRenderer's cached native entity drives model animation and is never a
+world entity. Mark it silent after loading the form NBT, including NBT explicitly
+containing Silent:false. Minecraft 1.21.1 guards both EnderDragon flap/growl and
+Warden heartbeat playback with isSilent(). Keep native animation ticks running;
+do not mute the client/world audio system or touch real entities. The former
+assumption that an unregistered entity tick has no side effects was incorrect.

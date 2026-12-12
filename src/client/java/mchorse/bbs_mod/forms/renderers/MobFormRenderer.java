@@ -203,6 +203,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         {
             compound.putString("id", id);
             this.entity.load(compound);
+            /* This entity only drives the form model; vanilla mob ticks can emit
+             * ambient sounds even when the entity was never added to the level. */
+            this.entity.setSilent(true);
             this.refreshDeathState();
             this.entity.noPhysics = true;
         }
@@ -1329,7 +1332,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
      * none of it; the entity must tick.</p>
      *
      * <p>The entity here is a rendering puppet ({@code noPhysics = true}, never added to a world),
-     * so its AI and pathfinding operate on a stub with no real side effects.</p>
+     * and is silent so native animation ticks do not emit ambient sounds.</p>
      */
     private void advanceUIAnimation(UIContext context)
     {
