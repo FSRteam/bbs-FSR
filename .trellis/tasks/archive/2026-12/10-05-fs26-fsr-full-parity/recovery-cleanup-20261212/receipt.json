@@ -22,11 +22,92 @@
       "sha256": "b457ccbeaeb459506bee4347b2af686ab3e15087563a3c0a7445ac2ac98aadc7",
       "chunk": 2,
       "unique_members": 218
+    },
+    {
+      "file": "part-003.tar.gz",
+      "bytes": 25120943,
+      "sha256": "05f23629cfcfbce488d2b1c9d7285b5ac570114b5ecac1073ac14088bff6c007",
+      "chunk": 3,
+      "unique_members": 6
+    },
+    {
+      "file": "part-004.tar.gz",
+      "bytes": 25121290,
+      "sha256": "e7260efd086946813a44a630ef00350de7e1cb99c0cccb5b81aa21876320dc07",
+      "chunk": 4,
+      "unique_members": 6
     }
   ],
-  "deleted_files": 0,
-  "deleted_bytes": 0,
-  "removed_worktrees": [],
+  "deleted_files": 29966,
+  "deleted_bytes": 421425764,
+  "removed_worktrees": [
+    {
+      "relative": "BBSClient-startup-order-worktree",
+      "head": "50bb2b12798fb7aaa506e59b7a68d29b4f38653a",
+      "git_status": "clean",
+      "git_porcelain": "worktree /home/fsrsrc/fs26-migration-recovery-20261204/BBSClient-startup-order-worktree\nHEAD 50bb2b12798fb7aaa506e59b7a68d29b4f38653a\nbranch refs/heads/codex/fs26-BBSClient-startup-order-future-20261204-01a22f83"
+    },
+    {
+      "relative": "actor-tracking-worktree",
+      "head": "58499b11b1b270e9cf2068a466ceaaa4feb10418",
+      "git_status": "clean",
+      "git_porcelain": "worktree /home/fsrsrc/fs26-migration-recovery-20261204/actor-tracking-worktree\nHEAD 58499b11b1b270e9cf2068a466ceaaa4feb10418\nbranch refs/heads/codex/fs26-actor-tracking-future-20261204-01a22f83"
+    },
+    {
+      "relative": "basefilm-frame-item-use-worktree",
+      "head": "72d4fb7eaf8ef1ea467a65e272e9d2d65bb2b77e",
+      "git_status": "clean",
+      "git_porcelain": "worktree /home/fsrsrc/fs26-migration-recovery-20261204/basefilm-frame-item-use-worktree\nHEAD 72d4fb7eaf8ef1ea467a65e272e9d2d65bb2b77e\nbranch refs/heads/codex/fs26-model-rest-pose-callback-20261205-01a24179"
+    },
+    {
+      "relative": "batcher-managed-flush-worktree",
+      "head": "a7e5ab5aa1fb088579e47d9d60149e6dc9ce656a",
+      "git_status": "clean",
+      "git_porcelain": "worktree /home/fsrsrc/fs26-migration-recovery-20261204/batcher-managed-flush-worktree\nHEAD a7e5ab5aa1fb088579e47d9d60149e6dc9ce656a\nbranch refs/heads/codex/fs26-batcher-managed-flush-20261205-01a24179"
+    },
+    {
+      "relative": "film-replay-undo-worktree",
+      "head": "bc3091f5194e3dc538756ed44e91507a56bbacce",
+      "git_status": "clean",
+      "git_porcelain": "worktree /home/fsrsrc/fs26-migration-recovery-20261204/film-replay-undo-worktree\nHEAD bc3091f5194e3dc538756ed44e91507a56bbacce\nbranch refs/heads/codex/fs26-film-replay-undo-future-20261204-01a22f83"
+    },
+    {
+      "relative": "form-overlay-init-worktree",
+      "head": "1318b8cec8f86d30d844f1fed9ed93f178a27eb1",
+      "git_status": "clean",
+      "git_porcelain": "worktree /home/fsrsrc/fs26-migration-recovery-20261204/form-overlay-init-worktree\nHEAD 1318b8cec8f86d30d844f1fed9ed93f178a27eb1\nbranch refs/heads/codex/fs26-form-overlay-init-20261205-01a24179"
+    },
+    {
+      "relative": "item-removal-stale-worktree",
+      "head": "05b51e004b16b152b4fdb8c2262a79dced6c1878",
+      "git_status": "clean",
+      "git_porcelain": "worktree /home/fsrsrc/fs26-migration-recovery-20261204/item-removal-stale-worktree\nHEAD 05b51e004b16b152b4fdb8c2262a79dced6c1878\nbranch refs/heads/codex/fs26-item-removal-20261205-01a24179"
+    },
+    {
+      "relative": "model-geometry-worktree",
+      "head": "66b86071c436c12b2ccd1302aff12bada74587ca",
+      "git_status": "clean",
+      "git_porcelain": "worktree /home/fsrsrc/fs26-migration-recovery-20261204/model-geometry-worktree\nHEAD 66b86071c436c12b2ccd1302aff12bada74587ca\nbranch refs/heads/codex/fs26-camera-label-final-successor-20261205-01a24179"
+    },
+    {
+      "relative": "model-weld-remove-worktree",
+      "head": "ab65e525f949e7a8047c2058e56fff4039d74ead",
+      "git_status": "clean",
+      "git_porcelain": "worktree /home/fsrsrc/fs26-migration-recovery-20261204/model-weld-remove-worktree\nHEAD ab65e525f949e7a8047c2058e56fff4039d74ead\nbranch refs/heads/codex/fs26-model-weld-remove-future-20261204-01a22f83"
+    },
+    {
+      "relative": "structure-path-worktree",
+      "head": "10ca5e0424f0fac34087e2c0332d9634857575b3",
+      "git_status": "clean",
+      "git_porcelain": "worktree /home/fsrsrc/fs26-migration-recovery-20261204/structure-path-worktree\nHEAD 10ca5e0424f0fac34087e2c0332d9634857575b3\nbranch refs/heads/codex/fs26-structure-path-future-20261204-01a22f83"
+    },
+    {
+      "relative": "weld-removal-callback-worktree",
+      "head": "7516e59a43ca754b2fa37bb61c434d1e9fa715ad",
+      "git_status": "clean",
+      "git_porcelain": "worktree /home/fsrsrc/fs26-migration-recovery-20261204/weld-removal-callback-worktree\nHEAD 7516e59a43ca754b2fa37bb61c434d1e9fa715ad\nbranch refs/heads/codex/fs26-weld-removal-callback-20261205-01a24179"
+    }
+  ],
   "free_before": 1698070528,
   "protected": [
     {
@@ -44,5 +125,7 @@
     "path": "/home/fsrsrc/fs27-followup-20261210/build/libs/BBS_FSR_beta_v0.0.11.jar",
     "sha256": "b833ca26027543f5f1b41bd20635db4d15b74a168799a24a4c45eca6fc7e17fd",
     "bytes": 13129481
-  }
+  },
+  "archive_commit": "07c87d133f8b007cca26c1e4e73b249fc2374982",
+  "covered_chunks": 2
 }
