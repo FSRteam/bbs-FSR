@@ -1,0 +1,48 @@
+{
+  "status": "archiving",
+  "source_directory": "/home/fsrsrc/fs26-migration-recovery-20261204",
+  "archive_branch": "codex/fs26-review-archive-20261209",
+  "archive_base": "54843bf6cebe87ade7a539f22dff605be0a47306",
+  "started_utc": "2026-12-12T02:57:35.165073+00:00",
+  "file_count": 30302,
+  "bytes": 1671167041,
+  "chunk_count": 50,
+  "unique_bytes": 1316602959,
+  "archives": [
+    {
+      "file": "part-001.tar.gz",
+      "bytes": 9903123,
+      "sha256": "ef1a2ea3f584e02e04d7a6affb26fc298e5675bba10fea38523c25f1b30377e7",
+      "chunk": 1,
+      "unique_members": 2580
+    },
+    {
+      "file": "part-002.tar.gz",
+      "bytes": 26462095,
+      "sha256": "b457ccbeaeb459506bee4347b2af686ab3e15087563a3c0a7445ac2ac98aadc7",
+      "chunk": 2,
+      "unique_members": 218
+    }
+  ],
+  "deleted_files": 0,
+  "deleted_bytes": 0,
+  "removed_worktrees": [],
+  "free_before": 1698070528,
+  "protected": [
+    {
+      "path": "/home/fsrsrc/bbs-FSR/.worktree/bbs-FSR-26",
+      "head": "dabdc2730220b570d195fddfaa35ed8e27fb2ee9",
+      "status": "?? codex-session-01a24179-bdb6-7db3-bfae-af943f13a048.md\n"
+    },
+    {
+      "path": "/home/fsrsrc/fs27-followup-20261210",
+      "head": "ed44a136f17c9e3284fda5ffc8d1863cc49021f0",
+      "status": ""
+    }
+  ],
+  "latest_artifact": {
+    "path": "/home/fsrsrc/fs27-followup-20261210/build/libs/BBS_FSR_beta_v0.0.11.jar",
+    "sha256": "b833ca26027543f5f1b41bd20635db4d15b74a168799a24a4c45eca6fc7e17fd",
+    "bytes": 13129481
+  }
+}
