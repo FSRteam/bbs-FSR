@@ -274,10 +274,24 @@
       "sha256": "45e16a7eb2772639a2bc2e9d1a4e077563786dddbbffabf9d925be5e24490d2f",
       "chunk": 38,
       "unique_members": 3
+    },
+    {
+      "file": "part-039.tar.gz",
+      "bytes": 25176137,
+      "sha256": "845d7a38caab90fe4c8dde72ffefbd3fdc54e8b68ddddbf14419ce631262ee97",
+      "chunk": 39,
+      "unique_members": 5
+    },
+    {
+      "file": "part-040.tar.gz",
+      "bytes": 25166995,
+      "sha256": "45004e32da37600cd82c589adcdd4e8f6a94379acd7ed69f0b7ad2f4cd17d205",
+      "chunk": 40,
+      "unique_members": 3
     }
   ],
-  "deleted_files": 30156,
-  "deleted_bytes": 1308601539,
+  "deleted_files": 30162,
+  "deleted_bytes": 1360194194,
   "removed_worktrees": [
     {
       "relative": "BBSClient-startup-order-worktree",
@@ -364,6 +378,6 @@
     "sha256": "b833ca26027543f5f1b41bd20635db4d15b74a168799a24a4c45eca6fc7e17fd",
     "bytes": 13129481
   },
-  "archive_commit": "153099549756e11f2d1110d8162d93957be008c5",
-  "covered_chunks": 36
+  "archive_commit": "5e7be29cdcffea59f4b4ca617a238c9ce6617fc0",
+  "covered_chunks": 38
 }
