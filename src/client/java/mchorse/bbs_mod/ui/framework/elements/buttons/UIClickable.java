@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.buttons;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.MouseGestureOwnership;
@@ -18,6 +19,7 @@ public abstract class UIClickable <T> extends UIElement
 
     private final MouseGestureOwnership pressOwnership = new MouseGestureOwnership();
     private long pressGeneration;
+    private int pressButton = -1;
     private ProgrammaticPress programmaticPress;
     protected boolean hover;
     protected boolean pressed;
@@ -56,6 +58,7 @@ public abstract class UIClickable <T> extends UIElement
         }
 
         this.pressGeneration = generation;
+        this.pressButton = mouseButton;
         ProgrammaticPress programmatic = this.programmaticPress;
 
         if (programmatic != null && programmatic.button == mouseButton && programmatic.generation == 0L)
@@ -91,6 +94,7 @@ public abstract class UIClickable <T> extends UIElement
         }
 
         this.pressGeneration = 0L;
+        this.pressButton = -1;
         this.pressed = false;
 
         return true;
@@ -178,6 +182,14 @@ public abstract class UIClickable <T> extends UIElement
     @Override
     public void render(UIContext context)
     {
+        /* A menu opened by click() can consume the opener's release. Retire
+         * that visual press once its physical button is up, as lists already do. */
+        if (this.programmaticPress == null && this.pressOwnership.isActive()
+            && !Window.isMouseButtonPressed(this.pressButton))
+        {
+            this.finishPress(this.pressButton, this.pressGeneration);
+        }
+
         this.hover = this.area.isInside(context);
 
         float scale = this.updateRenderScale();

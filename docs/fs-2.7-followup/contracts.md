@@ -100,3 +100,14 @@ containing Silent:false. Minecraft 1.21.1 guards both EnderDragon flap/growl and
 Warden heartbeat playback with isSilent(). Keep native animation ticks running;
 do not mute the client/world audio system or touch real entities. The former
 assumption that an unregistered entity tick has no side effects was incorrect.
+
+## Menu opener press cleanup
+
+A UIClickable invokes click() on press. If that callback opens a context menu,
+the menu may consume the opener's matching release and leave its gesture active.
+Track the initiating button and retire its visual press in render when Window's
+physical/remote held-state resolver reports it up, matching UIItems' existing
+lost-release cleanup. Do not replay the callback or end a different button's
+press. Programmatic presses retain their existing try/finally lifecycle. Live
+acceptance must reopen the Film options menu with the first click after selecting
+an action, rather than silently accepting a second-click recovery.
