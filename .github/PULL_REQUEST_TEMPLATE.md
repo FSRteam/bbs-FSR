@@ -22,5 +22,5 @@
 ## Review checklist
 
 - [ ] I understood and tested the code I am submitting.
-- [ ] I did not bypass a failing test with `-PforceBuild=true`.
+- [ ] Tests and fixtures are retained only with explicit user permission; temporary verification code has been removed.
 - [ ] I did not change Gradle configuration without documenting the reason.
