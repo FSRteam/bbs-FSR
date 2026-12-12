@@ -81,3 +81,13 @@ action without executing it. Keep list/scroll gesture cleanup and the existing
 public menu API intact. Direct calls to `subMouseReleased` alone cannot verify
 this child-to-parent dispatch boundary. Live acceptance must click action rows
 through the real screen, including the timeline add-clip and Film options menus.
+
+## Restoring hidden dock panels
+
+`UIDockLayout.showPanel` must put the unhidden registered slot back into the tree
+before calling the host's layout normalizer. Film intentionally marks absent
+secondary previews as hidden during normalization. Clearing the hidden flag alone
+therefore immediately hides the requested preview again. Reuse the dock's existing
+registered-panel insertion and preserve the pre-change undo snapshot. A successful
+Show panel action removes that entry from the hidden menu and creates a visible
+preview slot; closing it and restoring it again must work without a window resize.

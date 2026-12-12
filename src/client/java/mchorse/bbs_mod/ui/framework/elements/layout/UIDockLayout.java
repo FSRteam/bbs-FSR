@@ -1813,6 +1813,9 @@ public class UIDockLayout extends UIElement
         {
             this.pushLayoutUndo(this.layoutRoot());
             this.source.setHiddenPanels(hidden);
+            /* Restore the slot before the host normalizes the layout. Film's
+             * normalizer treats absent secondary previews as hidden. */
+            this.setLayoutRoot(this.ensureRegisteredPanels(this.layoutRoot()));
             this.setupFlex(true);
         }
         finally
