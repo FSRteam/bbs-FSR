@@ -2445,7 +2445,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.forceSave();
         }
 
-        if (data != null)
+        if (data != null && this.lifecycleActive)
         {
             /* Capture the first visible frame after an asynchronous film load. */
             FilmThumbnails.requestCapture(data.getId());
@@ -2488,7 +2488,12 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             {
                 /* Keep the persisted last-modified time at the save boundary. */
                 this.data.stampUpdatedTimeNow();
-                FilmThumbnails.requestCapture(this.data.getId());
+
+                /* Closing still saves data, but must not arm an export-size cover capture. */
+                if (this.lifecycleActive)
+                {
+                    FilmThumbnails.requestCapture(this.data.getId());
+                }
             }
 
             /* The base panel owns the repository selected when this Film data
