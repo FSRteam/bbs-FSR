@@ -2,15 +2,18 @@
 
 Current release (2026-12-13): [FSR 0.0.12](release-0.0.12/README.md).
 The user counted this follow-up as a new update and requested the version bump.
-The latest built code is `d3f2d3f7eb16e36a9dc88b12976fb0f70082f7e1`, which
+The latest follow-up is [shader scrubbing, Film Gizmo, PBR and replay placement](render-gizmo-pbr-20261213/README.md).
+The latest built code is `d90cd36fcfd89a7109c46edce4e157c77595c689`, which
 passed the Box `check build apiCheck jar` gate. It carries Film preview FOV into
 Model blocks, retires Film sizing before screen removal, and skips cover capture
 after Film shutdown while preserving saves. Further game testing was waived by
 the user; final pause/reopen acceptance is not claimed.
 
-Latest JAR: `BBS_FSR_beta_v0.0.12.jar`, 13,130,012 bytes,
-SHA-256 `b8508e4cc04c1a13dfcf6b38b6e9f51113752c1e1657396e4f18f1a273716fed`.
-See the [0.0.12 build receipt](release-0.0.12/build-status.json).
+Latest JAR: `BBS_FSR_beta_v0.0.12.jar`, 13,131,078 bytes,
+SHA-256 `ea4305f825231b591c0a26a4834d264ed1740819bd5aec721ac422bf2b700cd9`.
+See the [latest build receipt](render-gizmo-pbr-20261213/build-status.json).
+The [initial 0.0.12 build receipt](release-0.0.12/build-status.json) retains the
+artifact before the subsequent bug fixes.
 The [Film FOV and editor exit record](fov-validation-20261213/README.md) and
 [runtime status](fov-validation-20261213/runtime-status.json) retain the original
 0.0.11 build identity and runtime findings before this version bump.

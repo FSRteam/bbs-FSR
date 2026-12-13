@@ -1,0 +1,22 @@
+{
+  "source_commit": "d90cd36fcfd89a7109c46edce4e157c77595c689",
+  "source_review_completed": true,
+  "game_testing_performed": false,
+  "test_sources_added": false,
+  "upstream_replay_position_reference": {
+    "file": "UIReplayList.java",
+    "sha256": "941310ea7f5332c5753add248ed103a55e6a513c30cc9cc0471dda8c1c9c8fe1",
+    "default": "64-block camera ray hit; on miss camera position plus five blocks forward"
+  },
+  "fixes": [
+    "ordinary scrub requests image refresh without full shader history reset",
+    "displayed Film Gizmo placement restored before ray input construction",
+    "edge-on axis rings use projected tangent motion",
+    "Euler-pole parent rotation recovered from independent X/Y axes",
+    "BBS 2D texture bindings update Minecraft cache used by Iris",
+    "generated LabPBR height scales with relief and has nonzero minimum",
+    "ordinary replay creation uses active displayed preview camera"
+  ],
+  "runtime_acceptance": "unverified, further game testing waived",
+  "replay_root_view_ring": "existing two-axis capability mask retained; full-rotation track routing awaiting user choice"
+}

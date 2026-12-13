@@ -73,3 +73,21 @@ Use source/caller review and the exact pushed Box wrapper `check build apiCheck
 jar` gate. Bind the final JAR and metadata to the source SHA and record API
 checks separately from game behavior. This source review does not claim live
 shaderpack or Gizmo acceptance.
+
+Final built source: `d90cd36fcfd89a7109c46edce4e157c77595c689`.
+The Box checkout matched that pushed SHA and completed `check build apiCheck jar`
+with exit 0. `apiCheck` executed; test tasks had NO-SOURCE.
+See [build-status.json](build-status.json), [build.log](build.log) and
+[review-status.json](review-status.json).
+
+Artifact: `BBS_FSR_beta_v0.0.12.jar`, 13,131,078 bytes.
+SHA-256: `ea4305f825231b591c0a26a4834d264ed1740819bd5aec721ac422bf2b700cd9`.
+Local path: `/home/fsrsrc/fs27-followup-20261210/build/libs/BBS_FSR_beta_v0.0.12.jar`.
+The downloaded artifact and packaged `bbs` version match the build receipt.
+
+The replay-root outer view ring is currently excluded by
+`UIReplayPropTransform.MASK`; the adapter edits yaw/pitch, not full orientation.
+`ReplayKeyframes.roll` is an elytra timing counter, not a third rotation angle.
+Routing root-ring edits to the existing form-transform track would be a separate
+behavior decision currently awaiting the user's choice. The fixes above keep
+that existing capability mask intact.
