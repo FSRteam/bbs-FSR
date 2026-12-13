@@ -36,10 +36,7 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.IKBake;
-import mchorse.bbs_mod.film.replays.FormControlKeys;
 import mchorse.bbs_mod.film.replays.tracks.ConstraintTracks;
-import mchorse.bbs_mod.film.replays.tracks.MaterialTracks;
-import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.tracks.MaterialTracks;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.FilmTarget;
@@ -73,7 +70,6 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
-import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.items.FoldState;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
@@ -214,7 +210,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
                     "replay_section/" + category.id,
                     category.label,
                     category.icon,
-                    categoryColor(category)
+                    categoryColor(category), null
             ));
         }
 
@@ -927,12 +923,12 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
                 }
             });
 
-            /* Configure remembered folds before the groups normalize into the existing section rows. */
+            /* Keep section and track folds when rebuilding the filtered timeline. */
             FoldState<String> expandedTracks = this.getExpandedTracks();
             view.getDopeSheet().configureSectionFolds(this.getSectionFolds(),
                 expandedTracks instanceof ReplayFoldState bridge ? bridge::sectionChanged : null);
-            this.addSectionSheets(view, sheets);
-            view.getDopeSheet().setExpanded(expandedTracks);
+            this.groupBySection(sheets);
+            view.getDopeSheet().setSheets(sheets, expandedTracks);
 
         }
 
@@ -1028,7 +1024,7 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
                 TrackCategory category = categoryOf(sheet);
                 sheet.section = categorySections.computeIfAbsent(category, owner -> new UIKeyframeSheet.Section(
                     owner == TrackCategories.REPLAY ? "replay_section/" + group : "replay_section/curated/" + group + "/" + owner.id,
-                    L10n.lang("bbs.ui.film.replay.sections." + group), icon, color));
+                    L10n.lang("bbs.ui.film.replay.sections." + group), icon, color, this.sections.get(owner)));
 
                 /* Keep the FSR slot tree inside the Hotbar subgroup. */
                 if (this.replay.keyframes.hotbar.stream().anyMatch(slot -> slot == channel)) {
@@ -1058,23 +1054,21 @@ public class UIReplaysEditor extends UIElement implements IBoneSelectionHost {
     }
 
     /** Preserve category ownership around curated subgroups after all track filters have run. */
-    private void addSectionSheets(UIKeyframes view, List<UIKeyframeSheet> sheets) {
-        Map<TrackCategory, UIKeyframeGroup> groups = new LinkedHashMap<>();
+    private void groupBySection(List<UIKeyframeSheet> sheets) {
+        Map<TrackCategory, List<UIKeyframeSheet>> groups = new LinkedHashMap<>();
 
         for (UIKeyframeSheet sheet : sheets) {
             TrackCategory category = categoryOf(sheet);
-            UIKeyframeGroup group = groups.computeIfAbsent(category, owner -> {
-                UIKeyframeSheet.Section section = this.sections.get(owner);
-                UIKeyframeGroup result = new UIKeyframeGroup(section.title());
-                result.section = section;
-                return result;
-            });
-            group.add(sheet);
+
+            if (sheet.section == null) {
+                sheet.section = this.sections.get(category);
+            }
+
+            groups.computeIfAbsent(category, owner -> new ArrayList<>()).add(sheet);
         }
 
-        for (UIKeyframeGroup group : groups.values()) {
-            view.addElement(group);
-        }
+        sheets.clear();
+        groups.values().forEach(sheets::addAll);
     }
 
     /** Missing defaults are initialized once; remembered user choices, including false, win. */

@@ -20,7 +20,6 @@ import mchorse.bbs_mod.cubic.physics.WindControl;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.FilmMatrices;
 import mchorse.bbs_mod.film.replays.FormProperties;
-import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.tracks.TrackId;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -139,18 +138,6 @@ public class UIReplaysEditorUtils
             sheet.children.removeIf(child -> !present.contains(child));
             if (sheet.parent != null && !present.contains(sheet.parent)) sheet.setParent(null);
         }
-    }
-
-    public static void insertPoseKeyframesAtTick(Replay replay, float tick, Set<String> expandedPoseIds, Object... compatibility)
-    {
-        FoldState<String> expanded = new FoldState<>();
-
-        if (expandedPoseIds != null)
-        {
-            expanded.expandAll(expandedPoseIds);
-        }
-
-        insertPoseKeyframesAtTick(replay, tick, expanded);
     }
 
     /** The active timeline supplies its shared folds, including branches absent from the current tab. */
@@ -1028,14 +1015,14 @@ public class UIReplaysEditorUtils
         }
 
         String path = FormUtils.getPath(form);
-        String boneKey = PerLimbService.toPoseBoneKey(path, bone);
+        String boneKey = TrackId.bone(path, bone).toKey();
 
         if (!insert)
         {
             IUIKeyframeGraph graph = keyframeEditor.view.getGraph();
             Keyframe selected = graph.getSelected();
             UIKeyframeSheet currentSheet = selected != null ? graph.getSheet(selected) : null;
-            PerLimbService.PoseBonePath currentPath = currentSheet != null && currentSheet.id != null ? PerLimbService.parsePoseBonePath(currentSheet.id) : null;
+            TrackId currentPath = currentSheet != null && currentSheet.id != null ? TrackId.parse(currentSheet.id, TrackKind.BONE) : null;
             if (currentPath != null && !path.equals(currentPath.formPath()))
             {
                 return;
@@ -1277,8 +1264,8 @@ public class UIReplaysEditorUtils
 
         Keyframe closest = getClosestKeyframe(sheet, tick);
 
-        PerLimbService.PoseBonePath path = PerLimbService.parsePoseBonePath(sheet.id);
-        String boneForEditor = path != null ? path.bone() : bone;
+        TrackId path = TrackId.parse(sheet.id, TrackKind.BONE);
+        String boneForEditor = path != null ? path.subject() : bone;
 
         if (closest != null)
         {

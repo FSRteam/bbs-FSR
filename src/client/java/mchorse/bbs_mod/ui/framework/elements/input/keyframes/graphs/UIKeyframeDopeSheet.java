@@ -9,8 +9,6 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.input.items.FoldState;
-import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
-import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.IKeyframeShapeRenderer;
@@ -79,13 +77,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     private UIKeyframeSheet lastSheet;
     private final Map<UIKeyframeSheet, Integer> sheetRowCache = new HashMap<>();
     private FoldState<String> folds = new FoldState<>(true);
-    private int legacyGroupSequence;
-
-    /* Legacy groups are normalized once at insertion; rendering only sees sections and sheets. */
-    private final Map<UIKeyframeSheet.Section, Integer> legacySectionOffsets = new LinkedHashMap<>();
-    private final Map<UIKeyframeSheet.Section, UIKeyframeSheet.Section> sectionParents = new HashMap<>();
-    private final Map<UIKeyframeSheet.Section, UIKeyframeGroup> legacyGroups = new HashMap<>();
-    private final Map<UIKeyframeSheet, UIKeyframeSheet.Section> originalSections = new HashMap<>();
 
     /** Section header rows in first-appearance order, rebuilt by every {@link #updateScrollSize()}. */
     private final Map<UIKeyframeSheet.Section, Integer> sectionYCache = new LinkedHashMap<>();
@@ -158,31 +149,15 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         int y = 0;
         int row = 0;
 
-        for (int i = 0; i <= this.sheets.size(); i++)
+        for (UIKeyframeSheet sheet : this.sheets)
         {
-            for (Map.Entry<UIKeyframeSheet.Section, Integer> entry : this.legacySectionOffsets.entrySet())
-            {
-                if (entry.getValue() == i && this.isSectionVisible(entry.getKey()))
-                {
-                    this.sectionYCache.put(entry.getKey(), y);
-                    y += (int) this.trackHeight;
-                    row++;
-                }
-            }
-
-            if (i == this.sheets.size())
-            {
-                break;
-            }
-
-            UIKeyframeSheet sheet = this.sheets.get(i);
             sheet.folded = !this.folds.isExpanded(sheet.id);
 
-            if (sheet.section != null && !this.sectionYCache.containsKey(sheet.section) && this.isSectionVisible(sheet.section))
+            if (sheet.section != null)
             {
-                this.sectionYCache.put(sheet.section, y);
-                y += (int) this.trackHeight;
-                row++;
+                int headers = this.layoutSection(sheet.section, y);
+                y += headers * (int) this.trackHeight;
+                row += headers;
             }
 
             if (this.isVisible(sheet))
@@ -198,6 +173,32 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         this.dopeSheet.clamp();
     }
 
+    /** Insert each section once, immediately before its first visible child. */
+    private int layoutSection(UIKeyframeSheet.Section section, int y)
+    {
+        if (this.sectionYCache.containsKey(section))
+        {
+            return 0;
+        }
+
+        int headers = 0;
+        UIKeyframeSheet.Section parent = section.parent();
+
+        if (parent != null)
+        {
+            headers = this.layoutSection(parent, y);
+
+            if (!this.isSectionExpanded(parent))
+            {
+                return headers;
+            }
+        }
+
+        this.sectionYCache.put(section, y + headers * (int) this.trackHeight);
+
+        return headers + 1;
+    }
+
     private boolean isSectionExpanded(UIKeyframeSheet.Section section)
     {
         return this.sectionFolds.getOrDefault(section.id(), Boolean.FALSE) && this.isSectionVisible(section);
@@ -205,7 +206,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
     private boolean isSectionVisible(UIKeyframeSheet.Section section)
     {
-        for (UIKeyframeSheet.Section parent = this.sectionParents.get(section); parent != null; parent = this.sectionParents.get(parent))
+        for (UIKeyframeSheet.Section parent = section.parent(); parent != null; parent = parent.parent())
         {
             if (!this.sectionFolds.getOrDefault(parent.id(), Boolean.FALSE))
             {
@@ -220,7 +221,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     {
         int depth = 0;
 
-        for (UIKeyframeSheet.Section current = section; current != null; current = this.sectionParents.get(current))
+        for (UIKeyframeSheet.Section current = section; current != null; current = current.parent())
         {
             depth++;
         }
@@ -232,12 +233,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     {
         boolean previous = this.sectionFolds.getOrDefault(section.id(), false);
         this.sectionFolds.put(section.id(), expanded);
-        UIKeyframeGroup group = this.legacyGroups.get(section);
-
-        if (group != null)
-        {
-            group.collapsed = !expanded;
-        }
 
         if (previous != expanded && this.sectionFoldChange != null)
         {
@@ -445,23 +440,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
     public void removeAllSheets()
     {
-        for (Map.Entry<UIKeyframeSheet, UIKeyframeSheet.Section> entry : this.originalSections.entrySet())
-        {
-            entry.getKey().section = entry.getValue();
-        }
-
-        for (UIKeyframeSheet.Section section : this.legacySectionOffsets.keySet())
-        {
-            UIKeyframeGroup group = this.legacyGroups.get(section);
-            if (group == null || group.section == null) this.sectionFolds.remove(section.id());
-        }
-
         this.sheets.clear();
-        this.legacySectionOffsets.clear();
-        this.sectionParents.clear();
-        this.legacyGroups.clear();
-        this.originalSections.clear();
-        this.legacyGroupSequence = 0;
         this.lastSheet = null;
         this.updateScrollSize();
     }
@@ -475,7 +454,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         this.configureSectionFolds(folds, null);
     }
 
-    /** Optional owner notification after both remembered state and group metadata are synchronized. */
+    /** Optional owner notification after the remembered state is updated. */
     public void configureSectionFolds(Map<String, Boolean> folds, BiConsumer<String, Boolean> change)
     {
         if (folds != null)
@@ -507,14 +486,13 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
     public void setAllSectionsExpanded(boolean expanded)
     {
-        Set<UIKeyframeSheet.Section> sections = new HashSet<>(this.sectionYCache.keySet());
-        sections.addAll(this.legacySectionOffsets.keySet());
+        Set<UIKeyframeSheet.Section> sections = new HashSet<>();
 
         for (UIKeyframeSheet sheet : this.sheets)
         {
-            if (sheet.section != null)
+            for (UIKeyframeSheet.Section section = sheet.section; section != null; section = section.parent())
             {
-                sections.add(sheet.section);
+                sections.add(section);
             }
         }
 
@@ -554,18 +532,13 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         this.updateScrollSize();
     }
 
-    /** Normalize the legacy metadata tree into the same section and sheet rows as catalog tracks. */
-    public void addElement(UIKeyframeElement element)
+    /** Install a complete track list and its remembered folds in a single layout pass. */
+    public void setSheets(List<UIKeyframeSheet> sheets, FoldState<String> folds)
     {
-        if (element instanceof UIKeyframeSheet sheet)
-        {
-            this.addSheet(sheet);
-        }
-        else if (element instanceof UIKeyframeGroup group)
-        {
-            this.flatten(group, null);
-            this.updateScrollSize();
-        }
+        this.sheets.clear();
+        this.sheets.addAll(sheets);
+        this.lastSheet = null;
+        this.setExpanded(folds);
     }
 
     @Override
@@ -658,7 +631,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             return;
         }
 
-        for (UIKeyframeSheet.Section section = sheet.section; section != null; section = this.sectionParents.get(section))
+        for (UIKeyframeSheet.Section section = sheet.section; section != null; section = section.parent())
         {
             this.setSectionExpanded(section, true);
         }
@@ -676,40 +649,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         /* setScroll rather than scrollTo: the reveal is immediate, like the row jump it accompanies,
          * instead of a tween the next frame would animate away from. */
         this.dopeSheet.setScroll(y - (this.dopeSheet.area.h - this.trackHeight) / 2);
-    }
-
-    private void flatten(UIKeyframeGroup group, UIKeyframeSheet.Section parent)
-    {
-        UIKeyframeSheet.Section section = group.section == null
-            ? new UIKeyframeSheet.Section("legacy_group:" + this.legacyGroupSequence++, group.title, null, group.color)
-            : group.section;
-        this.legacySectionOffsets.put(section, this.sheets.size());
-        this.legacyGroups.put(section, group);
-        this.sectionParents.put(section, parent);
-        this.setSectionExpanded(section, group.section == null
-            ? !group.collapsed : this.sectionFolds.getOrDefault(section.id(), !group.collapsed));
-
-        for (UIKeyframeElement child : group.children)
-        {
-            if (child instanceof UIKeyframeSheet sheet)
-            {
-                if (sheet.section == null)
-                {
-                    this.originalSections.put(sheet, null);
-                    sheet.section = section;
-                }
-                else if (!sheet.section.equals(section))
-                {
-                    this.sectionParents.put(sheet.section, section);
-                }
-
-                this.sheets.add(sheet);
-            }
-            else if (child instanceof UIKeyframeGroup nested)
-            {
-                this.flatten(nested, section);
-            }
-        }
     }
 
     /* Selection */
@@ -1059,7 +998,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
     private void renderEmptyState(UIContext context)
     {
-        if (this.emptyLabel == null || !this.sheets.isEmpty() || !this.legacySectionOffsets.isEmpty())
+        if (this.emptyLabel == null || !this.sheets.isEmpty())
         {
             return;
         }
@@ -1265,7 +1204,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     @SuppressWarnings({"rawtypes", "IntegerDivisionInFloatingPointContext"})
     protected void renderGraph(UIContext context)
     {
-        if (this.sheets.isEmpty() && this.legacySectionOffsets.isEmpty())
+        if (this.sheets.isEmpty())
         {
             return;
         }
@@ -1769,7 +1708,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     {
         for (UIKeyframeSheet sheet : this.sheets)
         {
-            for (UIKeyframeSheet.Section section = sheet.section; section != null; section = this.sectionParents.get(section))
+            for (UIKeyframeSheet.Section section = sheet.section; section != null; section = section.parent())
             {
                 Integer offset = this.sectionYCache.get(section);
 
@@ -1803,7 +1742,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     @Override
     public void renderTopmostKeyframes(UIContext context)
     {
-        if (this.sheets.isEmpty() && this.legacySectionOffsets.isEmpty())
+        if (this.sheets.isEmpty())
         {
             return;
         }
@@ -1875,7 +1814,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     @Override
     public void postRender(UIContext context)
     {
-        if (!this.sheets.isEmpty() || !this.legacySectionOffsets.isEmpty())
+        if (!this.sheets.isEmpty())
         {
             this.renderLabels(context);
         }

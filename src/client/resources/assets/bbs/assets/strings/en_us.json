@@ -1125,8 +1125,6 @@
     "bbs.ui.generic_keyframes.anchor.keep_transform_tooltip": "Compensate the transform below when the target changes, so the form stays where it is instead of jumping into the new target's frame.\n\nMeasured at the frame under the playhead: an anchor transform that is animated by other keyframes only lands exactly there.",
     "bbs.ui.generic_keyframes.boolean.true": "True",
     "bbs.ui.generic_keyframes.link.pick_texture": "Pick texture...",
-    "bbs.ui.graph.help": "Click on this button to go to a web page which documents features of the following graphing calculator.",
-    "bbs.ui.graph.tooltip": "Graphing calculator",
     "bbs.ui.gun.commands.firing": "When fired",
     "bbs.ui.gun.commands.impact": "On impact",
     "bbs.ui.gun.commands.ticking": "On tick",

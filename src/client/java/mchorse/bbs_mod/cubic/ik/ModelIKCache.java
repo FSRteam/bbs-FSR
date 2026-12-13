@@ -3,7 +3,6 @@ package mchorse.bbs_mod.cubic.ik;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
-import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.forms.renderers.utils.RenderFrame;
@@ -17,7 +16,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
 
 final class ModelIKCache
 {
@@ -37,7 +35,6 @@ final class ModelIKCache
     {
     }
 
-    private static final WeakHashMap<MapType, EmbeddedCompiled> EMBEDDED = new WeakHashMap<>();
     private static IModel lastModel;
     private static ModelForm lastForm;
     private static long lastEpoch;
@@ -45,37 +42,11 @@ final class ModelIKCache
     private static long lastPoseVersion;
     private static Compiled lastCompiled;
 
-    private record EmbeddedCompiled(IModel model, Compiled compiled)
-    {
-    }
-
     public static void clear()
     {
-        EMBEDDED.clear();
         lastModel = null;
         lastForm = null;
         lastCompiled = null;
-    }
-
-    public static Compiled getFromData(IModel model, MapType data)
-    {
-        if (model == null || data == null)
-        {
-            return null;
-        }
-
-        EmbeddedCompiled cached = EMBEDDED.get(data);
-
-        if (cached != null && cached.model == model)
-        {
-            return cached.compiled;
-        }
-
-        Compiled compiled = compile(model, ModelIKIO.fromData(data));
-
-        EMBEDDED.put(data, new EmbeddedCompiled(model, compiled));
-
-        return compiled;
     }
 
     public static Compiled compile(IModel model, ModelForm form)
@@ -107,7 +78,6 @@ final class ModelIKCache
         return compiled;
     }
 
-    /** Typed bone properties own production topology; legacy exchange maps use their adapter below. */
     private static Compiled compileFresh(IModel model, ModelForm form)
     {
         List<CompiledChain> chains = new ArrayList<>();
@@ -139,64 +109,6 @@ final class ModelIKCache
         }
 
         return pack(chains, joints, controllers, poleControllers);
-    }
-
-    static JointDoF fromLegacyJoint(ModelIKConfig.JointDoF value)
-    {
-        JointDoF joint = new JointDoF();
-        joint.lockX = value.lockX();
-        joint.lockY = value.lockY();
-        joint.lockZ = value.lockZ();
-        joint.limitX = value.limitX();
-        joint.limitY = value.limitY();
-        joint.limitZ = value.limitZ();
-        joint.minX = value.minX();
-        joint.minY = value.minY();
-        joint.minZ = value.minZ();
-        joint.maxX = value.maxX();
-        joint.maxY = value.maxY();
-        joint.maxZ = value.maxZ();
-        joint.stiffnessX = value.stiffnessX();
-        joint.stiffnessY = value.stiffnessY();
-        joint.stiffnessZ = value.stiffnessZ();
-
-        return joint;
-    }
-
-    private static Compiled compile(IModel model, ModelIKConfig config)
-    {
-        Map<String, JointDoF> bones = new HashMap<>();
-
-        if (config != null)
-        {
-            config.bones().forEach((id, joint) -> bones.put(id, fromLegacyJoint(joint)));
-        }
-
-        if (config == null || config.chains() == null || config.chains().isEmpty())
-        {
-            return new Compiled(Collections.emptyList(), bones, Collections.emptyList(), Collections.emptyList());
-        }
-
-        List<CompiledChain> out = new ArrayList<>(config.chains().size());
-        Set<String> controllers = new LinkedHashSet<>();
-        Set<String> poleControllers = new LinkedHashSet<>();
-
-        for (ModelIKConfig.Chain chain : config.chains())
-        {
-            if (chain == null || !chain.enabled())
-            {
-                continue;
-            }
-
-            /* Ordered (stretch, squash, classic) here, but ModelIKConfig.Chain is
-             * (stretch, classic, squash) -- all three are boolean, so a swap compiles.
-             * testCompileForwardsTheChainBehaviourFlags pins this order. */
-            addChain(model, out, controllers, poleControllers, chain.tip(), chain.target(), chain.chainLength(),
-                chain.pole(), chain.poleTarget(), chain.poleAngle(), chain.softness(), chain.weight(),
-                chain.tipRotation(), chain.stretch(), chain.squash(), chain.classic());
-        }
-
-        return pack(out, bones, controllers, poleControllers);
     }
 
     private static void addChain(IModel model, List<CompiledChain> out, Set<String> controllers, Set<String> poleControllers,

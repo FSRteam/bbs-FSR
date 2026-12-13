@@ -19,7 +19,7 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIStringOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.video.VideoPlayer;
+import net.minecraft.client.Minecraft;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -61,7 +61,15 @@ public class UIVideoClip extends UIAudioClip<VideoClientClip>
 
         this.pickAudio = new UIButton(UIKeys.CAMERA_PANELS_VIDEO_PICK, (b) ->
         {
-            UIStringOverlayPanel panel = UIStringOverlayPanel.links(UIKeys.CAMERA_PANELS_VIDEO_PICK, getVideoLinks(), (l) -> this.clip.audio.set(l));
+            UIStringOverlayPanel panel = UIStringOverlayPanel.links(UIKeys.CAMERA_PANELS_VIDEO_PICK, getVideoLinks(), (link) ->
+            {
+                this.clip.audio.set(link);
+
+                if (link != null)
+                {
+                    BBSModClient.getVideos().getDuration(link);
+                }
+            });
 
             UIOverlay.addOverlay(this.getContext(), panel.set(this.clip.audio.get()));
         });
@@ -83,16 +91,28 @@ public class UIVideoClip extends UIAudioClip<VideoClientClip>
     }
 
     @Override
-    protected double getMediaDuration(Link link)
+    protected void extendToMediaDuration()
     {
-        VideoPlayer player = BBSModClient.getVideos().get(link);
+        VideoClientClip clip = this.clip;
+        Link link = clip.audio.get();
 
-        if (player != null)
+        if (link == null)
         {
-            player.ensureProbed();
+            return;
         }
 
-        return player != null && player.isValid() ? player.getDuration() : 0D;
+        int previousDuration = clip.duration.get();
+        int offset = clip.offset.get();
+
+        BBSModClient.getVideos().getDuration(link).thenAcceptAsync(duration ->
+        {
+            /* A slow probe must not overwrite a later edit or act on a closed panel. */
+            if (this.getContext() != null && this.clip == clip && link.equals(clip.audio.get())
+                && clip.duration.get() == previousDuration && clip.offset.get() == offset)
+            {
+                this.applyMediaDuration(duration);
+            }
+        }, Minecraft.getInstance());
     }
 
     @Override

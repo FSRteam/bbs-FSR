@@ -21,7 +21,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -141,32 +140,11 @@ final class ModelIKApplier
     {
     }
 
-    public static void apply(IModel model, List<ModelIKCache.CompiledChain> chains, Map<String, JointDoF> jointDoF, Map<String, Vector3f> controllerTargets, Map<String, Vector3f> poleTargets, Map<String, Float> targetWeights, Map<String, Float> poleWeights, Map<String, IKControl> controlOverrides)
-    {
-        apply(model, chains, jointDoF, controllerTargets, poleTargets, targetWeights, poleWeights, controlOverrides, null, null);
-    }
-
-    public static void apply(IModel model, List<ModelIKCache.CompiledChain> chains, Map<String, JointDoF> jointDoF, Map<String, Vector3f> controllerTargets, Map<String, Vector3f> poleTargets, Map<String, Float> targetWeights, Map<String, Float> poleWeights, Map<String, IKControl> controls, Map<String, BoneConstraint> boneLimits)
-    {
-        apply(model, chains, jointDoF, controllerTargets, poleTargets, targetWeights, poleWeights, controls, null, boneLimits);
-    }
-
-    /** Compatibility entry for old numerical probes; production uses current-frame controls only. */
-    static void apply(IModel model, List<ModelIKCache.CompiledChain> chains, Map<String, JointDoF> jointDoF, Map<String, Vector3f> controllerTargets, Map<String, Vector3f> poleTargets, Map<String, Float> targetWeights, Map<String, Float> poleWeights, Map<String, IKControl> controlOverrides, List<ModelIKChainWorkspace> workspaces, Map<String, BoneConstraint> boneLimits)
+    static void apply(IModel model, List<ModelIKCache.CompiledChain> chains, Map<String, JointDoF> jointDoF, Map<String, Vector3f> controllerTargets, Map<String, Vector3f> poleTargets, Map<String, Float> targetWeights, Map<String, Float> poleWeights, Map<String, IKControl> controlOverrides, Map<String, BoneConstraint> boneLimits)
     {
         if (model == null || chains == null || chains.isEmpty())
         {
             return;
-        }
-
-        Map<ModelIKCache.CompiledChain, ModelIKChainWorkspace> workspaceByChain = new IdentityHashMap<>();
-
-        for (int i = 0; i < chains.size(); i++)
-        {
-            ModelIKChainWorkspace workspace = workspaces != null && i < workspaces.size()
-                ? workspaces.get(i) : null;
-
-            workspaceByChain.put(chains.get(i), workspace);
         }
 
         /* Ancestor groups (shallower root) first, and frames re-collected per
@@ -205,7 +183,7 @@ final class ModelIKApplier
             if (group.size() == 1 && group.get(0).classic())
             {
                 ModelIKCache.CompiledChain chain = group.get(0);
-                ResolvedChain r = resolveChain(model, chain, frames, controllerTargets, poleTargets, targetWeights, poleWeights, controlOverrides, workspaceByChain.get(chain));
+                ResolvedChain r = resolveChain(model, chain, frames, controllerTargets, poleTargets, targetWeights, poleWeights, controlOverrides);
 
                 if (r == null)
                 {
@@ -219,7 +197,7 @@ final class ModelIKApplier
                 }
             }
 
-            applyGroup(model, group, frames, jointDoF, controllerTargets, poleTargets, targetWeights, poleWeights, controlOverrides, workspaceByChain, boneLimits);
+            applyGroup(model, group, frames, jointDoF, controllerTargets, poleTargets, targetWeights, poleWeights, controlOverrides, boneLimits);
         }
 
         if (LOG_IK && logging && LOG.length() > 0)
@@ -380,7 +358,7 @@ final class ModelIKApplier
      * {@code null} when the chain is off this frame (disabled, weightless, or
      * its target frame is missing).
      */
-    private static ResolvedChain resolveChain(IModel model, ModelIKCache.CompiledChain chain, Map<String, PivotFrame> frames, Map<String, Vector3f> controllerTargets, Map<String, Vector3f> poleTargets, Map<String, Float> targetWeights, Map<String, Float> poleWeights, Map<String, IKControl> controlOverrides, ModelIKChainWorkspace workspace)
+    private static ResolvedChain resolveChain(IModel model, ModelIKCache.CompiledChain chain, Map<String, PivotFrame> frames, Map<String, Vector3f> controllerTargets, Map<String, Vector3f> poleTargets, Map<String, Float> targetWeights, Map<String, Float> poleWeights, Map<String, IKControl> controlOverrides)
     {
         /* The film's `ik` track may override the chain's static config scalars.
          * IK weight is independent of pose `fix` — freezing a bone pins it to rest
@@ -390,11 +368,6 @@ final class ModelIKApplier
 
         if (control != null && !control.enabled)
         {
-            if (workspace != null)
-            {
-                workspace.bindingValid = false;
-            }
-
             return null;
         }
 
@@ -405,11 +378,6 @@ final class ModelIKApplier
 
         if (weight <= 0F)
         {
-            if (workspace != null)
-            {
-                workspace.bindingValid = false;
-            }
-
             return null;
         }
 
@@ -417,11 +385,6 @@ final class ModelIKApplier
 
         if (targetFrame == null)
         {
-            if (workspace != null)
-            {
-                workspace.bindingValid = false;
-            }
-
             return null;
         }
 
@@ -454,41 +417,6 @@ final class ModelIKApplier
             return null;
         }
 
-        Vector3f root = rootFrame.position();
-        Vector3f currentReach = tailId != null && frames.get(tailId) != null ? frames.get(tailId).position() : reachFrame.position();
-        Quaternionf rootParentRotation = new Quaternionf(rootFrame.parentRotation());
-        Quaternionf inverseParent = new Quaternionf(rootParentRotation).conjugate();
-        boolean poleEnabled = pole && chain.poleTarget() != null && !chain.poleTarget().isEmpty();
-
-        if (workspace != null)
-        {
-            if (workspace.bindingValid && workspace.boundPoleEnabled != poleEnabled)
-            {
-                workspace.bindingValid = false;
-            }
-
-            if (!workspace.bindingValid)
-            {
-                toRootParentLocal(targetFrame.position(), root, inverseParent, workspace.bindTargetLocal);
-                workspace.bindTargetRotationLocal.set(inverseParent).mul(targetFrame.worldRotation());
-                PivotFrame poleFrame = poleEnabled ? frames.get(chain.poleTarget()) : null;
-                workspace.bindPoleValid = poleFrame != null;
-                workspace.boundPoleEnabled = poleEnabled;
-
-                if (workspace.bindPoleValid)
-                {
-                    toRootParentLocal(poleFrame.position(), root, inverseParent, workspace.bindPoleLocal);
-                }
-
-                workspace.bindingValid = true;
-            }
-
-            toRootParentLocal(targetFrame.position(), root, inverseParent, workspace.currentTargetLocal);
-            workspace.controllerDeltaLocal.set(workspace.currentTargetLocal).sub(workspace.bindTargetLocal);
-            rootParentRotation.transform(workspace.controllerDeltaLocal, workspace.controllerDeltaWorld);
-            target.set(currentReach).add(workspace.controllerDeltaWorld);
-        }
-
         if (override != null)
         {
             target.lerp(override, weightOf(targetWeights, chain.target()));
@@ -499,20 +427,7 @@ final class ModelIKApplier
 
         if (tipRotation && targetFrame.worldRotation() != null)
         {
-            if (workspace == null)
-            {
-                tipTarget = new Quaternionf(targetFrame.worldRotation());
-            }
-            else
-            {
-                workspace.currentTargetRotationLocal.set(inverseParent).mul(targetFrame.worldRotation());
-                workspace.targetRotationDeltaLocal.set(workspace.currentTargetRotationLocal)
-                    .mul(new Quaternionf(workspace.bindTargetRotationLocal).conjugate());
-                workspace.targetRotationDeltaWorld.set(rootParentRotation)
-                    .mul(workspace.targetRotationDeltaLocal)
-                    .mul(new Quaternionf(rootParentRotation).conjugate());
-                tipTarget = workspace.targetRotationDeltaWorld.mul(new Quaternionf(reachFrame.worldRotation()));
-            }
+            tipTarget = new Quaternionf(targetFrame.worldRotation());
         }
 
         /* Foot IK: back the reach off so the effector's TAIL (the marker), not its pivot,
@@ -523,27 +438,6 @@ final class ModelIKApplier
         }
 
         Vector3f polePoint = resolvePolePoint(pole, chain.poleTarget(), frames, poleTargets, poleWeights);
-
-        if (workspace != null)
-        {
-            boolean targetChanged = target.distanceSquared(currentReach) > EPS * EPS;
-            boolean tipChanged = tipTarget != null && !isIdentityDelta(tipTarget, reachFrame.worldRotation());
-            boolean poleChanged = false;
-            PivotFrame poleFrame = poleEnabled ? frames.get(chain.poleTarget()) : null;
-
-            if (poleFrame != null && workspace.bindPoleValid)
-            {
-                toRootParentLocal(poleFrame.position(), root, inverseParent, workspace.currentPoleLocal);
-                poleChanged = workspace.currentPoleLocal.distanceSquared(workspace.bindPoleLocal) > EPS * EPS;
-            }
-
-            Vector3f poleOverride = poleTargets == null || chain.poleTarget() == null ? null : poleTargets.get(chain.poleTarget());
-
-            if (!targetChanged && !tipChanged && !poleChanged && override == null && poleOverride == null)
-            {
-                return null;
-            }
-        }
 
         return new ResolvedChain(chain, workIds, target, tipTarget, pole, polePoint, poleAngle, softness, weight);
     }
@@ -563,13 +457,13 @@ final class ModelIKApplier
      * contract), and the solved angles START from them, so the twist the
      * animator posed survives into the solve by construction.
      */
-    private static void applyGroup(IModel model, List<ModelIKCache.CompiledChain> group, Map<String, PivotFrame> frames, Map<String, JointDoF> jointDoF, Map<String, Vector3f> controllerTargets, Map<String, Vector3f> poleTargets, Map<String, Float> targetWeights, Map<String, Float> poleWeights, Map<String, IKControl> controlOverrides, Map<ModelIKCache.CompiledChain, ModelIKChainWorkspace> workspaceByChain, Map<String, BoneConstraint> boneLimits)
+    private static void applyGroup(IModel model, List<ModelIKCache.CompiledChain> group, Map<String, PivotFrame> frames, Map<String, JointDoF> jointDoF, Map<String, Vector3f> controllerTargets, Map<String, Vector3f> poleTargets, Map<String, Float> targetWeights, Map<String, Float> poleWeights, Map<String, IKControl> controlOverrides, Map<String, BoneConstraint> boneLimits)
     {
         List<ResolvedChain> resolved = new ArrayList<>(group.size());
 
         for (ModelIKCache.CompiledChain chain : group)
         {
-            ResolvedChain r = resolveChain(model, chain, frames, controllerTargets, poleTargets, targetWeights, poleWeights, controlOverrides, workspaceByChain.get(chain));
+            ResolvedChain r = resolveChain(model, chain, frames, controllerTargets, poleTargets, targetWeights, poleWeights, controlOverrides);
 
             if (r != null)
             {
@@ -1722,24 +1616,6 @@ final class ModelIKApplier
     private static float weightOf(Map<String, Float> weights, String id)
     {
         return weights == null ? 1F : weights.getOrDefault(id, 1F);
-    }
-
-    private static void toRootParentLocal(Vector3f point, Vector3f root, Quaternionf inverseParent, Vector3f out)
-    {
-        out.set(point).sub(root);
-        inverseParent.transform(out);
-    }
-
-    private static boolean isIdentityDelta(Quaternionf a, Quaternionf b)
-    {
-        if (a == null || b == null)
-        {
-            return a == b;
-        }
-
-        float dot = Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w);
-
-        return dot >= 1F - 1.0e-6F;
     }
 
     /** {@code v} projected onto the plane perpendicular to unit {@code axis}, normalized; {@code null} if degenerate. */

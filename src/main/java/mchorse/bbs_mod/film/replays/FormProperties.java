@@ -26,8 +26,6 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import java.util.AbstractMap;
-import java.util.AbstractSet;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -42,92 +40,6 @@ public class FormProperties extends ValueGroup
 
     /** Canonical track addresses, shared by runtime and all timeline consumers. */
     public final Map<TrackId, KeyframeChannel> tracks = new LinkedHashMap<>();
-
-    /** Live compatibility view retained for FSR addons compiled against textual track keys. */
-    public final Map<String, KeyframeChannel> properties = new AbstractMap<>()
-    {
-        @Override
-        public KeyframeChannel get(Object key)
-        {
-            return key instanceof String id ? FormProperties.this.get(TrackId.parse(id)) : null;
-        }
-
-        @Override
-        public boolean containsKey(Object key)
-        {
-            return key instanceof String id && FormProperties.this.has(TrackId.parse(id));
-        }
-
-        @Override
-        public KeyframeChannel put(String key, KeyframeChannel channel)
-        {
-            TrackId track = TrackId.parse(key);
-            KeyframeChannel previous = FormProperties.this.get(track);
-            FormProperties.this.put(track, channel);
-            return previous;
-        }
-
-        @Override
-        public KeyframeChannel remove(Object key)
-        {
-            TrackId track = key instanceof String id ? TrackId.parse(id) : null;
-            KeyframeChannel previous = FormProperties.this.get(track);
-            FormProperties.this.remove(track);
-            return previous;
-        }
-
-        @Override
-        public void clear()
-        {
-            for (KeyframeChannel channel : FormProperties.this.tracks.values())
-            {
-                FormProperties.this.remove(channel);
-            }
-            FormProperties.this.tracks.clear();
-        }
-
-        @Override
-        public Set<Entry<String, KeyframeChannel>> entrySet()
-        {
-            return new AbstractSet<>()
-            {
-                @Override
-                public int size() { return FormProperties.this.tracks.size(); }
-
-                @Override
-                public Iterator<Entry<String, KeyframeChannel>> iterator()
-                {
-                    Iterator<Entry<TrackId, KeyframeChannel>> iterator = FormProperties.this.tracks.entrySet().iterator();
-                    return new Iterator<>()
-                    {
-                        private KeyframeChannel current;
-                        public boolean hasNext() { return iterator.hasNext(); }
-                        public Entry<String, KeyframeChannel> next()
-                        {
-                            Entry<TrackId, KeyframeChannel> entry = iterator.next();
-                            this.current = entry.getValue();
-                            return new SimpleEntry<>(entry.getKey().toKey(), entry.getValue())
-                            {
-                                @Override
-                                public KeyframeChannel setValue(KeyframeChannel value)
-                                {
-                                    KeyframeChannel previous = FormProperties.this.properties.put(this.getKey(), value);
-                                    if (current == previous) current = value;
-                                    super.setValue(value);
-                                    return previous;
-                                }
-                            };
-                        }
-                        public void remove()
-                        {
-                            iterator.remove();
-                            FormProperties.this.remove(this.current);
-                        }
-                    };
-                }
-            };
-        }
-    };
 
     /**
      * Channels that were read but could not be understood — the value factory
@@ -145,7 +57,7 @@ public class FormProperties extends ValueGroup
 
     public void shift(float tick)
     {
-        for (KeyframeChannel<?> value : this.properties.values())
+        for (KeyframeChannel<?> value : this.tracks.values())
         {
             for (Keyframe<?> keyframe : value.getKeyframes())
             {
@@ -336,7 +248,7 @@ public class FormProperties extends ValueGroup
 
     public void cleanUp()
     {
-        Iterator<KeyframeChannel> it = this.properties.values().iterator();
+        Iterator<KeyframeChannel> it = this.tracks.values().iterator();
 
         while (it.hasNext())
         {
@@ -354,7 +266,7 @@ public class FormProperties extends ValueGroup
     public void fromData(BaseType data)
     {
         this.removeAll();
-        this.properties.clear();
+        this.tracks.clear();
         this.foreignChannels.clear();
         this.typedTemplates.clear();
         this.foreignTracks.clear();
@@ -408,7 +320,7 @@ public class FormProperties extends ValueGroup
             }
 
             /* Convert transform to pose_transform for pose bone channels */
-            if (property.getFactory() == KeyframeFactories.TRANSFORM && PerLimbService.isPoseBoneChannel(key))
+            if (property.getFactory() == KeyframeFactories.TRANSFORM && track.kind() == TrackKind.BONE)
             {
                 KeyframeChannel newChannel = new KeyframeChannel(key, KeyframeFactories.POSE_TRANSFORM);
 
@@ -435,7 +347,7 @@ public class FormProperties extends ValueGroup
 
             if (property.getFactory() != null)
             {
-                this.properties.put(key, property);
+                this.put(track, property);
             }
             else
             {

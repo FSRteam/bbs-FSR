@@ -411,9 +411,6 @@ public final class mchorse.bbs_mod.api.client.dashboard.BBSDashboardAnchors {
     public static final java.lang.String FILM_REPLAY_EDITOR;
     public static final java.lang.String FILM_REPLAY_TIMELINE;
     public static final java.lang.String FILM_SELECTION;
-    public static final java.lang.String GRAPH_CANVAS;
-    public static final java.lang.String GRAPH_EXPRESSION;
-    public static final java.lang.String GRAPH_HELP;
     public static final java.lang.String MODEL_BLOCKS_LIST;
     public static final java.lang.String MODEL_BLOCKS_PICK_EDIT;
     public static final java.lang.String MODEL_BLOCKS_TOGGLE_ENABLED;
@@ -473,7 +470,6 @@ public final class mchorse.bbs_mod.api.client.dashboard.BBSDashboardPanelIds {
     public static boolean isBuiltIn(java.lang.String);
     public static final java.lang.String AUDIO;
     public static final java.lang.String FILM;
-    public static final java.lang.String GRAPH;
     public static final java.lang.String MODEL_BLOCKS;
     public static final java.lang.String MODEL_EDITOR;
     public static final java.lang.String MORPHING;

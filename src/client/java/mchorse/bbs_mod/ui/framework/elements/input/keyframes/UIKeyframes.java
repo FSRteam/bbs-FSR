@@ -1203,12 +1203,6 @@ public class UIKeyframes extends UITimelineCanvas
         }
     }
 
-    /** Legacy tree entry point; the dope sheet normalizes it into section and track rows. */
-    public void addElement(UIKeyframeElement element)
-    {
-        this.dopeSheet.addElement(element);
-    }
-
     public void pickKeyframe(Keyframe keyframe)
     {
         this.getGraph().onCallback(keyframe);

@@ -13,8 +13,6 @@ import mchorse.bbs_mod.utils.interps.IInterp;
  */
 public class IKControl extends ChainControl<IKControl>
 {
-    /* Mirrors ModelIKConfig's defaults; duplicated because that config class lives
-     * in the client source set and this keyframe value lives in main. */
     public static final float DEFAULT_WEIGHT = 1F;
     /** Legacy API 2.0 constant; old addon classfiles inline this value. */
     @Deprecated(forRemoval = false, since = "2.0")

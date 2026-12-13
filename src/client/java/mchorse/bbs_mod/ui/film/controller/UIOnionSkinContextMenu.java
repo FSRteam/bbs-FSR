@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film.controller;
 
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.tracks.TrackId;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -60,8 +61,10 @@ public class UIOnionSkinContextMenu extends UIContextMenu
                     return;
                 }
 
-                for (String property : replay.properties.properties.keySet())
+                for (TrackId track : replay.properties.tracks.keySet())
                 {
+                    String property = track.toKey();
+
                     menu.action(Icons.FOLDER, IKey.constant(property), this.onionSkin.group.get().equals(property), () ->
                     {
                         this.onionSkin.group.set(property);

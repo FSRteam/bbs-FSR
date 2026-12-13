@@ -30,7 +30,6 @@ import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
 import mchorse.bbs_mod.ui.dashboard.plugins.UIPluginsPanel;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureManagerPanel;
-import mchorse.bbs_mod.ui.dashboard.utils.UIGraphPanel;
 import mchorse.bbs_mod.ui.dashboard.utils.UIOrbitCamera;
 import mchorse.bbs_mod.ui.dashboard.utils.UIOrbitCameraKeys;
 import mchorse.bbs_mod.ui.themes.ThemeManager;
@@ -62,7 +61,6 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.Transform;
 import mchorse.bbs_mod.client.rendering.context.IBbsWorldRenderContext;
-import mchorse.bbs_mod.loader.LoaderAccessHolder;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -386,7 +384,6 @@ public class UIDashboard extends UIBaseMenu
         this.buildStep("model_editor", () -> this.registerBuiltInPanel(BBSDashboardPanelIds.MODEL_EDITOR, new UIModelEditorPanel(this), UIKeys.MODEL_EDITOR_TITLE, Icons.POSE));
         this.buildStep("textures", () -> this.registerBuiltInPanel(BBSDashboardPanelIds.TEXTURES, new UITextureManagerPanel(this), UIKeys.TEXTURES_TOOLTIP, Icons.MATERIAL));
         this.buildStep("audio", () -> this.registerBuiltInPanel(BBSDashboardPanelIds.AUDIO, new UIAudioEditorPanel(this), UIKeys.AUDIO_TITLE, Icons.SOUND));
-        this.buildStep("graph", () -> this.registerBuiltInPanel(BBSDashboardPanelIds.GRAPH, new UIGraphPanel(this), UIKeys.GRAPH_TOOLTIP, Icons.GRAPH));
         this.buildStep("plugins", () -> this.registerBuiltInPanel(BBSDashboardPanelIds.PLUGINS, new UIPluginsPanel(this), UIKeys.PLUGINS_TITLE, Icons.PROCESSOR));
 
         this.buildStep("built-in completion", () ->
@@ -394,10 +391,6 @@ public class UIDashboard extends UIBaseMenu
             if (!List.copyOf(this.builtInPanels.keySet()).equals(BBSDashboardPanelIds.BUILT_IN))
             {
                 throw new IllegalStateException("Dashboard built-in panel ids do not match the taskbar registration order");
-            }
-            if (LoaderAccessHolder.get().isDevelopmentEnvironment())
-            {
-                this.panels.registerPanel(new UIDebugPanel(this), IKey.raw("Sandbox"), Icons.CODE);
             }
             /* The first open selects the default after all contributions are registered. */
         });
@@ -477,10 +470,6 @@ public class UIDashboard extends UIBaseMenu
         {
             this.registerAudioAnchors(audio);
         }
-        else if (panel instanceof UIGraphPanel graph)
-        {
-            this.registerGraphAnchors(graph);
-        }
         else if (panel instanceof UIPluginsPanel plugins)
         {
             this.registerPluginsAnchors(plugins);
@@ -554,13 +543,6 @@ public class UIDashboard extends UIBaseMenu
         this.registerAnchor(BBSDashboardAnchors.AUDIO_PLAY_PAUSE, BBSDashboardPanelIds.AUDIO, () -> panel.plause);
         this.registerAnchor(BBSDashboardAnchors.AUDIO_SAVE_COLORS, BBSDashboardPanelIds.AUDIO, () -> panel.saveColors);
         this.registerAnchor(BBSDashboardAnchors.AUDIO_EDITOR, BBSDashboardPanelIds.AUDIO, () -> panel.audioEditor);
-    }
-
-    private void registerGraphAnchors(UIGraphPanel panel)
-    {
-        this.registerAnchor(BBSDashboardAnchors.GRAPH_CANVAS, BBSDashboardPanelIds.GRAPH, () -> panel.canvas);
-        this.registerAnchor(BBSDashboardAnchors.GRAPH_EXPRESSION, BBSDashboardPanelIds.GRAPH, () -> panel.expression);
-        this.registerAnchor(BBSDashboardAnchors.GRAPH_HELP, BBSDashboardPanelIds.GRAPH, () -> panel.help);
     }
 
     private void registerPluginsAnchors(UIPluginsPanel panel)

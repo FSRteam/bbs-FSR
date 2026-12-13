@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.film.replays.tracks.TrackId;
 import mchorse.bbs_mod.api.client.events.FormPoseEvents;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.RigBone;
@@ -7,9 +8,7 @@ import mchorse.bbs_mod.cubic.ik.IKControls;
 import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.cubic.render.CubicRenderer.PivotFrame;
 import mchorse.bbs_mod.cubic.render.ModelPivotFrames;
-import mchorse.bbs_mod.film.replays.FormControlKeys;
 import mchorse.bbs_mod.film.replays.FormProperties;
-import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -177,7 +176,7 @@ public class IKBake
                     continue;
                 }
 
-                KeyframeChannel<PoseTransform> channel = properties.getOrCreate(form, PerLimbService.toPoseBoneKey("", entry.getKey()));
+                KeyframeChannel<PoseTransform> channel = properties.getOrCreate(form, TrackId.bone("", entry.getKey()));
 
                 for (Keyed keyed : entry.getValue())
                 {
@@ -205,7 +204,7 @@ public class IKBake
     @SuppressWarnings("unchecked")
     private static void disableChains(FormProperties properties, ModelForm form, List<String> tips, int start, int end, float lastKeyframe)
     {
-        KeyframeChannel<IKControls> channel = properties.getOrCreate(form, FormControlKeys.toIKControlKey(""));
+        KeyframeChannel<IKControls> channel = properties.getOrCreate(form, TrackId.ikControls(""));
 
         /* The whole point of routing the switch through the film's own track: whatever the user
          * already keyed on it survives the bake. FormProperties hands back the channel it already
@@ -665,7 +664,7 @@ public class IKBake
         @SuppressWarnings("unchecked")
         private PoseTransform trackValue(String bone, int tick)
         {
-            KeyframeChannel<PoseTransform> channel = (KeyframeChannel<PoseTransform>) this.replay.properties.get(PerLimbService.toPoseBoneKey("", bone));
+            KeyframeChannel<PoseTransform> channel = (KeyframeChannel<PoseTransform>) this.replay.properties.get(TrackId.bone("", bone));
             KeyframeSegment<PoseTransform> segment = channel == null ? null : channel.find(tick);
 
             return segment == null ? new PoseTransform() : segment.createInterpolated();

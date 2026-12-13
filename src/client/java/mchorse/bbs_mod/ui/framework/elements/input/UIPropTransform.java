@@ -859,8 +859,6 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     public boolean isScaleAll() { return this.gesture.isScaleAll(); }
     public Vector3f getInitialDragRingVec() { return this.gesture.getInitialDragRingVec(); }
     public float getAccumulatedRotateDeg() { return this.gesture.getAccumulatedRotateDeg(); }
-    public float getViewGrabScreenAngle() { return this.gesture.getViewGrabScreenAngle(); }
-    public float getViewScreenSweepRad() { return this.gesture.getViewScreenSweepRad(); }
     public String readoutPrefix() { return null; }
     public String getDragReadout() { return this.gesture.getReadout(); }
     public GizmoDrag getDrag() { return this.gesture.drag(); }

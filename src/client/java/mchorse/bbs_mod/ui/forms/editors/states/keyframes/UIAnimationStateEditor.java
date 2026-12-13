@@ -448,12 +448,7 @@ public class UIAnimationStateEditor extends UIElement
                 }
             });
 
-            for (UIKeyframeSheet sheet : sheets)
-            {
-                this.keyframeEditor.view.addSheet(sheet);
-            }
-
-            this.keyframeEditor.view.getDopeSheet().setExpanded(this.expandedTabs);
+            this.keyframeEditor.view.getDopeSheet().setSheets(sheets, this.expandedTabs);
 
             this.timelineArea.add(this.keyframeEditor);
             this.categoryBar.removeFromParent();

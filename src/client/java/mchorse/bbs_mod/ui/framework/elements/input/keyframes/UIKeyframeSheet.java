@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 
+import mchorse.bbs_mod.film.replays.tracks.TrackId;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.replays.tracks.TrackDescriptor;
 import mchorse.bbs_mod.film.replays.tracks.TrackKind;
@@ -17,7 +18,6 @@ import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.settings.values.ui.ValueTrackStyles;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.StringUtils;
-import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.utils.interps.Interpolation;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -27,9 +27,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-public class UIKeyframeSheet extends UIKeyframeElement
+public class UIKeyframeSheet
 {
-    /* Meta data */
+    public IKey title;
+    public int color;
+    public boolean separator;
     public final String id;
     private Icon icon;
     public final IKey defaultTitle;
@@ -39,7 +41,7 @@ public class UIKeyframeSheet extends UIKeyframeElement
     public final TrackDescriptor descriptor;
 
     /** Display-only grouping for dope-sheet sections: never a channel, selection, or filter entry. */
-    public record Section(String id, IKey title, Icon icon, int color) {}
+    public record Section(String id, IKey title, Icon icon, int color, Section parent) {}
 
     /** Display-only grouping slot, set by the replay editor (see B7a-3 dope-sheet sections). */
     public Section section;
@@ -165,7 +167,8 @@ public class UIKeyframeSheet extends UIKeyframeElement
 
     public UIKeyframeSheet(String id, IKey title, int color, boolean separator, KeyframeChannel channel, BaseValueBasic property, boolean isBoneTrack, TrackDescriptor descriptor)
     {
-        super(title, color);
+        this.title = title;
+        this.color = color;
 
         this.descriptor = descriptor;
         this.id = id;
@@ -183,8 +186,8 @@ public class UIKeyframeSheet extends UIKeyframeElement
         }
         else if (isBoneTrack)
         {
-            PerLimbService.PoseBonePath path = PerLimbService.parsePoseBonePath(id);
-            this.filterKey = path == null ? title.get() : (path.formPath().isEmpty() ? path.bone() : path.formPath() + "/" + path.bone());
+            TrackId path = TrackId.parse(id, TrackKind.BONE);
+            this.filterKey = path == null ? title.get() : (path.formPath().isEmpty() ? path.subject() : path.formPath() + "/" + path.subject());
         }
         else
         {

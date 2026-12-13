@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Hands out {@link VideoPlayer}s: one per PLAYING OWNER (a form renderer, a clip's
@@ -24,11 +25,7 @@ public class VideoManager
     /** How often a missing/broken video file is given another chance */
     private static final long RETRY_MS = 3_000;
 
-    /**
-     * Metadata-only cache (duration, size, frame rate): nothing decodes through it,
-     * so two owners of the same file never meet here.
-     */
-    private final Map<Link, VideoPlayer> players = new HashMap<>();
+    private final Map<Link, CompletableFuture<Float>> durations = new HashMap<>();
 
     /**
      * The players that actually decode. Two owners of the same file sit on different
@@ -42,28 +39,16 @@ public class VideoManager
     /** Frames seen so far: an entry not asked for during the current one is free to be taken over. */
     private long frame;
 
-    /**
-     * The link's metadata player - for code that only needs the duration or the size.
-     * Never ask it for frames: use {@link #getPlayer(Object, Link)} for that.
-     */
-    public VideoPlayer get(Link link)
+    /** Share a pending metadata probe between the picker and the duration button. */
+    public CompletableFuture<Float> getDuration(Link link)
     {
-        if (!this.players.containsKey(link))
+        return this.durations.computeIfAbsent(link, key ->
         {
-            File file = BBSMod.getProvider().getFile(link);
-            VideoPlayer player = null;
+            File file = BBSMod.getProvider().getFile(key);
 
-            if (file != null && file.isFile())
-            {
-                player = new VideoPlayer(file);
-            }
-
-            this.players.put(link, player);
-
-            return player;
-        }
-
-        return this.players.get(link);
+            return CompletableFuture.supplyAsync(() ->
+                file != null && file.isFile() ? VideoPlayer.probeDuration(file) : 0F);
+        });
     }
 
     /**
@@ -203,15 +188,7 @@ public class VideoManager
 
     public void delete()
     {
-        for (VideoPlayer player : this.players.values())
-        {
-            if (player != null)
-            {
-                player.delete();
-            }
-        }
-
-        this.players.clear();
+        this.durations.clear();
 
         for (PlayerEntry entry : this.ownedPlayers.values())
         {

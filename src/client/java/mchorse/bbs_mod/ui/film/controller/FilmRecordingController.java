@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.controller;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import org.joml.Vector2i;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
@@ -9,9 +10,10 @@ import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
-import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
+import mchorse.bbs_mod.film.replays.tracks.TrackId;
+import mchorse.bbs_mod.film.replays.tracks.TrackKind;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -242,11 +244,11 @@ public class FilmRecordingController
         {
             if (transformRecording)
             {
-                for (KeyframeChannel<?> channel : replay.properties.properties.values())
+                for (Map.Entry<TrackId, KeyframeChannel> entry : replay.properties.tracks.entrySet())
                 {
-                    if (PerLimbService.isPoseBoneChannel(channel.getId()))
+                    if (entry.getKey().kind() == TrackKind.BONE)
                     {
-                        channel.simplify();
+                        entry.getValue().simplify();
                     }
                 }
 

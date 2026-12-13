@@ -6,7 +6,6 @@ import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.render.CubicRenderer.PivotFrame;
 import mchorse.bbs_mod.cubic.render.DebugOverlay;
 import mchorse.bbs_mod.cubic.render.ModelPivotFrames;
-import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
@@ -43,11 +42,6 @@ public final class ModelIKDebug
 {
     private ModelIKDebug()
     {
-    }
-
-    public static void render(PoseStack stack, IModel model, MapType ikData, String selectedTip)
-    {
-        render(stack, model, ModelIKCache.getFromData(model, ikData), null, selectedTip);
     }
 
     public static void render(PoseStack stack, IModel model, ModelForm form, String selectedTip)
@@ -106,11 +100,6 @@ public final class ModelIKDebug
 
     private static boolean isEnabled(ModelForm form, ModelIKCache.CompiledChain chain)
     {
-        if (form == null)
-        {
-            return true;
-        }
-
         FormBone bone = form.bones.getBone(chain.tip());
         IKControl override = form.ikControlOverrides.get(chain.tip());
 
@@ -152,11 +141,6 @@ public final class ModelIKDebug
      * {@code stencilMap.objectIndex} as its colour and {@code addPicking} then
      * claims that same id. The matrix matches the visual overlay's.
      */
-    public static void renderStencil(PoseStack stack, IModel model, MapType ikData, StencilMap stencilMap, Form form)
-    {
-        renderStencil(stack, model, ModelIKCache.getFromData(model, ikData), null, stencilMap, form);
-    }
-
     public static void renderStencil(PoseStack stack, IModel model, ModelForm modelForm, StencilMap stencilMap, Form form)
     {
         renderStencil(stack, model, ModelIKCache.compile(model, modelForm), modelForm, stencilMap, form);

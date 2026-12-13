@@ -77,26 +77,24 @@ public class UIAudioClip <T extends AudioClip> extends UIClip<T>
     /**
      * Stretch the clip to the end of its media, counted from the offset it starts playing at.
      */
-    private void extendToMediaDuration()
+    protected void extendToMediaDuration()
     {
         Link link = this.clip.audio.get();
-        double duration = link == null ? 0D : this.getMediaDuration(link);
+        SoundBuffer buffer = link == null ? null : BBSModClient.getSounds().get(link, true);
 
+        if (buffer != null)
+        {
+            this.applyMediaDuration(buffer.getDuration());
+        }
+    }
+
+    protected void applyMediaDuration(double duration)
+    {
         if (duration > 0D)
         {
             this.clip.duration.set((int) ((duration * 20) - this.clip.offset.get()));
             this.fillData();
         }
-    }
-
-    /**
-     * How long the picked media runs, in seconds - zero when it isn't there or isn't loaded yet.
-     */
-    protected double getMediaDuration(Link link)
-    {
-        SoundBuffer buffer = BBSModClient.getSounds().get(link, true);
-
-        return buffer == null ? 0D : buffer.getDuration();
     }
 
     protected IKey getMediaTitle()

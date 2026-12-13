@@ -6,7 +6,6 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
-import mchorse.bbs_mod.ui.framework.elements.input.keyframes.TrackpadRecorder;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.utils.UIBezierHandles;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -46,22 +45,14 @@ public abstract class UINumericKeyframeFactory<T extends Number> extends UIKeyfr
      */
     protected abstract double getNumericValue(T value);
 
-    /**
-     * Convert double value back to typed value and update keyframe.
-     */
-    protected abstract void setKeyframeValue(double value);
-    
-    /**
-     * Convert a numeric field value through the factory's existing addon contract.
-     */
-    protected abstract TrackpadRecorder.ValueConverter createValueConverter();
+    protected abstract T convertValue(double value);
 
     /**
      * Override parent's setValue to handle numeric conversion.
      */
     private void setValue(double value)
     {
-        this.editor.getGraph().setValue(this.createValueConverter().convert(value), true, true);
+        this.editor.getGraph().setValue(this.convertValue(value), true, true);
     }
 
     private void startEditingMode()
@@ -125,7 +116,7 @@ public abstract class UINumericKeyframeFactory<T extends Number> extends UIKeyfr
      */
     private void applyEditingValue(double value)
     {
-        this.editor.getGraph().setValue(this.createValueConverter().convert(value), false, true);
+        this.editor.getGraph().setValue(this.convertValue(value), false, true);
     }
 
     /**

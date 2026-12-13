@@ -946,7 +946,7 @@ public class UIFilmHomePanel extends UIElement
         this.remove.setEnabled(!selected.isEmpty());
     }
 
-    /* CRUD (mirrors UISelectionScreen, operating on the shared hierarchy) */
+    /* CRUD on the shared hierarchy */
 
     private void addNewFilm()
     {

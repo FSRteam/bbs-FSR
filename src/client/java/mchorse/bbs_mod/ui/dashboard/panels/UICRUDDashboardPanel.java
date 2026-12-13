@@ -10,7 +10,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-public abstract class UICRUDDashboardPanel extends UISidebarDashboardPanel
+public abstract class UICRUDDashboardPanel extends UIEditorDashboardPanel
 {
     public UIIcon openOverlay;
 

@@ -196,12 +196,6 @@ public abstract class DragStrategy
         return null;
     }
 
-    /** Screen-space start edge of the view sweep pie (radians, Y-down convention). */
-    public float viewGrabScreenAngle()
-    {
-        return 0F;
-    }
-
     /** Signed screen-space span of the view sweep, in radians. */
     public float viewScreenSweepRad()
     {

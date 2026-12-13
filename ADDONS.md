@@ -22,6 +22,20 @@ intentional API change, run `./gradlew apiDump` and commit the snapshot with the
 Other classes outside that package are BBS internals and move without notice. An addon
 reaching into it is on its own, and the breakage shows up in the game rather than on the build.
 
+## Dashboard and editor changes in the 0.0.12 cleanup build
+
+The standalone Graph calculator and development Sandbox have been removed.
+Stop referring to `BBSDashboardPanelIds.GRAPH` and the three `GRAPH_*` anchors.
+Use `BBSDashboardPanelIds.BUILT_IN` to discover the current panel set. Older
+compiled plugins may still contain the inlined strings. No target exists for
+those strings. The Film keyframe graph remains available.
+
+The addon loader still accepts API 2.0 descriptors. Plugins reaching into editor
+internals must be rebuilt if they used the old selection panels, IK helpers,
+keyframe groups or the writable string map on `FormProperties`. Use `TrackId`
+with `FormProperties.get`, `put` and `remove` for track access. Iterate `tracks`
+for the typed keys and use `toKey()` only when a textual key is needed.
+
 ## Building against FSR
 
 Use a NeoForge 1.21.1 project with Java 21, matching FSR's `gradle.properties`.
