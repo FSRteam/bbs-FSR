@@ -83,8 +83,8 @@ public final class RotationDragMath
      * the correct local-delta frame. The raw bone orientation does NOT: since the
      * flip is post-multiplied, dividing it out leaves an extra conjugation that
      * turns X/Z backwards on cubic bones (see [[cubic-ry180-flip-gotcha]] — this
-     * regressed trackball/view/arcball there). Returns {@code null} near a gimbal
-     * pole, where the euler axes degenerate; the caller then skips the gesture.
+     * regressed trackball/view/arcball there). At a gimbal pole, recover the
+     * frame from the independent X/Y axes; only an unusable pair returns null.
      */
     public static Matrix3f parentInverse(DragContext ctx, GizmoDrag drag)
     {
@@ -181,7 +181,7 @@ public final class RotationDragMath
      * {@code parent^-1 = eulerAxes(source) * rotateAxes^-1}. {@code rotateAxes}
      * already folds in the parent and any model flips, so this recovers the
      * pure parent rotation; it is constant for the whole drag since the parent
-     * doesn't move. Returns {@code null} when {@code rotateAxes} is degenerate.
+     * doesn't move. A singular Euler triple can still be recovered from X/Y.
      */
     private static Matrix3f computeParentInverse(Matrix3f rotateAxes, Vector3f sourceRadians)
     {
@@ -189,7 +189,31 @@ public final class RotationDragMath
 
         if (Math.abs(rotateAxesInverse.determinant()) < 1.0E-4F)
         {
-            return null;
+            /* Euler X and Z coincide at the pitch pole, but X and Y still determine
+             * the parent frame. Recover it without inverting that singular triple. */
+            Vector3f worldX = rotateAxes.getColumn(0, new Vector3f());
+            Vector3f worldY = rotateAxes.getColumn(1, new Vector3f());
+            Vector3f worldZ = worldX.cross(worldY, new Vector3f());
+
+            if (worldX.lengthSquared() < 1.0E-8F || worldZ.lengthSquared() < 1.0E-8F)
+            {
+                return null;
+            }
+
+            worldX.normalize();
+            worldZ.normalize();
+            worldZ.cross(worldX, worldY);
+
+            Matrix3f sourceAxes = eulerAxes(sourceRadians);
+            Vector3f sourceX = sourceAxes.getColumn(0, new Vector3f());
+            Vector3f sourceY = sourceAxes.getColumn(1, new Vector3f());
+            Vector3f sourceZ = sourceX.cross(sourceY, new Vector3f()).normalize();
+            sourceZ.cross(sourceX, sourceY);
+
+            Matrix3f sourceFrame = new Matrix3f().setColumn(0, sourceX).setColumn(1, sourceY).setColumn(2, sourceZ);
+            Matrix3f worldFrame = new Matrix3f().setColumn(0, worldX).setColumn(1, worldY).setColumn(2, worldZ);
+
+            return sourceFrame.mul(worldFrame.transpose());
         }
 
         return eulerAxes(sourceRadians).mul(rotateAxesInverse.invert());

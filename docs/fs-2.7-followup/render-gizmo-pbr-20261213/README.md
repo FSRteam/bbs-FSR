@@ -44,6 +44,13 @@ views retain the existing angular sweep. Cursor wraps re-anchor the pointer
 without discarding the accumulated angle. Rotation constraints and the replay
 root's existing two-axis capability mask remain respected.
 
+The view ring previously refused to begin near an Euler pitch pole because
+`parentInverse` tried to invert the singular X/Y/Z response matrix. Euler X and
+Y remain independent there. Build orthonormal X/Y/cross bases in the measured
+world and source frames, and recover `sourceFrame * worldFrame.transpose()`.
+This retains the measured model flips without requiring the coincident Z axis.
+Only an unusable independent pair still rejects the gesture.
+
 ## Execution and boundaries
 
 1. Keep ordinary seeks as image refresh requests, preserving the shader clock
