@@ -7,19 +7,23 @@ generation routing, contribution ownership, file watching, client projection
 refresh, or runtime shutdown. It does not apply to NeoForge mod loading or the
 startup-only Addon API 2.0.
 
-The marketplace additions below are implemented in the isolated
-`workspaces/fsr-mbh-host` branch pending integration into the original `new/`.
-
 ## 2. Signatures
 
 - Public entrypoint: `BBSPlugin.prepare(BBSPluginContext)`, `start()`, and
   `stop(BBSPluginStopReason)`.
 - Runtime control: `BBSPluginManager.start()`, `rescan()`, `reload(id)`,
   `enable(id)`, `disable(id)`, `diagnostics()`, and `close()`.
-- Marketplace operations return `CompletableFuture<PluginOperationResult>`:
-  `BBSMod.installPlugin(Path, id, version, sha256, size)`, `removePlugin(id)`,
-  `setPluginEnabled(id, enabled)` and `setPluginLocalWatch(id, watch)`.
-  `getPluginPreferences(id)` reads persistent enabled/watch/pending state.
+- Lifecycle transactions return `CompletableFuture<PluginOperationResult>`:
+  `BBSPluginManager.apply(id, expectedSha256)`, `setEnabled(id, enabled)`,
+  `setLocalWatch(id, watch)`, `install(path, id, version, sha256, size)`,
+  `remove(id)`, `restore(id)`, and `cancelPending(id)`.
+- `BBSMod` exposes those transactions as `installPlugin`, `applyPlugin`,
+  `removePlugin`, `setPluginEnabled`, `setPluginLocalWatch`, `restorePlugin`,
+  and `cancelPendingPlugin`. `setPluginAutoApply(boolean)` is fire-and-forget.
+- `BBSMod.getPluginDiagnostics()` and `BBSPluginManager.diagnostics()` return
+  the latest immutable status snapshots. Each `PluginStatus` contains active
+  and enabled flags, local-watch state, candidate version/hash, restore
+  availability, pending state, and the display source path.
 - Active route identity: `PluginOwner(pluginId, generation)`.
 - Structural registration facades (additive, `prepare`-phase only): `BBSPluginContext.forms()/clips()/particles()`;
   client-only `BBSPluginClientContext.keyMappings()/renderers()/dashboardPanels()`. Shape aligns with the
@@ -38,26 +42,26 @@ The marketplace additions below are implemented in the isolated
   Failed activation restores the known previous bytes. Recovery preserves later
   external changes and disables an uncertain plugin for explicit recovery.
   Watcher reconciliation is serialized with the transaction.
-- Global auto-apply, enabled/local-watch choices, pending restart intentions and
-  failed hashes are persistent. Local file watch is not provider online update.
-  Busy retries retain manual versus automatic intent and reconcile current paths;
-  a restored unchanged source cancels an obsolete deferred removal.
-- `reload=restart` SPI artifacts are admitted only during the one-time startup
-  phase. Normal runtime operations stage them; forbidden loader/native entries
-  remain rejected even at startup. Dependency checks use active and verified
-  enabled installed/pending graphs. A pending-only dependency forces its dependent
-  to stage for restart. Enabled pending dependents protect required plugins from
-  removal, disable and incompatible replacement. No automatic dependency install.
-- Never block the Minecraft thread on an installation future: the structural
-  safepoint itself must execute there. Outcomes distinguish APPLIED,
-  PENDING_RESTART, DEFERRED_BUSY, REJECTED and FAILED.
-- Manual smoke and local update scripts must keep versioned build artifacts
-  outside `config/bbs/plugins/`. Publish every generation through one stable
-  source name (for example, `fixture.jar`); temporary and backup names must not
-  end in `.jar` (for example, `fixture.jar.tmp` and `fixture.jar.bak`). Never
-  place `fixture-1.0.jar` and `fixture-2.0.jar` beside each other: distinct paths
-  do not represent generations, they represent competing owners for one plugin
-  id and correctly produce `DUPLICATE_ID`.
+- Global auto-apply, per-plugin enabled/local-watch choices, and failed candidate
+  hashes are persisted in `config/bbs/plugin-preferences.json`. Local watch is
+  not provider online update. A failed hash is skipped during automatic scans
+  until a user explicitly applies it again.
+- A client structural reload attempted during recording or video export stays
+  pending as `RELOAD_REJECTED_BUSY`. The lifecycle executor retries every 500 ms
+  until the busy guard clears. A stale manually selected file is not applied
+  after the wait and requires a new selection.
+- Dependency entries are `id`, `id@exactVersion`, or
+  `id@[lowerBound,upperBound)`. Startup applies providers before dependents.
+  Missing/mismatched providers and cycles are rejected. Removing or disabling
+  an active provider is rejected while an active dependent uses it. The runtime
+  does not install dependencies or cascade reloads.
+- Never block the Minecraft thread on a lifecycle future. Structural changes
+  must still run inside the client safepoint. Futures carry success and a
+  message, while `PluginStatus` carries the lifecycle state.
+- Keep versioned build artifacts outside `config/bbs/plugins/`. Publish each
+  generation through one stable source path such as `weather.jar`; temporary
+  and backup names must not end in `.jar`. Two JAR paths declaring one id are
+  competing owners and produce `DUPLICATE_ID`.
 - The watcher emits immutable intents only. It never mutates active routes or
   invokes plugin code.
 - Validate and shadow-copy before class loading. Immediately before publication,
@@ -74,6 +78,14 @@ The marketplace additions below are implemented in the isolated
   telemetry only.
 - Content plugins create immutable host-owned snapshots and do not create a
   plugin classloader. Client refresh occurs only after the active root changes.
+  Compare content paths by SHA-256 and invalidate affected texture, sound, model,
+  and localization caches on the client thread. Removing a higher asset layer
+  must reveal the next active provider. Unclassified paths use the full refresh.
+- Dashboard operations use futures and must not wait on the client thread.
+  Preference changes and install/remove transactions run through the serial
+  lifecycle executor. Installation rollback restores the source bytes if
+  activation fails. Explicit Restore applies a verified current or previous
+  artifact through that same transaction.
 - Dedicated servers never resolve client entrypoint classes. Code and content
   artifacts both obey their declared physical side.
 - Existing Addon API `2.0` descriptors and frozen payload IDs remain unchanged.
@@ -90,18 +102,20 @@ The marketplace additions below are implemented in the isolated
 | Callback throws `Throwable` | Contain at the plugin boundary and record bounded diagnostics. |
 | Drain or deterministic teardown timeout | Mark `RESTART_REQUIRED` and block further automatic reload for that plugin. |
 | WatchService overflow or invalid key | Perform full reconciliation; uncertain files must not cause false unload. |
-| Valid restart-only SPI installed while running | Persist pending operation; execute only after next startup validation. |
-| Required dependency exists only as verified pending startup candidate | Stage dependent for restart; do not execute it hot. |
-| Failure saving pending removal state | Roll back the journal; never delete at next start after reporting FAILED. |
+| Manifest declares `reload=restart`, a non-hot-safe capability, or a restart-only JAR entry | Reject before entrypoint loading with `RESTART_REQUIRED`; this runtime does not queue it for startup. |
+| Recording or export blocks a structural change | Keep the incumbent active, report `RELOAD_REJECTED_BUSY`, and retry the queued intent. |
+| Manually selected source changes while waiting | Discard the stale intent and require selecting the current candidate again. |
+| Automatic preparation fails for a candidate hash | Record the hash and skip repeated automatic preparation until explicit apply. |
+| Managed installation fails before publication | Restore the previous source bytes and leave the incumbent active. |
 
 ## 5. Good / Base / Bad Cases
 
 - Good: copy a build to a same-directory temporary file and atomically replace
   the final JAR; the watcher observes a stable hash and publishes one new
   generation.
-- Good: keep `fixture-1.0.jar` and `fixture-2.0.jar` in the build output, then
-  copy the desired version to `config/bbs/plugins/fixture.jar.tmp` and atomically
-  replace the sole `config/bbs/plugins/fixture.jar` source.
+- Good: keep `weather-1.0.jar` and `weather-2.0.jar` in the build output, then
+  copy the desired version to `config/bbs/plugins/weather.jar.tmp` and atomically
+  replace the sole `config/bbs/plugins/weather.jar` source.
 - Good: Dashboard install/update verifies the complete candidate and rollback
   backups before retiring any incumbent source, then atomically publishes.
 - Good: v3 fails during `prepare`; v2 continues serving events and assets.
@@ -116,34 +130,17 @@ The marketplace additions below are implemented in the isolated
 - Bad: register plugin objects directly in permanent global collections; the
   classloader remains strongly reachable after unload.
 
-## 6. Tests Required
+## 6. Verification Boundary
 
-- `testPluginHotReload`: drop-in install, same-id replace, failed-candidate
-  retention, content replace, delete/unload, watcher stability/overflow, event
-  routing, owner cleanup, and classloader telemetry.
-- `PluginInstallationLifecycleTest` executes startup-only code, pending-version
-  dependency order/protection, persistent policy, interrupted transactions,
-  failed-policy-write rollback, restored-source retry and manual watch-off retry.
-- `testAddonLifecycle`, `testClientStructuralRegistration`, and
-  `testBinaryCompatibility`: prove the new path is additive.
-- `compileJava`, `compileClientJava`, and `pluginHotReloadTestClasses`.
-- Production-shaped manual smoke remains required for a NeoForge client and a
-  dedicated server before release; unit tests do not prove physical-side class
-  initialization behavior.
-- Structural capability coverage (§8) is hermetic for generation-scoped
-  registration, snapshot/rebuild round-trip, degradation, the busy guard, and
-  the 100x alternating-reload leak baseline.
-- What automated coverage cannot reach: keymapping replay, entity-renderer
-  replay, and block-entity-renderer replay all cast live Minecraft objects to
-  Mixin `@Accessor` interfaces at the safepoint. A bare-JVM `JavaExec` run has
-  no Mixin transformer, so that cast throws `ClassCastException`; the same
-  applies to real particle rendering and UI projection (form list, clip
-  picker, key-binding screen). These are verified only by production-shaped
-  manual smoke against the fixture plugins produced by
-  `gradlew buildSmokeFixturePlugins` (`src/pluginSmokeFixture/`).
-- Startup-reconcile/runtime-load equivalence for structural capabilities has
-  no dedicated automated case; it relies on both paths sharing the same
-  validator and coordinator code, not a duplicated test.
+- Do not add or retain test source, test fixtures, test-only dependencies, or
+  test build tasks without explicit user authorization. This project rule
+  overrides older task artifacts that list tests as acceptance criteria.
+- With no test authorization, verify through the existing Box build and
+  checks, API signature comparison, and actual game operation. Keep only
+  verification results, logs, screenshots, and archive inventories.
+- Do not create temporary test code or fixtures and leave them in production
+  sources or documentation. Remove temporary verification artifacts before
+  completing the task.
 
 ## 7. Wrong vs Correct
 
@@ -315,10 +312,9 @@ until the type is registered again.
   is currently selected — so a panel-level export that keeps running in the
   background overlay still blocks a reload even after the user navigates
   away from the Film panel.
-- Known behavior: there is no "export just finished, retry now" hook. A
-  rejected intent is only retried by the watcher's periodic reconciliation
-  (5-minute period, `PluginDirectoryWatcher` config), the same mechanism used
-  for general watcher reconciliation.
+- The lifecycle executor retries the queued intent every 500 ms while the busy
+  condition remains. Periodic directory reconciliation remains a separate
+  recovery path for filesystem events that were missed.
 
 ### 8.9 Particle component classloader
 
@@ -357,7 +353,8 @@ until the type is registered again.
 - Content callbacks follow `open -> appear -> update* -> disappear -> close`
   per screen session. Factory and callback failures are diagnosed per owner
   and isolated from the Dashboard and other panels.
-- Tests must cover capability rejection, pre-commit invisibility, v1-to-v2
-  selected replacement, failed-candidate incumbent retention, identity-safe
-  late cleanup, removal fallback, callback isolation, and a
-  production-shaped text/button smoke fixture.
+- Candidate preparation keeps a new Dashboard contribution invisible until
+  commit. Replacement preserves the selected slot and closes the old content
+  before opening its replacement. Removal switches a selected plugin panel to
+  a host panel before releasing the plugin content. Callback failures remain
+  isolated and are reported against the owning generation.
