@@ -119,6 +119,13 @@ public class UIDashboard extends UIBaseMenu
         this.panels = new UIDashboardPanels();
         this.panels.getEvents().register(UIDashboardPanels.PanelEvent.class, (e) ->
         {
+            if (e.lastPanel instanceof UIFilmPanel film && film.getData() != null
+                && e.panel instanceof UIModelBlockPanel)
+            {
+                /* Model-block rendering and panning rays share the dashboard lens. */
+                BBSSettings.fov.set(MathUtils.toDeg(film.getActivePreview().getDisplayedCamera().fov));
+            }
+
             this.restoreCurrentPanelControls();
         });
         this.panels.full(this.viewport);
