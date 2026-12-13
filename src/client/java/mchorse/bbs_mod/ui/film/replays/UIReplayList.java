@@ -1430,7 +1430,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
     public void addReplay()
     {
         Level world = Minecraft.getInstance().level;
-        Camera camera = this.panel.getCamera();
+        Camera camera = this.panel.getActivePreview().getDisplayedCamera();
 
         BlockHitResult blockHitResult = RayTracing.rayTrace(world, camera, 64F);
         Vec3 p = blockHitResult.getLocation();

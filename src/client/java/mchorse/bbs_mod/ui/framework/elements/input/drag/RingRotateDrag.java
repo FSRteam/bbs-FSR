@@ -46,6 +46,13 @@ public class RingRotateDrag extends DragStrategy
     /** Maps screen-space angular motion to a rotation about the handle's axis (+1 or -1). */
     private float rotateSign = 1F;
 
+    /** An edge-on ring has no usable screen-angle sweep; drag along its projected tangent. */
+    private final Vector2f edgeTangent = new Vector2f();
+    private float edgeRadius;
+    private int lastMouseX;
+    private int lastMouseY;
+    private boolean edgeOn;
+
     private float accumulatedDeg;
 
     /** Start rotation (degrees) from the cache; the fixed base the sweep adds onto. */
@@ -111,6 +118,8 @@ public class RingRotateDrag extends DragStrategy
         if (this.hasStart)
         {
             this.lastScreenAngle = RotationDragMath.screenAngle(this.screenCenter, mouseX, mouseY);
+            this.lastMouseX = mouseX;
+            this.lastMouseY = mouseY;
 
             return;
         }
@@ -159,6 +168,25 @@ public class RingRotateDrag extends DragStrategy
         );
 
         this.rotateSign = Math.signum(axisDir.dot(intoScreen));
+
+        this.edgeOn = Math.abs(axisDir.dot(new Vector3f(intoScreen).normalize())) < 0.15F;
+
+        if (this.edgeOn)
+        {
+            Vector3f tangent = axisDir.cross(new Vector3f(intoScreen).negate().normalize(), new Vector3f());
+            Vector2f projected = new Vector2f();
+
+            if (!drag.projectToScreen(new Vector3d(drag.gizmoOrigin).add(tangent.x, tangent.y, tangent.z), projected))
+            {
+                return;
+            }
+
+            this.edgeTangent.set(projected).sub(this.screenCenter).normalize();
+            this.edgeRadius = Math.max(12F, this.screenCenter.distance(mouseX, mouseY));
+        }
+
+        this.lastMouseX = mouseX;
+        this.lastMouseY = mouseY;
 
         if (this.rotateSign == 0F)
         {
@@ -247,11 +275,23 @@ public class RingRotateDrag extends DragStrategy
             return;
         }
 
-        float current = RotationDragMath.screenAngle(this.screenCenter, mouseX, mouseY);
-        float delta = RotationDragMath.wrapSeamRad(current - this.lastScreenAngle);
+        if (this.edgeOn)
+        {
+            float travel = (mouseX - this.lastMouseX) * this.edgeTangent.x
+                + (mouseY - this.lastMouseY) * this.edgeTangent.y;
+            this.accumulatedDeg += MathUtils.toDeg(travel / this.edgeRadius);
+        }
+        else
+        {
+            float current = RotationDragMath.screenAngle(this.screenCenter, mouseX, mouseY);
+            float delta = RotationDragMath.wrapSeamRad(current - this.lastScreenAngle);
 
-        this.lastScreenAngle = current;
-        this.accumulatedDeg += MathUtils.toDeg(delta) * this.rotateSign;
+            this.lastScreenAngle = current;
+            this.accumulatedDeg += MathUtils.toDeg(delta) * this.rotateSign;
+        }
+
+        this.lastMouseX = mouseX;
+        this.lastMouseY = mouseY;
 
         /* Apply the swept turn about the ring's world axis as a parent-frame
          * delta onto the grab pose (gimbal-free, quat- and euler-aware through

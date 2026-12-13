@@ -738,6 +738,12 @@ public class UIReplaysEditorUtils
         float transition
     )
     {
+        if (panel != null)
+        {
+            /* HUD/world passes restore the shared Gizmo after drawing each view. */
+            panel.getActivePreview().getViewController().restoreGizmoPlacement();
+        }
+
         GizmoDrag drag = GizmoDrag.fromRenderedGizmo(camera, viewport);
 
         if (drag == null || panel == null)

@@ -114,24 +114,27 @@ public class Texture
 
     public void bind()
     {
-        GL11.glBindTexture(this.target, this.id);
+        /* Iris restores PBR-loader bindings through Minecraft's cached binding state. */
+        if (this.target == GL11.GL_TEXTURE_2D) GlStateManager._bindTexture(this.id);
+        else GL11.glBindTexture(this.target, this.id);
     }
 
     public void bind(int texture)
     {
         GlStateManager.glActiveTexture(texture);
-        GL11.glBindTexture(this.target, this.id);
+        this.bind();
     }
 
     public void unbind()
     {
-        GL11.glBindTexture(this.target, 0);
+        if (this.target == GL11.GL_TEXTURE_2D) GlStateManager._bindTexture(0);
+        else GL11.glBindTexture(this.target, 0);
     }
 
     public void unbind(int texture)
     {
         GlStateManager.glActiveTexture(texture);
-        GL11.glBindTexture(this.target, 0);
+        this.unbind();
     }
 
     public void setFormat(TextureFormat format)

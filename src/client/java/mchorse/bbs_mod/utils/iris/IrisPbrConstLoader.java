@@ -171,7 +171,8 @@ public class IrisPbrConstLoader implements PBRTextureLoader
 
             int w = albedo.width;
             int h = albedo.height;
-            float strength = MathUtils.clamp(wrapper.relief, 0F, 1F) * 4F;
+            float relief = MathUtils.clamp(wrapper.relief, 0F, 1F);
+            float strength = relief * 4F;
             float[] height = new float[w * h];
 
             for (int y = 0; y < h; y++)
@@ -204,7 +205,9 @@ public class IrisPbrConstLoader implements PBRTextureLoader
                         nx / length * 0.5F + 0.5F,
                         ny / length * 0.5F + 0.5F,
                         1F,
-                        height[x + y * w]
+                        /* LabPBR zero height can overflow a pack's POM search. Zero relief
+                         * is flat at the surface, rather than a full-depth heightmap. */
+                        Math.max(1F / 255F, 1F - relief * (1F - height[x + y * w]))
                     ));
                 }
             }

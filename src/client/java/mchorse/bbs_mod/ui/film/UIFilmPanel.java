@@ -3202,9 +3202,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         if (moved)
         {
-            for (ViewDescriptor view : this.getViewDescriptors())
+            /* Scrubbing changes the scene sample, not the shader resources or exposure history.
+             * Actual camera cuts are detected by ViewRenderState.syncCameraSource. */
+            for (UIFilmPreview preview : this.getPreviews())
             {
-                view.invalidateHistory();
+                preview.requestRefresh();
             }
         }
 

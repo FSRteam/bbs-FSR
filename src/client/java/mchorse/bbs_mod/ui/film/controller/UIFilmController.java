@@ -871,6 +871,8 @@ public class UIFilmController extends UIElement implements GizmoViewport
     @Override
     public boolean startGizmo(UIContext context, int stencilIndex)
     {
+        this.restoreGizmoPlacement();
+
         if (!this.getEditTarget().isNone())
         {
             for (mchorse.bbs_mod.api.client.editor.FilmEditorTool tool : this.addonTools)
@@ -887,6 +889,12 @@ public class UIFilmController extends UIElement implements GizmoViewport
         float gizmoTransition = this.panel.getRunner().getTransition(context.getTransition());
 
         return UIReplaysEditorUtils.startFilmGizmo(this.panel, this.getViewCamera(), this.getViewArea(), context, stencilIndex, gizmoTransition);
+    }
+
+    /** Snapshot the displayed view before ray-based input reads the shared Gizmo instance. */
+    public void restoreGizmoPlacement()
+    {
+        Gizmo.INSTANCE.restoreVisualState(this.visualState);
     }
 
     @Override
