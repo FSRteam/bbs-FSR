@@ -2,18 +2,18 @@
 
 Current release (2026-12-13): [FSR 0.0.12](release-0.0.12/README.md).
 The user counted this follow-up as a new update and requested the version bump.
-The latest follow-up is [sphere highlight state restoration and custom enchantment-layer removal](sphere-glint-20261213/README.md),
-following [Chinese localization from BBS 2.7](zh-cn-2.7-20261213/README.md),
+The latest follow-up covers [Dashboard and editor cleanup](editor-cleanup-20261213/README.md).
+Earlier changes include [sphere highlight state restoration and custom enchantment-layer removal](sphere-glint-20261213/README.md),
+[Chinese localization from BBS 2.7](zh-cn-2.7-20261213/README.md),
 [Color Overlay track folding](color-overlay-fold-20261213/README.md), and
 [shader scrubbing, Film Gizmo, PBR and replay placement fixes](render-gizmo-pbr-20261213/README.md).
 The user chose to retain the existing replay-root rotation channels.
-The latest built code is `37312ed13eff7b495feea66c7c39a829b97006eb`, which
-passed the exact-SHA Box `check build apiCheck jar` gate. Further game testing
-was waived; runtime acceptance of these source fixes is not claimed.
+Box built commit `54fadfc0495281ae3cbefb71e70ef2daa8b962cc` successfully
+with `check build apiCheck jar`. In-game validation remains outstanding.
 
-Latest JAR: `BBS_FSR_beta_v0.0.12.jar`, 13,086,733 bytes,
-SHA-256 `e40322daee6a8958e27607777c012f1b13b5c5b6e72697ca900ff6d2b5d05673`.
-See the [latest build receipt](sphere-glint-20261213/build-status.json).
+The latest `BBS_FSR_beta_v0.0.12.jar` is 13,004,831 bytes with
+SHA-256 `a649a6f2ceab6e60215fbf5a9523bf9498fc4560f561f8dad16bd52ac7480e77`.
+See the [latest build receipt](editor-cleanup-20261213/build-status.json).
 The [initial 0.0.12 build receipt](release-0.0.12/build-status.json) retains the
 artifact before the subsequent bug fixes.
 The [Film FOV and editor exit record](fov-validation-20261213/README.md) and
