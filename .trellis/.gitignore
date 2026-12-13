@@ -1,0 +1,41 @@
+# Developer identity (local only)
+.developer
+
+# Current task pointer (each dev works on different task)
+.current-task
+
+# Session/window scoped runtime state
+.runtime/
+
+# Ralph Loop state file
+.ralph-state.json
+
+# Agent runtime files
+.agents/
+.agent-log
+.session-id
+
+# Task directory runtime files
+.plan-log
+
+# Generated integration/smoke runtime captures
+tasks/**/research/dual-client-runtime/
+
+# Atomic update temp files
+*.tmp
+
+# Update backup directories
+.backup-*
+
+# Conflict resolution temp files
+*.new
+
+# Python cache
+**/__pycache__/
+**/*.pyc
+
+# NOTE (team-shared workspace): archived work and developer-specific
+# journal directories are SHARED and tracked, NOT ignored:
+#   .archive/, workspace/  -> synced via PR
+# The .agents/ rule above applies to runtime agent files inside .trellis/;
+# the project-root .agents/skills/ control plane IS tracked separately.
