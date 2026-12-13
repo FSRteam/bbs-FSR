@@ -1,7 +1,19 @@
 # Remaining FS 2.7 changes implemented
 
-Current follow-up (2026-12-12): [menu fixes and runtime evidence](menu-validation-20261212/README.md).
-The latest built code is 28b8c47280255c2cdf84822446f201c559728ad1. Tests and fixtures
+Current follow-up (2026-12-13): [Film FOV handoff and editor exit fixes](fov-validation-20261213/README.md).
+The latest built code is `d70006f23a7282e31516c9952cffbcbc18da608d`, which
+passed the Box `check build apiCheck jar` gate. It carries Film preview FOV into
+Model blocks, retires Film sizing before screen removal, and skips cover capture
+after Film shutdown while preserving saves. Further game testing was waived by
+the user; final pause/reopen acceptance is not claimed.
+
+Latest JAR: `BBS_FSR_beta_v0.0.11.jar`, 13,130,012 bytes,
+SHA-256 `f37a438f654a4c9840ad51017909b86a3a4efaa25492967fc478196e728e366e`.
+See the [build receipt](fov-validation-20261213/build-status.json) and
+[runtime status](fov-validation-20261213/runtime-status.json).
+
+Previous follow-up: [menu fixes and runtime evidence](menu-validation-20261212/README.md).
+Tests and fixtures
 were archived to GitHub and removed by explicit user instruction; [archive receipts](../test-archive-20261212/README.md)
 and AGENTS.md supersede the historical preservation statements below.
 
@@ -31,7 +43,7 @@ The user requested direct implementation without another source review.
 [commits.csv](commits.csv) maps all seven source commits, including both merges.
 [contracts.md](contracts.md) records the actual boundaries and fallback behavior.
 
-## Validation and artifact
+## Historical validation and artifact (2026-12-10)
 
 Latest validated code SHA: `95611c5e87e830d5946abecd6b1d0ab5b718b4d8`.
 On the previously authorized box, the bundled Gradle wrapper completed

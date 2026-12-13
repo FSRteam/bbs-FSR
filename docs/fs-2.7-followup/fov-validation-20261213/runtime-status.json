@@ -1,0 +1,37 @@
+{
+  "source_commit": "d70006f23a7282e31516c9952cffbcbc18da608d",
+  "recovered_session": "01a26d14-2393-7e21-b4c7-f6fbc0ea91a6",
+  "build_receipt_origin": "exported session, original cover-build-status.json stdout",
+  "build_log_origin": "exported session, tail -10 cover-build.log and cover-build.exit stdout",
+  "session_export_sha256": "9a9fe0cf8d21373e1819bffa2551f0073f383d8fb75cc669e2be36bf8a5046a5",
+  "continuation": {
+    "new_game_testing": false,
+    "new_gradle_execution": false,
+    "box_called": false,
+    "local_jar_hash_matches_receipt": true,
+    "remote_source_sha_matches_receipt_before_documentation_commit": true
+  },
+  "observations": [
+    {
+      "source_commit": "3d7f08ad245e34b9da32df410c5355996e3f5e9a",
+      "film_fov_45_handoff": "confirmed in prior session",
+      "pause_menu_and_model_reopen": "failure reproduced; prompted cover-capture fix"
+    },
+    {
+      "source_commit": "d70006f23a7282e31516c9952cffbcbc18da608d",
+      "build": "passed",
+      "client_start": "observed in exported session",
+      "final_pause_and_model_reopen": "not conclusively recorded",
+      "film_fov_100_handoff": "not completed"
+    }
+  ],
+  "further_game_testing": "skipped at explicit user request",
+  "final_runtime_acceptance": "unverified",
+  "screenshots": "final embedded tool outputs are truncated; complete image evidence unavailable from export",
+  "implementation_and_artifact_delivery": "complete",
+  "test_sources_added": false,
+  "test_tasks_executed": false,
+  "branch": "codex/fs27-seven-commits-20261210",
+  "pr35_merged": false,
+  "master_merged": false
+}
