@@ -268,6 +268,8 @@ public class TrackCatalog
 
             if (TrackId.MATERIAL_PROP_OVERLAY.equals(name))
             {
+                track = track.under(TrackId.property(path, TrackId.MATERIAL_PROP_COLOR));
+
                 /* A fresh overlay keyframe must visibly tint — the neutral value has zero strength,
                  * and a keyframe that changes nothing reads as broken. */
                 track = track.seed(() -> opaqueOverlaySeed(property.get() instanceof Color color ? color : null));
@@ -428,7 +430,7 @@ public class TrackCatalog
         TrackId overlay = TrackId.materialProp(path, material, TrackId.MATERIAL_PROP_OVERLAY);
         ValueColor overlayValue = new ValueColor(overlay.toKey(), staticMaterial == null ? new Color(1F, 1F, 1F, 0F) : staticMaterial.overlayColor.get().copy());
 
-        out.add(prop(modelForm, overlay, parent, prefix + TrackId.MATERIAL_PROP_OVERLAY, Icons.COLOR, overlayValue, properties)
+        out.add(prop(modelForm, overlay, color, prefix + TrackId.MATERIAL_PROP_OVERLAY, Icons.COLOR, overlayValue, properties)
             .seed(() -> opaqueOverlaySeed(overlayValue.get())));
 
         TrackId lighting = TrackId.materialProp(path, material, TrackId.MATERIAL_PROP_LIGHTING);
