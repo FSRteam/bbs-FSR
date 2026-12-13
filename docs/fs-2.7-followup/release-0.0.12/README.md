@@ -1,6 +1,6 @@
 # FSR 0.0.12
 
-Latest build and artifact: [Chinese localization from BBS 2.7](../zh-cn-2.7-20261213/README.md).
+Latest build and artifact: [sphere highlight fix and custom enchantment-layer removal](../sphere-glint-20261213/README.md).
 The receipt below preserves the initial version-bump build before those fixes.
 
 The user requested that the current follow-up count as an update, advancing FSR
