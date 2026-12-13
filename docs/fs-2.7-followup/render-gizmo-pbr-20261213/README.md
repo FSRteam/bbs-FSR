@@ -88,6 +88,7 @@ The downloaded artifact and packaged `bbs` version match the build receipt.
 The replay-root outer view ring is currently excluded by
 `UIReplayPropTransform.MASK`; the adapter edits yaw/pitch, not full orientation.
 `ReplayKeyframes.roll` is an elytra timing counter, not a third rotation angle.
-Routing root-ring edits to the existing form-transform track would be a separate
-behavior decision currently awaiting the user's choice. The fixes above keep
-that existing capability mask intact.
+The user explicitly chose to retain the existing replay-root rotation channels
+and limit fixes to translation, axis rotation and bone/form view rings. Routing
+the root ring into the form-transform track is outside the chosen scope.
+The fixes above keep that existing capability mask intact.

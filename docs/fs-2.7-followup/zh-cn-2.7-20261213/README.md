@@ -21,3 +21,12 @@ FSR remains `0.0.12`. Build with the existing Box wrapper `check build apiCheck
 jar` on the exact pushed SHA and verify that the packaged language bytes match
 the edited resources. No tests or fixtures are added, and game testing remains
 waived.
+
+Built source: `f1ae33ec3ccb45333a3d913bc3c25bf53abafcd9`. The Box checkout
+matched the pushed SHA and passed `check build apiCheck jar`, exit 0. The two
+packaged Chinese entries match the edited source resources byte-for-byte.
+See [build-status.json](build-status.json) and [build.log](build.log).
+
+Artifact: `BBS_FSR_beta_v0.0.12.jar`, 13,136,528 bytes.
+SHA-256: `c644faa3709f752d1c8f662c21f66016a650e862d45bd404f293f84cd7e3ed3a`.
+Local path: `/home/fsrsrc/fs27-followup-20261210/build/libs/BBS_FSR_beta_v0.0.12.jar`.

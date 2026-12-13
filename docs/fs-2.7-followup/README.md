@@ -2,17 +2,19 @@
 
 Current release (2026-12-13): [FSR 0.0.12](release-0.0.12/README.md).
 The user counted this follow-up as a new update and requested the version bump.
-The latest follow-up is [Color Overlay track folding](color-overlay-fold-20261213/README.md),
-following the [shader scrubbing, Film Gizmo, PBR and replay placement fixes](render-gizmo-pbr-20261213/README.md).
-The latest built code is `6857409a8a8d3e67b1a8a477e909a7e9d7209880`, which
+The latest follow-up is [Chinese localization from BBS 2.7](zh-cn-2.7-20261213/README.md),
+following [Color Overlay track folding](color-overlay-fold-20261213/README.md) and
+the [shader scrubbing, Film Gizmo, PBR and replay placement fixes](render-gizmo-pbr-20261213/README.md).
+The user chose to retain the existing replay-root rotation channels.
+The latest built code is `f1ae33ec3ccb45333a3d913bc3c25bf53abafcd9`, which
 passed the Box `check build apiCheck jar` gate. It carries Film preview FOV into
 Model blocks, retires Film sizing before screen removal, and skips cover capture
 after Film shutdown while preserving saves. Further game testing was waived by
 the user; final pause/reopen acceptance is not claimed.
 
-Latest JAR: `BBS_FSR_beta_v0.0.12.jar`, 13,131,074 bytes,
-SHA-256 `82ed2fa7dd573624b1f8b6a5c90c488c438e650d147fb239881fd87c68accb38`.
-See the [latest build receipt](color-overlay-fold-20261213/build-status.json).
+Latest JAR: `BBS_FSR_beta_v0.0.12.jar`, 13,136,528 bytes,
+SHA-256 `c644faa3709f752d1c8f662c21f66016a650e862d45bd404f293f84cd7e3ed3a`.
+See the [latest build receipt](zh-cn-2.7-20261213/build-status.json).
 The [initial 0.0.12 build receipt](release-0.0.12/build-status.json) retains the
 artifact before the subsequent bug fixes.
 The [Film FOV and editor exit record](fov-validation-20261213/README.md) and

@@ -1,0 +1,31 @@
+{
+  "code_sha": "f1ae33ec3ccb45333a3d913bc3c25bf53abafcd9",
+  "version": "0.0.12",
+  "command": "./gradlew -Pneogradle.subsystems.decompiler.maxMemory=3072m check build apiCheck jar --no-daemon --no-parallel --max-workers=1 --console=plain",
+  "exit_code": 0,
+  "api_check": "passed",
+  "jar_name": "BBS_FSR_beta_v0.0.12.jar",
+  "jar_bytes": 13136528,
+  "jar_sha256": "c644faa3709f752d1c8f662c21f66016a650e862d45bd404f293f84cd7e3ed3a",
+  "language_entries": [
+    {
+      "entry": "assets/bbs/assets/strings/zh_cn.json",
+      "sha256": "230b6c6f35d86c587c8c8f930102b49a63489d5a4b210ae092ebde5188374563",
+      "chinese_keys": 2922,
+      "english_keys": 2912,
+      "missing_keys": 0,
+      "bytes_match_source": true
+    },
+    {
+      "entry": "assets/bbs/lang/zh_cn.json",
+      "sha256": "37bf55045176fa962c203d22af4947a51d2a3165da200c7090e99bfc306569ab",
+      "chinese_keys": 29,
+      "english_keys": 29,
+      "missing_keys": 0,
+      "bytes_match_source": true
+    }
+  ],
+  "test_sources_added": false,
+  "test_tasks_executed": false,
+  "game_testing_performed": false
+}

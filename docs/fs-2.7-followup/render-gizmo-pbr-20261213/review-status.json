@@ -18,5 +18,6 @@
     "ordinary replay creation uses active displayed preview camera"
   ],
   "runtime_acceptance": "unverified, further game testing waived",
-  "replay_root_view_ring": "existing two-axis capability mask retained; full-rotation track routing awaiting user choice"
+  "replay_root_view_ring": "existing rotation channels retained at explicit user request; translation, axis rotation and bone/form view rings remain in scope",
+  "replay_root_scope_decision": "confirmed"
 }
