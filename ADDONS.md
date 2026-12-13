@@ -25,12 +25,12 @@ reaching into it is on its own, and the breakage shows up in the game rather tha
 ## Building against FSR
 
 Use a NeoForge 1.21.1 project with Java 21, matching FSR's `gradle.properties`.
-Compile against the current `BBS_FSR_beta_v0.0.11.jar`; for a local dependency, copy it
+Compile against the current `BBS_FSR_beta_v0.0.12.jar`; for a local dependency, copy it
 into your addon's `libs` directory and add:
 
 ```groovy
 dependencies {
-    implementation files("libs/BBS_FSR_beta_v0.0.11.jar")
+    implementation files("libs/BBS_FSR_beta_v0.0.12.jar")
 }
 ```
 
