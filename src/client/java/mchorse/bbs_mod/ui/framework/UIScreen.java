@@ -139,10 +139,10 @@ public class UIScreen extends Screen implements IFileDropListener
 
         failure = runTeardownStep(failure, this::releaseLocalInputGestures);
         failure = runTeardownStep(failure, () -> BBSUiInputDispatcher.detach(this, this.mirrorSessionId));
+        failure = runTeardownStep(failure, () -> this.menu.onClose(null));
         failure = runTeardownStep(failure, () -> BBSModClient.setCustomGUIScale(false));
         failure = runTeardownStep(failure, mc::resizeDisplay);
         failure = runTeardownStep(failure, this::removedVanillaScreen);
-        failure = runTeardownStep(failure, () -> this.menu.onClose(null));
         failure = runTeardownStep(failure, this.menu::invalidateInputState);
         failure = runTeardownStep(failure, this.menu.context::invalidateContextMenus);
 
@@ -245,6 +245,13 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public void resize(Minecraft client, int width, int height)
     {
+        /* resizeDisplay still targets this screen while removed() is running.
+         * Resizing its old Film panel would re-enable the preview framebuffer. */
+        if (this.removing || this.removed)
+        {
+            return;
+        }
+
         /* MC 1.21.1: Screen.resize() no longer assigns this.minecraft
          * (only Screen.init() does).  During added() → guiScale().set()
          * → resizeDisplay() → resize(), the field is still null because

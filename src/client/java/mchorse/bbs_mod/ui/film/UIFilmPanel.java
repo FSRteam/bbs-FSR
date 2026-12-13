@@ -1340,7 +1340,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     private void applyPreviewSizeToBBS(String source)
     {
-        if (!this.hasFilmInCurrentTab() || this.data == null)
+        if (!this.lifecycleActive || !this.hasFilmInCurrentTab() || this.data == null)
         {
             return;
         }
