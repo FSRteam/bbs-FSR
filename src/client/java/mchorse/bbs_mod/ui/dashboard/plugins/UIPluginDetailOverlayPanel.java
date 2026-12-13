@@ -5,22 +5,32 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.plugin.BBSPluginState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.plugin.manager.BBSPluginManager;
+import mchorse.bbs_mod.plugin.manager.BBSPluginManager.PluginOperationResult;
+import mchorse.bbs_mod.plugin.manager.BBSPluginManager.PluginStatus;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.resources.Pixels;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import org.lwjgl.opengl.GL11;
 
 import java.io.ByteArrayInputStream;
+import java.nio.file.Path;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 /**
@@ -31,29 +41,28 @@ import java.util.stream.Collectors;
 public class UIPluginDetailOverlayPanel extends UIOverlayPanel
 {
     private final Runnable refreshCallback;
-    private final BBSPluginManager.PluginStatus status;
-    private final PluginJarInfo jarInfo;
+    private PluginStatus status;
+    private PluginJarInfo jarInfo;
     private final boolean installMode;
 
-    private UIScrollView view;
+    private final UIElement actions = new UIElement();
+    private final UIScrollView view;
     private Texture iconTexture;
-    private boolean iconAttempted;
+    private long metadataRequest;
 
     /** Detail view of an installed plugin. */
-    public static UIPluginDetailOverlayPanel installed(Runnable refresh, BBSPluginManager.PluginStatus status)
+    public static UIPluginDetailOverlayPanel installed(Runnable refresh, PluginStatus status)
     {
-        PluginJarInfo info = PluginInstaller.findInstalled(status.pluginId());
-
-        return new UIPluginDetailOverlayPanel(refresh, status, info, false);
+        return new UIPluginDetailOverlayPanel(refresh, status, null, false);
     }
 
     /** Preview of a candidate JAR that can be installed or updated. */
-    public static UIPluginDetailOverlayPanel candidate(Runnable refresh, PluginJarInfo candidate, BBSPluginManager.PluginStatus installedStatus)
+    public static UIPluginDetailOverlayPanel candidate(Runnable refresh, PluginJarInfo candidate, PluginStatus installedStatus)
     {
         return new UIPluginDetailOverlayPanel(refresh, installedStatus, candidate, true);
     }
 
-    private UIPluginDetailOverlayPanel(Runnable refreshCallback, BBSPluginManager.PluginStatus status, PluginJarInfo jarInfo, boolean installMode)
+    private UIPluginDetailOverlayPanel(Runnable refreshCallback, PluginStatus status, PluginJarInfo jarInfo, boolean installMode)
     {
         super(IKey.raw(displayName(status, jarInfo)));
 
@@ -66,14 +75,85 @@ public class UIPluginDetailOverlayPanel extends UIOverlayPanel
         this.view.relative(this.content).w(1F).h(1F, -28);
         this.view.column(4).scroll().vertical().stretch().padding(8);
 
+        this.actions.relative(this.content).x(6).y(1F, -24).w(1F, -12).h(20).row(4).preferred(0);
+        this.content.add(this.view, this.actions);
         this.buildDetails();
         this.buildActions();
-
-        this.content.add(this.view);
         this.markContainer();
     }
 
-    private static String displayName(BBSPluginManager.PluginStatus status, PluginJarInfo jarInfo)
+    void updateStatus(List<PluginStatus> statuses)
+    {
+        String id = this.installMode ? this.jarInfo.manifest.id() : this.status.pluginId();
+        PluginStatus next = statuses.stream().filter(item -> id.equals(item.pluginId())).findFirst().orElse(null);
+
+        if (Objects.equals(next, this.status))
+        {
+            return;
+        }
+
+        if (!this.installMode && next == null)
+        {
+            this.close();
+            return;
+        }
+
+        boolean changed = !this.installMode && (!Objects.equals(this.status.displaySource(), next.displaySource())
+            || !this.status.sha256().equals(next.sha256()) || (!next.active() && !this.status.candidateSha256().equals(next.candidateSha256())));
+        this.status = next;
+
+        if (changed)
+        {
+            this.clearIcon();
+            this.jarInfo = null;
+            this.loadMetadata();
+        }
+
+        this.rebuild();
+    }
+
+    void loadMetadata()
+    {
+        long request = ++this.metadataRequest;
+
+        if (this.installMode)
+        {
+            this.loadIcon(this.jarInfo);
+            return;
+        }
+
+        if (this.status.displaySource() == null)
+        {
+            return;
+        }
+
+        UIContext context = this.getContext();
+        Screen screen = Minecraft.getInstance().screen;
+        Path source = this.status.displaySource();
+
+        CompletableFuture.supplyAsync(() -> PluginJarInfo.read(source, false)).thenAcceptAsync(info ->
+        {
+            if (info != null && request == this.metadataRequest && UIPluginsPanel.isCurrent(this, context, screen)
+                && info.manifest.id().equals(this.status.pluginId()))
+            {
+                this.jarInfo = info;
+                this.loadIcon(info);
+                this.rebuild();
+            }
+        }, Minecraft.getInstance());
+    }
+
+    private void rebuild()
+    {
+        this.title.label = this.content.isEnabled() ? IKey.raw(displayName(this.status, this.jarInfo)) : UIKeys.PLUGINS_WORKING;
+        this.view.removeAll();
+        this.actions.removeAll();
+        this.buildDetails();
+        this.buildActions();
+        this.content.resize();
+    }
+
+    private static String displayName(PluginStatus status, PluginJarInfo jarInfo)
     {
         if (jarInfo != null)
         {
@@ -98,41 +178,53 @@ public class UIPluginDetailOverlayPanel extends UIOverlayPanel
 
         if (this.installMode)
         {
-            /* Version comparison between the candidate and what is installed. */
-            String candidateVersion = this.jarInfo.manifest.version();
-
-            if (this.status == null)
-            {
-                this.addRow(UIKeys.PLUGINS_DETAIL_INSTALLED_VERSION, UIKeys.PLUGINS_DETAIL_NOT_INSTALLED.get());
-            }
-            else
-            {
-                this.addRow(UIKeys.PLUGINS_DETAIL_INSTALLED_VERSION, this.status.version());
-            }
-
-            this.addRow(UIKeys.PLUGINS_DETAIL_VERSION, candidateVersion);
+            this.addRow(UIKeys.PLUGINS_DETAIL_INSTALLED_VERSION, this.status == null || this.status.version().isEmpty()
+                ? UIKeys.PLUGINS_DETAIL_NOT_INSTALLED.get() : this.status.version());
+            this.addRow(UIKeys.PLUGINS_DETAIL_CANDIDATE, this.jarInfo.manifest.version());
+            this.addRow(UIKeys.PLUGINS_DETAIL_SHA256, shorten(this.jarInfo.fingerprint.sha256()));
         }
-        else if (this.status != null)
+        else
         {
-            this.addRow(UIKeys.PLUGINS_DETAIL_VERSION, this.status.version());
-            this.addRow(UIKeys.PLUGINS_DETAIL_STATE, UIKeys.C_PLUGIN_STATE.get(this.status.state()).get());
-            this.addRow(UIKeys.PLUGINS_DETAIL_GENERATION, String.valueOf(this.status.generation()));
-
-            if (!this.status.sha256().isEmpty())
+            this.addRow(UIKeys.PLUGINS_DETAIL_RUNNING, this.status.active() ? this.status.version() : UIKeys.PLUGINS_DETAIL_INACTIVE.get());
+            if (this.status.active())
             {
+                this.addRow(UIKeys.PLUGINS_DETAIL_GENERATION, String.valueOf(this.status.generation()));
                 this.addRow(UIKeys.PLUGINS_DETAIL_SHA256, shorten(this.status.sha256()));
             }
+            else if (!this.status.version().isEmpty() && (this.status.candidateVersion().isEmpty() || !this.status.enabled()))
+            {
+                this.addRow(UIKeys.PLUGINS_DETAIL_VERSION, this.status.version());
+            }
 
+            if (this.status.enabled() && !this.status.candidateVersion().isEmpty())
+            {
+                this.addRow(UIKeys.PLUGINS_DETAIL_CANDIDATE, this.status.candidateVersion());
+            }
+
+            if (!this.status.candidateSha256().isEmpty())
+            {
+                this.addRow(this.status.enabled() ? UIKeys.PLUGINS_DETAIL_CANDIDATE_HASH : UIKeys.PLUGINS_DETAIL_SHA256,
+                    shorten(this.status.candidateSha256()));
+            }
+
+            this.addRow(UIKeys.PLUGINS_DETAIL_STATE, UIKeys.C_PLUGIN_STATE.get(this.status.state()).get());
             this.addRow(UIKeys.PLUGINS_DETAIL_LAST_CHANGE, new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(this.status.lastTransitionMillis())));
 
             if (isErrorState(this.status.state()) && !this.status.lastMessage().isEmpty())
             {
-                UIText error = new UIText(this.status.lastCode() + ": " + this.status.lastMessage());
-
-                error.color(Colors.RED, true);
                 this.view.add(label(UIKeys.PLUGINS_DETAIL_LAST_ERROR));
-                this.view.add(error);
+                this.view.add(new UIText(this.status.lastCode() + " · " + this.status.lastMessage()).color(Colors.RED, true));
             }
+            else if (this.status.pending() && !this.deferred() && this.status.active() && this.status.candidateSha256().isEmpty())
+            {
+                this.view.add(new UIText(UIKeys.PLUGINS_PENDING_REMOVAL));
+            }
+            else if (this.status.pending() && !this.deferred() && !this.status.lastMessage().equals(this.status.lastCode()))
+            {
+                this.view.add(new UIText(this.status.lastMessage()));
+            }
+
+            this.buildPreferences();
         }
 
         if (descriptor != null)
@@ -164,90 +256,109 @@ public class UIPluginDetailOverlayPanel extends UIOverlayPanel
         }
     }
 
+    private boolean deferred()
+    {
+        return this.status != null && this.status.pending() && this.status.state() == BBSPluginState.RELOAD_REJECTED_BUSY;
+    }
+
+    private void buildPreferences()
+    {
+        if (this.deferred())
+        {
+            return;
+        }
+
+        String id = this.status.pluginId();
+        if (this.status.descriptor() != null)
+        {
+            UIToggle watch = new UIToggle(UIKeys.PLUGINS_LOCAL_WATCH, this.status.localWatch(),
+                toggle -> this.submit(BBSMod.setPluginLocalWatch(id, toggle.getValue())));
+
+            watch.tooltip(UIKeys.PLUGINS_LOCAL_WATCH_TOOLTIP);
+            this.view.add(watch);
+        }
+
+        if (this.status.canRestore())
+        {
+            this.view.add(new UIButton(UIKeys.PLUGINS_ACTION_RESTORE, button -> this.submit(BBSMod.restorePlugin(id))));
+        }
+    }
+
     private void buildActions()
     {
-        UIElement actions = new UIElement();
-
-        actions.relative(this.content).x(6).y(1F, -24).w(1F, -12).h(20).row(4).preferred(0);
-
-        if (this.installMode)
+        if (this.installMode && !this.deferred())
         {
-            IKey label;
+            PluginJarInfo info = this.jarInfo;
+            IKey label = UIKeys.PLUGINS_ACTION_INSTALL;
 
-            if (this.status == null)
+            if (this.status != null && !this.status.version().isEmpty())
             {
-                label = UIKeys.PLUGINS_ACTION_INSTALL;
-            }
-            else
-            {
-                int comparison = compareVersions(this.jarInfo.manifest.version(), this.status.version());
-
-                label = comparison > 0
-                    ? UIKeys.PLUGINS_ACTION_UPDATE.format(this.jarInfo.manifest.version())
+                label = compareVersions(info.manifest.version(), this.status.version()) > 0
+                    ? UIKeys.PLUGINS_ACTION_UPDATE.format(info.manifest.version())
                     : UIKeys.PLUGINS_ACTION_REINSTALL;
             }
 
-            UIButton install = new UIButton(label, (b) -> this.install());
-
-            actions.add(install);
+            this.actions.add(new UIButton(label, button -> this.submit(BBSMod.installPlugin(info.source,
+                info.manifest.id(), info.manifest.version(), info.fingerprint.sha256(), info.fingerprint.size()))));
+            return;
         }
-        else if (this.status != null)
+
+        PluginStatus item = this.status;
+        String id = item.pluginId();
+
+        if (item.pending())
         {
-            String id = this.status.pluginId();
-            boolean disabled = this.status.state() == BBSPluginState.DISABLED;
-
-            UIButton reload = new UIButton(UIKeys.PLUGINS_ACTION_RELOAD, (b) -> this.act(() -> BBSMod.reloadPlugin(id)));
-            UIButton toggle = disabled
-                ? new UIButton(UIKeys.PLUGINS_ACTION_ENABLE, (b) -> this.act(() -> BBSMod.enablePlugin(id)))
-                : new UIButton(UIKeys.PLUGINS_ACTION_DISABLE, (b) -> this.act(() -> BBSMod.disablePlugin(id)));
-            UIButton uninstall = new UIButton(UIKeys.PLUGINS_ACTION_UNINSTALL, (b) -> this.act(() ->
-            {
-                try
-                {
-                    PluginInstaller.uninstall(id);
-                }
-                catch (Exception ignored)
-                {}
-            }));
-
-            uninstall.color(Colors.RED);
-            actions.add(reload, toggle, uninstall);
+            this.actions.add(new UIButton(UIKeys.PLUGINS_ACTION_CANCEL, button -> this.submit(BBSMod.cancelPendingPlugin(id))));
         }
 
-        this.content.add(actions);
+        if (item.descriptor() == null || this.deferred())
+        {
+            return;
+        }
+
+        if (item.enabled() && (item.active() || !item.candidateSha256().isEmpty()) && item.state() != BBSPluginState.RESTART_REQUIRED)
+        {
+            String hash = item.candidateSha256().isEmpty() ? item.sha256() : item.candidateSha256();
+            IKey label = item.pending() || !item.active() ? UIKeys.PLUGINS_ACTION_APPLY : UIKeys.PLUGINS_ACTION_RELOAD;
+            this.actions.add(new UIButton(label, button -> this.submit(BBSMod.applyPlugin(id, hash))));
+        }
+
+        if (!item.pending() && item.state() != BBSPluginState.LOGICALLY_UNLOADED)
+        {
+            IKey label = item.enabled() ? UIKeys.PLUGINS_ACTION_DISABLE : UIKeys.PLUGINS_ACTION_ENABLE;
+            this.actions.add(new UIButton(label, button -> this.submit(BBSMod.setPluginEnabled(id, !item.enabled()))));
+            this.actions.add(new UIButton(UIKeys.PLUGINS_ACTION_UNINSTALL, button -> this.submit(BBSMod.removePlugin(id))).color(Colors.RED));
+        }
     }
 
-    private void install()
+    private void submit(CompletableFuture<PluginOperationResult> operation)
     {
-        try
-        {
-            PluginInstaller.install(this.jarInfo);
-            this.close();
+        UIContext context = this.getContext();
+        Screen screen = Minecraft.getInstance().screen;
 
-            if (this.refreshCallback != null)
+        this.content.setEnabled(false);
+        this.title.label = UIKeys.PLUGINS_WORKING;
+        operation.whenCompleteAsync((result, error) ->
+        {
+            if (!UIPluginsPanel.isCurrent(this, context, screen))
             {
-                this.refreshCallback.run();
+                return;
             }
-        }
-        catch (Exception error)
-        {
-            UIText failure = new UIText(UIKeys.PLUGINS_INSTALL_FAILED.get() + ": " + error.getMessage());
 
-            failure.color(Colors.RED, true);
-            this.view.add(failure);
-            this.view.resize();
-        }
-    }
-
-    private void act(Runnable action)
-    {
-        action.run();
-        this.close();
-
-        if (this.refreshCallback != null)
-        {
+            this.content.setEnabled(true);
             this.refreshCallback.run();
-        }
+
+            if (error == null && result.success())
+            {
+                this.close();
+                return;
+            }
+
+            this.rebuild();
+            String message = error != null ? Objects.toString(error.getMessage(), error.toString()) : result.message();
+            UIOverlay.addOverlay(context, new UIMessageOverlayPanel(
+                this.installMode ? UIKeys.PLUGINS_INSTALL_FAILED : UIKeys.GENERAL_ERROR, IKey.raw(message)));
+        }, Minecraft.getInstance());
     }
 
     private void addRow(IKey label, String value)
@@ -305,33 +416,53 @@ public class UIPluginDetailOverlayPanel extends UIOverlayPanel
         return 0;
     }
 
-    private Texture getIconTexture()
+    private void loadIcon(PluginJarInfo info)
     {
-        if (!this.iconAttempted)
+        if (info.iconBytes == null)
         {
-            this.iconAttempted = true;
-
-            if (this.jarInfo != null && this.jarInfo.iconBytes != null)
-            {
-                try
-                {
-                    Pixels pixels = Pixels.fromPNGStream(new ByteArrayInputStream(this.jarInfo.iconBytes));
-
-                    this.iconTexture = Texture.textureFromPixels(pixels, GL11.GL_LINEAR);
-                }
-                catch (Throwable ignored)
-                {}
-            }
+            return;
         }
 
-        return this.iconTexture;
+        UIContext context = this.getContext();
+        Screen screen = Minecraft.getInstance().screen;
+
+        CompletableFuture.supplyAsync(() ->
+        {
+            try
+            {
+                return Pixels.fromPNGStream(new ByteArrayInputStream(info.iconBytes));
+            }
+            catch (Exception ignored)
+            {
+                return null;
+            }
+        }).thenAcceptAsync(pixels ->
+        {
+            if (pixels == null)
+            {
+                return;
+            }
+
+            if (this.jarInfo == info && UIPluginsPanel.isCurrent(this, context, screen))
+            {
+                this.iconTexture = Texture.textureFromPixels(pixels, GL11.GL_LINEAR);
+            }
+            else
+            {
+                pixels.delete();
+            }
+        }, Minecraft.getInstance());
     }
 
     @Override
     public void onClose()
     {
         super.onClose();
+        this.clearIcon();
+    }
 
+    private void clearIcon()
+    {
         if (this.iconTexture != null)
         {
             this.iconTexture.delete();
@@ -354,7 +485,7 @@ public class UIPluginDetailOverlayPanel extends UIOverlayPanel
         public void render(UIContext context)
         {
             int x = this.area.x;
-            Texture icon = this.panel.getIconTexture();
+            Texture icon = this.panel.iconTexture;
 
             if (icon != null)
             {
@@ -367,8 +498,9 @@ public class UIPluginDetailOverlayPanel extends UIOverlayPanel
                 ? this.panel.jarInfo.manifest.id()
                 : (this.panel.status == null ? "" : this.panel.status.pluginId());
 
-            context.batcher.textShadow(name, x, this.area.y + 8, BBSSettings.textColor());
-            context.batcher.textShadow(id, x, this.area.y + 22, Colors.GRAY);
+            var font = context.batcher.getFont();
+            context.batcher.textShadow(font.limitToWidth(name, this.area.ex() - x), x, this.area.y + 8, BBSSettings.textColor());
+            context.batcher.textShadow(font.limitToWidth(id, this.area.ex() - x), x, this.area.y + 22, Colors.GRAY);
 
             super.render(context);
         }

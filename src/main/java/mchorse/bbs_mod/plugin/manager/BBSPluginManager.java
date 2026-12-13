@@ -15,8 +15,11 @@ import mchorse.bbs_mod.events.EventBus;
 import mchorse.bbs_mod.events.EventSubscription;
 import mchorse.bbs_mod.plugin.artifact.PluginArtifactStore;
 import mchorse.bbs_mod.plugin.artifact.PluginArtifactStoreException;
-import mchorse.bbs_mod.plugin.artifact.PluginArtifactValidation;
-import mchorse.bbs_mod.plugin.artifact.PluginArtifactValidator;
+import mchorse.bbs_mod.plugin.artifact.PluginArtifactRetention;
+import mchorse.bbs_mod.plugin.artifact.PluginInstallationStore;
+import mchorse.bbs_mod.plugin.manager.PluginInventory.Source;
+import mchorse.bbs_mod.plugin.watch.PluginDirectoryReconciler;
+import mchorse.bbs_mod.plugin.watch.PluginDirectorySnapshot;
 import mchorse.bbs_mod.plugin.artifact.PluginShadowArtifact;
 import mchorse.bbs_mod.plugin.artifact.PluginValidatedArtifact;
 import mchorse.bbs_mod.plugin.content.PluginContentKind;
@@ -44,22 +47,19 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicLong;
-import java.util.function.Consumer;
 import java.lang.reflect.InvocationTargetException;
 import java.util.function.Predicate;
 import java.util.jar.JarEntry;
@@ -82,10 +82,12 @@ public final class BBSPluginManager implements AutoCloseable
     private final Predicate<String> legacyAddonConflict;
     private final EventBus eventBus;
     private final AssetProvider assetProvider;
-    private final PluginArtifactValidator validator = new PluginArtifactValidator();
+    private final PluginInventory inventory = new PluginInventory();
+    private final PluginInstallationStore installations;
+    private final PluginPreferences preferences;
     private final PluginArtifactStore artifactStore;
     private final ActivePluginIndex<PluginRuntimeGeneration> active = new ActivePluginIndex<>();
-    private final ExecutorService lifecycle = Executors.newSingleThreadExecutor((runnable) ->
+    private final ScheduledExecutorService lifecycle = Executors.newSingleThreadScheduledExecutor((runnable) ->
     {
         Thread thread = new Thread(runnable, "BBS plugin lifecycle");
         thread.setDaemon(true);
@@ -93,9 +95,16 @@ public final class BBSPluginManager implements AutoCloseable
     });
     private final Map<String, Long> nextGenerations = new HashMap<>();
     private final Map<String, PluginStatus> statuses = new LinkedHashMap<>();
-    private final Map<Path, String> sourceOwners = new HashMap<>();
+    private volatile List<PluginStatus> publishedStatuses = List.of();
+    private final Map<String, Request> deferred = new LinkedHashMap<>();
+    private final Map<String, String> cancelled = new HashMap<>();
+    private final Map<String, PluginArtifactRetention> backups = new HashMap<>();
+    private final Set<String> requireManual = new HashSet<>();
+    private boolean retryScheduled;
+    private boolean startupScan;
+    private boolean manualScan;
+    private long scanTicket;
     private final Map<String, Path> activeSources = new HashMap<>();
-    private final Set<String> disabled = new HashSet<>();
     private final Set<String> restartRequired = new HashSet<>();
     private final Map<PluginEventProxyKey, EventSubscription> eventProxies = new HashMap<>();
     private final Map<String, AutoCloseable> sourcePacks = new HashMap<>();
@@ -104,10 +113,8 @@ public final class BBSPluginManager implements AutoCloseable
         this::runStructuralSafepoint,
         this::isStructuralReloadBusy
     );
-    private final AtomicLong sequence = new AtomicLong();
     private final AtomicBoolean closed = new AtomicBoolean();
     private final AtomicBoolean started = new AtomicBoolean();
-    private volatile boolean autoApply = true;
     private volatile PluginDirectoryWatcher watcher;
 
     public BBSPluginManager(
@@ -125,6 +132,8 @@ public final class BBSPluginManager implements AutoCloseable
         this.legacyAddonConflict = legacyAddonConflict == null ? (id) -> false : legacyAddonConflict;
         this.eventBus = eventBus;
         this.assetProvider = assetProvider;
+        this.installations = new PluginInstallationStore(this.pluginDirectory);
+        this.preferences = new PluginPreferences(this.pluginDirectory.resolveSibling("plugin-preferences.json"));
         this.artifactStore = new PluginArtifactStore(this.gameDirectory.resolve("config/bbs/plugin-cache"));
     }
 
@@ -145,37 +154,30 @@ public final class BBSPluginManager implements AutoCloseable
 
     public boolean autoApply()
     {
-        return this.autoApply;
+        return this.preferences.autoApply();
     }
 
     public void setAutoApply(boolean autoApply)
     {
-        this.autoApply = autoApply;
-        PluginDirectoryWatcher current = this.watcher;
-
-        if (current != null)
+        this.submit("<runtime>", () ->
         {
-            current.setAutoApply(autoApply);
-        }
+            this.preferences.setAutoApply(autoApply);
+            PluginDirectoryWatcher current = this.watcher;
+
+            if (current != null)
+            {
+                current.setAutoApply(autoApply);
+            }
+
+            this.applyInventory(false, false);
+            return OK;
+        });
     }
 
+    /** The client must never wait on the thread that may itself be waiting for a client safepoint. */
     public List<PluginStatus> diagnostics()
     {
-        if (this.closed.get())
-        {
-            return this.snapshotStatuses();
-        }
-
-        Future<List<PluginStatus>> future = this.lifecycle.submit(this::snapshotStatuses);
-
-        try
-        {
-            return future.get(5, TimeUnit.SECONDS);
-        }
-        catch (Exception error)
-        {
-            throw new IllegalStateException("plugin lifecycle query failed", error);
-        }
+        return this.publishedStatuses;
     }
 
     public void start()
@@ -185,32 +187,17 @@ public final class BBSPluginManager implements AutoCloseable
             return;
         }
 
-        this.lifecycle.execute(() ->
+        this.submit("<runtime>", () ->
         {
-            if (this.closed.get())
-            {
-                return;
-            }
-
-            try
-            {
-                Files.createDirectories(this.pluginDirectory);
-                Files.createDirectories(this.dataDirectory);
-                this.reconcile(this.autoApply);
-                PluginDirectoryWatcher directoryWatcher = new PluginDirectoryWatcher(
-                    this.pluginDirectory,
-                    this.autoApply,
-                    this::enqueueIntent,
-                    this::recordWatcherError
-                );
-                this.watcher = directoryWatcher;
-                directoryWatcher.start();
-            }
-            catch (Throwable error)
-            {
-                this.recordStatus("<runtime>", null, BBSPluginState.FAILED, "START", error);
-                LOGGER.error("[bbs-plugin] failed to start hot plugin runtime", error);
-            }
+            Files.createDirectories(this.pluginDirectory);
+            Files.createDirectories(this.dataDirectory);
+            this.preferences.load();
+            this.installations.recover(id -> this.preferences.setEnabled(id, false));
+            this.watcher = new PluginDirectoryWatcher(this.pluginDirectory, this.autoApply(),
+                this::enqueueIntent, this::recordWatcherError);
+            /* Registration precedes the single startup scan, closing the discovery gap. */
+            this.watcher.start();
+            return OK;
         });
     }
 
@@ -222,61 +209,162 @@ public final class BBSPluginManager implements AutoCloseable
         {
             current.requestRescan(true);
         }
-        else
+    }
+
+    public void reload(String id)
+    {
+        this.apply(id, null);
+    }
+
+    public void disable(String id)
+    {
+        this.setEnabled(id, false);
+    }
+
+    public void enable(String id)
+    {
+        this.setEnabled(id, true);
+    }
+
+    public CompletableFuture<PluginOperationResult> apply(String id, String expected)
+    {
+        return this.submit(id, () ->
         {
-            this.lifecycle.execute(() -> this.reconcile(true));
+            Source source = this.inventory.get(id);
+            var active = this.active.active(id);
+            String hash = source != null ? source.sha256() : active == null ? "" : active.contributions().artifactHash();
+
+            if (hash.isEmpty() || expected != null && !hash.equals(expected))
+            {
+                throw new IOException("Selected plugin has changed. Refresh the plugin list.");
+            }
+
+            return this.run(new Request(id, Action.APPLY, source, null, true));
+        });
+    }
+
+    public CompletableFuture<PluginOperationResult> setEnabled(String id, boolean enabled)
+    {
+        return this.submit(id, () -> this.run(new Request(id, enabled ? Action.ENABLE : Action.DISABLE,
+            this.inventory.get(id), null, true)));
+    }
+
+    public CompletableFuture<PluginOperationResult> setLocalWatch(String id, boolean watch)
+    {
+        return this.submit(id, () ->
+        {
+            this.preferences.setLocalWatch(id, watch);
+            this.updatePreferences(id);
+            this.applyInventory(false, false);
+            return OK;
+        });
+    }
+
+    public CompletableFuture<PluginOperationResult> install(Path path, String id, String version, String hash, long size)
+    {
+        return this.submit(id, () ->
+        {
+            Source candidate = this.inventory.inspect(path.toAbsolutePath().normalize(), hash);
+
+            if (!candidate.validation().accepted())
+            {
+                return this.invalid(id, candidate);
+            }
+            if (!candidate.descriptor().id().equals(id) || !candidate.descriptor().version().equals(version)
+                || candidate.validation().sizeBytes() != size)
+            {
+                throw new IOException("Plugin identity or size changed after selection");
+            }
+
+            return this.run(new Request(id, Action.INSTALL, this.inventory.get(id), candidate, true));
+        });
+    }
+
+    public CompletableFuture<PluginOperationResult> remove(String id)
+    {
+        return this.submit(id, () -> this.run(new Request(id, Action.REMOVE, this.inventory.get(id), null, true)));
+    }
+
+    public CompletableFuture<PluginOperationResult> restore(String id)
+    {
+        return this.submit(id, () ->
+        {
+            Source installed = this.inventory.get(id);
+            var current = this.artifactStore.current(id);
+            var ref = current.isPresent() && (installed == null || !installed.sha256().equals(current.get().sha256()))
+                ? current.get() : this.artifactStore.previous(id).orElseThrow(() -> new IOException("No verified backup"));
+            Source backup = this.inventory.inspect(ref.path(), ref.sha256());
+
+            if (!backup.validation().accepted() || !id.equals(backup.descriptor().id()))
+            {
+                throw new IOException("Backup is no longer compatible");
+            }
+
+            return this.run(new Request(id, Action.INSTALL, installed, backup, true));
+        });
+    }
+
+    public CompletableFuture<PluginOperationResult> cancelPending(String id)
+    {
+        return this.submit(id, () ->
+        {
+            Request request = this.deferred.remove(id);
+
+            if (request == null || request.action() == Action.APPLY)
+            {
+                this.cancelled.put(id, this.diskHash(id));
+            }
+
+            this.recordStatus(id, null, this.idleState(id), "CANCELLED", null);
+            return OK;
+        });
+    }
+
+    private BBSPluginState idleState(String id)
+    {
+        return this.active.active(id) != null ? BBSPluginState.ACTIVE
+            : !this.preferences.enabled(id) ? BBSPluginState.DISABLED : BBSPluginState.LOGICALLY_UNLOADED;
+    }
+
+    private String diskHash(String id)
+    {
+        Source source = this.inventory.get(id);
+        return source == null ? "" : source.sha256();
+    }
+
+    private CompletableFuture<PluginOperationResult> submit(String id, Operation operation)
+    {
+        if (this.closed.get())
+        {
+            return CompletableFuture.completedFuture(new PluginOperationResult(false, "Plugin runtime is closed"));
         }
-    }
 
-    public void reload(String pluginId)
-    {
-        this.lifecycle.execute(() ->
+        return CompletableFuture.supplyAsync(() ->
         {
-            Path source = this.activeSources.get(pluginId);
-
-            if (source == null)
+            try
             {
-                this.recordStatus(pluginId, null, BBSPluginState.FAILED, "RELOAD_MISSING", null);
-                return;
+                return operation.execute();
             }
-
-            this.applyPath(source, true);
-        });
+            catch (Exception | LinkageError error)
+            {
+                return this.reject(id, "OPERATION", error);
+            }
+        }, this.lifecycle);
     }
 
-    public void disable(String pluginId)
+    @FunctionalInterface
+    private interface Operation
     {
-        this.lifecycle.execute(() ->
-        {
-            this.disabled.add(pluginId);
-            Path source = this.activeSources.get(pluginId);
-            this.unload(pluginId, BBSPluginStopReason.DISABLED);
-
-            if (source != null)
-            {
-                this.activeSources.put(pluginId, source);
-                this.sourceOwners.put(source, pluginId);
-            }
-        });
+        PluginOperationResult execute() throws Exception;
     }
 
-    public void enable(String pluginId)
-    {
-        this.lifecycle.execute(() ->
-        {
-            this.disabled.remove(pluginId);
-            Path source = this.activeSources.get(pluginId);
+    private enum Action { APPLY, INSTALL, REMOVE, ENABLE, DISABLE }
 
-            if (source != null)
-            {
-                this.applyPath(source, true);
-            }
-            else
-            {
-                this.reconcile(true);
-            }
-        });
-    }
+    private record Request(String id, Action action, Source installed, Source candidate, boolean manual) {}
+
+    public record PluginOperationResult(boolean success, String message) {}
+
+    private static final PluginOperationResult OK = new PluginOperationResult(true, "Applied");
 
     @Override
     public void close()
@@ -311,195 +399,447 @@ public final class BBSPluginManager implements AutoCloseable
 
     private void enqueueIntent(PluginWatchIntent intent)
     {
-        if (this.closed.get())
+        this.submit("<directory>", () ->
         {
-            return;
-        }
-
-        this.lifecycle.execute(() ->
-        {
-            try
+            if (intent.action() == PluginWatchIntent.Action.UPSERT)
             {
-                switch (intent.action())
+                Path path = intent.artifactPath().orElseThrow();
+                String hash = intent.fingerprint().orElseThrow().sha256();
+
+                if (Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS))
                 {
-                    case UPSERT ->
-                    {
-                        if (intent.applyMode() == PluginApplyMode.RELOAD_PENDING)
-                        {
-                            this.recordStatus(intentKey(intent), null, BBSPluginState.RELOAD_PENDING, "WATCH_PENDING", null);
-                        }
-                        else
-                        {
-                            this.applyPath(
-                                intent.artifactPath().orElseThrow(),
-                                intent.applyMode() == PluginApplyMode.MANUAL_APPLY,
-                                intent.fingerprint().orElseThrow()
-                            );
-                        }
-                    }
-                    case DELETE ->
-                    {
-                        if (intent.applyMode() == PluginApplyMode.RELOAD_PENDING)
-                        {
-                            this.recordStatus(intentKey(intent), null, BBSPluginState.RELOAD_PENDING, "WATCH_PENDING", null);
-                        }
-                        else
-                        {
-                            /* A delete can be one half of an atomic rename. Scan
-                             * and prepare visible replacements before retiring
-                             * the missing source. */
-                            this.reconcile(true);
-                        }
-                    }
-                    case RECONCILE -> this.reconcile(intent.applyMode() != PluginApplyMode.RELOAD_PENDING);
+                    Source source = this.inventory.inspect(path, hash);
+                    this.inventory.replace(path, source);
+                    this.applyInventory(false, false);
                 }
             }
-            catch (Throwable error)
+            else
             {
-                this.recordStatus(intentKey(intent), null, BBSPluginState.FAILED, "INTENT", error);
-                LOGGER.error("[bbs-plugin] lifecycle intent failed", error);
+                /* A rename can arrive as DELETE followed by CREATE. Inspect both sides together. */
+                this.scan(intent.trigger() == PluginWatchIntent.Trigger.STARTUP,
+                    intent.applyMode() == PluginApplyMode.MANUAL_APPLY);
             }
+
+            return OK;
         });
     }
 
-    private void reconcile(boolean apply)
+    private void scan(boolean startup, boolean manual) throws IOException
+    {
+        this.startupScan |= startup;
+        this.manualScan |= manual;
+        long ticket = ++this.scanTicket;
+        PluginDirectorySnapshot first = PluginDirectoryReconciler.scan(this.pluginDirectory);
+
+        this.lifecycle.schedule(() -> this.submit("<directory>", () ->
+        {
+            if (ticket != this.scanTicket)
+            {
+                return OK;
+            }
+
+            PluginDirectorySnapshot next = PluginDirectoryReconciler.scan(this.pluginDirectory);
+
+            if (!next.artifacts().equals(first.artifacts()))
+            {
+                this.scan(false, false);
+                return OK;
+            }
+
+            this.inventory.reconcile(next);
+            boolean initial = this.startupScan;
+            boolean force = this.manualScan;
+            this.startupScan = this.manualScan = false;
+            this.applyInventory(initial, force);
+            return OK;
+        }), PluginDirectoryWatcher.DEFAULT_CONFIG.stabilityInterval().toMillis(), TimeUnit.MILLISECONDS);
+    }
+
+    private Map<String, BBSPluginDescriptor> activeDescriptors()
+    {
+        Map<String, BBSPluginDescriptor> descriptors = new LinkedHashMap<>();
+        this.active.snapshot().generations().forEach((id, live) -> descriptors.put(id, live.contributions().descriptor()));
+        return descriptors;
+    }
+
+    private void applyInventory(boolean startup, boolean manual)
+    {
+        long revision = this.active.snapshot().revision();
+        Map<String, BBSPluginDescriptor> candidates = this.inventory.descriptors();
+        Set<String> ordered = new LinkedHashSet<>(PluginDependencies.order(candidates));
+        ordered.addAll(this.inventory.ids());
+        List<String> activeIds = PluginDependencies.order(this.activeDescriptors());
+        ordered.addAll(activeIds.reversed());
+        ordered.addAll(new ArrayList<>(this.statuses.keySet()));
+
+        for (String id : ordered)
+        {
+            Source source = this.inventory.get(id);
+            var live = this.active.active(id);
+            PluginStatus previous = this.statuses.get(id);
+            Request deferredRequest = this.deferred.get(id);
+
+            if (deferredRequest != null && deferredRequest.manual())
+            {
+                continue;
+            }
+
+            if (deferredRequest != null && (source != deferredRequest.installed() || this.inventory.duplicate(id)))
+            {
+                this.deferred.remove(id);
+            }
+            if (source == null && live == null)
+            {
+                if (previous != null && previous.displaySource() != null)
+                {
+                    this.deferred.remove(id);
+                    this.recordStatus(id, null, BBSPluginState.LOGICALLY_UNLOADED, "REMOVED", null);
+                }
+                continue;
+            }
+
+            if (this.inventory.duplicate(id))
+            {
+                this.reject(id, "DUPLICATE_ID", new IllegalStateException("Multiple files declare plugin " + id));
+                continue;
+            }
+
+            if (source != null && live != null && source.sha256().equals(live.contributions().artifactHash()))
+            {
+                this.activeSources.put(id, source.path());
+                this.cancelled.remove(id);
+                this.deferred.remove(id);
+                if (previous != null && (previous.pending() || !previous.candidateSha256().isEmpty()
+                    || previous.lastCode().equals("DUPLICATE_ID")))
+                {
+                    this.recordStatus(id, null, BBSPluginState.ACTIVE, "UNCHANGED", null);
+                }
+                continue;
+            }
+
+            if (!this.preferences.enabled(id))
+            {
+                this.recordStatus(id, null, BBSPluginState.DISABLED, "DISABLED", null);
+                continue;
+            }
+
+            String hash = this.diskHash(id);
+
+            if (!manual && hash.equals(this.cancelled.get(id)))
+            {
+                continue;
+            }
+            this.cancelled.remove(id);
+
+            if (!manual && (this.requireManual.contains(id) || !startup && (!this.autoApply() || !this.preferences.localWatch(id))))
+            {
+                this.deferred.remove(id);
+                this.recordStatus(id, null, BBSPluginState.RELOAD_PENDING, "WATCH_PENDING", null);
+                continue;
+            }
+
+            if (source != null)
+            {
+                if (!source.validation().accepted())
+                {
+                    this.invalid(id, source);
+                    continue;
+                }
+                if (!manual && hash.equals(this.preferences.failedHash(id)))
+                {
+                    if (previous == null || !hash.equals(previous.candidateSha256()))
+                    {
+                        this.recordStatus(id, null, BBSPluginState.FAILED, "RETRY_MANUALLY", null);
+                    }
+                    continue;
+                }
+                String cycle = PluginDependencies.cycleProblem(id, candidates);
+                if (cycle != null)
+                {
+                    this.reject(id, "DEPENDENCY", new IllegalStateException(cycle));
+                    continue;
+                }
+            }
+
+            this.run(new Request(id, Action.APPLY, source, null, manual));
+        }
+
+        if (revision != this.active.snapshot().revision())
+        {
+            this.retryDependencies();
+        }
+    }
+
+    private PluginOperationResult invalid(String id, Source source)
+    {
+        var validation = source.validation();
+        BBSPluginState state = switch (validation.status())
+        {
+            case INCOMPATIBLE -> BBSPluginState.INCOMPATIBLE;
+            case RESTART_REQUIRED -> BBSPluginState.RESTART_REQUIRED;
+            default -> BBSPluginState.FAILED;
+        };
+        String message = validation.issues().isEmpty() ? validation.status().name() : validation.issues().getFirst().message();
+        this.recordStatus(id, source.descriptor(), state, "VALIDATE", new IllegalArgumentException(message));
+        return new PluginOperationResult(false, message);
+    }
+
+    private PluginOperationResult reject(String id, String code, Throwable error)
+    {
+        this.recordStatus(id, null, BBSPluginState.FAILED, code, error);
+        return new PluginOperationResult(false, safeMessage(error));
+    }
+
+    private void checkBusy()
+    {
+        if (this.physicalClient)
+        {
+            this.runStructuralSafepoint(() ->
+            {
+                if (this.isStructuralReloadBusy())
+                {
+                    throw new PluginStructuralReloadCoordinator.ReloadBusyException();
+                }
+            }, Set.of());
+        }
+    }
+
+    private PluginOperationResult run(Request request)
+    {
+        String id = request.id();
+        this.deferred.remove(id);
+        this.cancelled.remove(id);
+        this.requireManual.remove(id);
+
+        try
+        {
+            if (this.restartRequired.contains(id))
+            {
+                this.recordStatus(id, null, BBSPluginState.RESTART_REQUIRED, "RESTART_REQUIRED", null);
+                return new PluginOperationResult(false, "Restart required");
+            }
+            if (this.inventory.duplicate(id))
+            {
+                throw new IOException("Multiple files declare plugin " + id);
+            }
+
+            Source source = request.installed();
+            boolean removing = request.action() == Action.DISABLE || request.action() == Action.REMOVE
+                || request.action() == Action.APPLY && source == null;
+            Source candidate = request.action() == Action.INSTALL ? request.candidate() : source;
+
+            if (!removing)
+            {
+                if (candidate == null)
+                {
+                    throw new IOException("No installed file for " + id);
+                }
+                for (var owner : this.activeSources.entrySet())
+                {
+                    if (!owner.getKey().equals(id) && owner.getValue().equals(candidate.path()))
+                    {
+                        throw new IOException("Source is still owned by " + owner.getKey() + ". Use a separate JAR for " + id);
+                    }
+                }
+                if (!candidate.validation().accepted())
+                {
+                    return this.invalid(id, candidate);
+                }
+                if (this.legacyAddonConflict.test(id))
+                {
+                    throw new IOException("Plugin id conflicts with a startup addon");
+                }
+                if (request.action() == Action.APPLY && !this.preferences.enabled(id))
+                {
+                    throw new IOException("Enable this plugin before reloading");
+                }
+            }
+
+            String problem = removing ? PluginDependencies.removalProblem(id, this.activeDescriptors())
+                : PluginDependencies.problem(candidate.descriptor(), this.activeDescriptors());
+
+            if (problem != null)
+            {
+                return this.reject(id, "DEPENDENCY", new IllegalStateException(problem));
+            }
+
+            this.checkBusy();
+            if (request.action() == Action.APPLY && source == null)
+            {
+                Path path = this.activeSources.get(id);
+                if (path == null || !Files.notExists(path, LinkOption.NOFOLLOW_LINKS))
+                {
+                    throw new IOException("Deletion is no longer current");
+                }
+            }
+
+            if (removing)
+            {
+                this.removeOrDisable(request);
+            }
+            else
+            {
+                this.activate(request, candidate.validation().artifact());
+            }
+
+            if (this.restartRequired.contains(id))
+            {
+                return new PluginOperationResult(false, this.statuses.get(id).lastMessage());
+            }
+
+            if (request.manual())
+            {
+                this.retryDependencies();
+            }
+            return OK;
+        }
+        catch (PluginStructuralReloadCoordinator.ReloadBusyException busy)
+        {
+            this.deferred.put(id, request);
+            this.recordStatus(id, request.candidate() == null ? null : request.candidate().descriptor(),
+                BBSPluginState.RELOAD_REJECTED_BUSY, "DEFERRED_BUSY", busy);
+            this.scheduleRetry();
+            return new PluginOperationResult(true, "Waiting for recording or export to finish");
+        }
+        catch (Exception | LinkageError error)
+        {
+            if (request.candidate() != null)
+            {
+                return this.reject(id, "INSTALL", new IOException(request.candidate().descriptor().version() + " · " + safeMessage(error), error));
+            }
+            return this.reject(id, "OPERATION", error);
+        }
+    }
+
+    private void retryDependencies()
+    {
+        if (this.statuses.values().stream().anyMatch(status -> "DEPENDENCY".equals(status.lastCode())))
+        {
+            this.submit("<dependencies>", () ->
+            {
+                this.applyInventory(false, false);
+                return OK;
+            });
+        }
+    }
+
+    private static boolean stillCurrent(Source source)
     {
         try
         {
-            Files.createDirectories(this.pluginDirectory);
+            return source == null || PluginArtifactFingerprint.capture(source.path()).sha256().equals(source.sha256());
         }
         catch (IOException error)
         {
-            this.recordStatus("<directory>", null, BBSPluginState.FAILED, "DIRECTORY", error);
-            return;
+            return false;
         }
+    }
 
-        List<Path> artifacts;
-
-        try (var files = Files.list(this.pluginDirectory))
-        {
-            artifacts = files
-                .filter((path) -> path.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".jar"))
-                .filter((path) -> Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) && !Files.isSymbolicLink(path))
-                .sorted(Comparator.comparing(Path::toString))
-                .toList();
-        }
-        catch (IOException error)
-        {
-            this.recordStatus("<directory>", null, BBSPluginState.FAILED, "SCAN", error);
-            return;
-        }
-
-        if (!apply)
+    private void scheduleRetry()
+    {
+        if (this.retryScheduled || this.closed.get())
         {
             return;
         }
 
-        Set<Path> present = Set.copyOf(artifacts);
-        List<Path> removed = new ArrayList<>();
-
-        for (Path source : this.sourceOwners.keySet())
+        this.retryScheduled = true;
+        this.lifecycle.schedule(() ->
         {
-            if (!present.contains(source))
+            this.retryScheduled = false;
+            if (this.closed.get() || this.deferred.isEmpty())
             {
-                removed.add(source);
+                return;
+            }
+
+            try
+            {
+                this.checkBusy();
+
+                for (Request request : List.copyOf(this.deferred.values()))
+                {
+                    String id = request.id();
+                    if (!this.deferred.remove(id, request))
+                    {
+                        continue;
+                    }
+                    if (request.installed() != this.inventory.get(id) || !stillCurrent(request.installed())
+                        || !stillCurrent(request.candidate()))
+                    {
+                        if (request.manual())
+                        {
+                            this.requireManual.add(id);
+                            this.recordStatus(id, null, BBSPluginState.RELOAD_PENDING, "STALE_INTENT",
+                                new IOException("Selected file changed during export. Select it again."));
+                        }
+                        this.submit(id, () ->
+                        {
+                            this.scan(false, false);
+                            return OK;
+                        });
+                        continue;
+                    }
+                    this.run(request);
+                }
+                this.retryDependencies();
+            }
+            catch (PluginStructuralReloadCoordinator.ReloadBusyException busy)
+            {
+                this.scheduleRetry();
+            }
+            catch (RuntimeException error)
+            {
+                this.recordWatcherError(error);
+                this.scheduleRetry();
+            }
+        }, 500, TimeUnit.MILLISECONDS);
+    }
+
+    private void removeOrDisable(Request request) throws IOException
+    {
+        String id = request.id();
+        boolean disable = request.action() == Action.DISABLE;
+        Source installed = request.installed();
+
+        try (var change = request.action() == Action.REMOVE
+            ? this.installations.remove(id, installed == null ? null : installed.path(), this.diskHash(id)) : null)
+        {
+            if (disable)
+            {
+                this.preferences.setEnabled(id, false);
+            }
+            try
+            {
+                this.unload(id, disable ? BBSPluginStopReason.DISABLED : BBSPluginStopReason.REMOVED);
+            }
+            catch (RuntimeException error)
+            {
+                if (disable)
+                {
+                    this.preferences.setEnabled(id, true);
+                }
+                throw error;
+            }
+
+            if (change != null)
+            {
+                this.inventory.replace(change.target(), null);
+                change.commit();
+            }
+            if (!this.restartRequired.contains(id))
+            {
+                this.recordStatus(id, null, this.idleState(id), disable ? "DISABLED" : "REMOVED", null);
             }
         }
-
-        for (Path artifact : artifacts)
-        {
-            this.applyPath(artifact, false);
-        }
-
-        for (Path source : removed)
-        {
-            this.unloadBySource(source, BBSPluginStopReason.REMOVED);
-        }
     }
 
-    private void applyPath(Path source, boolean force)
+    private void activate(Request request, PluginValidatedArtifact validated) throws Exception
     {
-        this.applyPath(source, force, null);
-    }
-
-    private void applyPath(Path source, boolean force, PluginArtifactFingerprint expectedFingerprint)
-    {
-        Path normalized = source.toAbsolutePath().normalize();
-
-        if (this.disabled.stream().anyMatch((id) -> normalized.equals(this.activeSources.get(id))))
-        {
-            return;
-        }
-
-        PluginArtifactValidation validation = this.validator.validate(this.pluginDirectory, normalized);
-
-        if (!validation.accepted())
-        {
-            String key = validation.manifest() == null ? normalized.getFileName().toString() : validation.manifest().id();
-            BBSPluginState state = switch (validation.status())
-            {
-                case INCOMPATIBLE -> BBSPluginState.INCOMPATIBLE;
-                case RESTART_REQUIRED -> BBSPluginState.RESTART_REQUIRED;
-                default -> BBSPluginState.FAILED;
-            };
-            String message = validation.issues().isEmpty() ? validation.status().name() : validation.issues().get(0).message();
-
-            this.recordStatus(key, validation.manifest() == null ? null : validation.manifest().descriptor(), state, "VALIDATE", new IllegalArgumentException(message));
-            return;
-        }
-
-        PluginValidatedArtifact validated = validation.artifact();
-        String pluginId = validated.descriptor().id();
-
-        if (expectedFingerprint != null && !expectedFingerprint.sha256().equals(validated.sha256()))
-        {
-            this.recordStatus(pluginId, validated.descriptor(), BBSPluginState.FAILED, "STALE_INTENT",
-                new IllegalStateException("plugin source changed after the watcher accepted it"));
-            return;
-        }
-
-        if (this.restartRequired.contains(pluginId))
-        {
-            this.recordStatus(pluginId, validated.descriptor(), BBSPluginState.RESTART_REQUIRED, "RESTART_REQUIRED", null);
-            return;
-        }
-
-        if (this.disabled.contains(pluginId))
-        {
-            this.recordStatus(pluginId, validated.descriptor(), BBSPluginState.DISABLED, "DISABLED", null);
-            return;
-        }
-
-        if (this.legacyAddonConflict.test(pluginId))
-        {
-            this.recordStatus(pluginId, validated.descriptor(), BBSPluginState.FAILED, "ADDON_ID_CONFLICT",
-                new IllegalStateException("hot plugin id collides with a startup addon"));
-            return;
-        }
-
-        Path existingSource = this.activeSources.get(pluginId);
-
-        if (existingSource != null && !existingSource.equals(normalized) && Files.exists(existingSource, LinkOption.NOFOLLOW_LINKS))
-        {
-            this.recordStatus(pluginId, validated.descriptor(), BBSPluginState.FAILED, "DUPLICATE_ID",
-                new IllegalStateException("another artifact already owns plugin id " + pluginId));
-            return;
-        }
-
+        String pluginId = request.id();
+        Path normalized = validated.source();
         ActivePluginGeneration<PluginRuntimeGeneration> incumbent = this.active.active(pluginId);
-
-        if (!force && incumbent != null && incumbent.contributions().artifactHash().equals(validated.sha256()))
-        {
-            this.sourceOwners.put(normalized, pluginId);
-            this.activeSources.put(pluginId, normalized);
-            return;
-        }
-
-        if (!force && this.statuses.get(pluginId) != null && this.statuses.get(pluginId).state() == BBSPluginState.RELOAD_PENDING)
-        {
-            return;
-        }
-
+        PluginInstallationStore.Transaction change = null;
+        boolean enabling = !this.preferences.enabled(pluginId);
+        boolean preparing = false;
         PluginOwner owner = new PluginOwner(pluginId, this.nextGenerations.merge(pluginId, 1L, Long::sum));
         PluginRuntimeGeneration candidate = null;
         PluginShadowArtifact shadow = null;
@@ -512,8 +852,23 @@ public final class BBSPluginManager implements AutoCloseable
             Set<String> replaceableStructuralKeys = incumbent == null
                 ? Set.of()
                 : incumbent.contributions().structuralRegistrations().keys();
+            preparing = true;
             candidate = this.prepare(shadow, owner, replaceableStructuralKeys);
+            preparing = false;
             this.recordStatus(pluginId, validated.descriptor(), BBSPluginState.STAGED, "PREPARE", null);
+
+            if (request.action() == Action.INSTALL)
+            {
+                Source previous = request.installed();
+                change = this.installations.install(normalized, pluginId, validated.descriptor().version(),
+                    validated.sha256(), validated.sizeBytes(), previous == null ? null : previous.path(),
+                    previous == null ? "" : previous.sha256());
+                normalized = change.target();
+            }
+            if (enabling)
+            {
+                this.preferences.setEnabled(pluginId, true);
+            }
 
             PluginArtifactFingerprint commitFingerprint = PluginArtifactFingerprint.capture(normalized);
 
@@ -549,16 +904,18 @@ public final class BBSPluginManager implements AutoCloseable
             );
             published = true;
 
-            this.sourceOwners.put(normalized, pluginId);
             this.activeSources.put(pluginId, normalized);
-            this.recordStatus(pluginId, validated.descriptor(), BBSPluginState.ACTIVE, "COMMIT", null);
+            if (change != null)
+            {
+                this.inventory.replace(normalized, request.candidate().at(normalized));
+            }
 
             if (candidate.content() == null)
             {
                 this.closeSourcePack(pluginId);
             }
 
-            this.refreshClientProjection();
+            this.refreshClientProjection(incumbent == null ? null : incumbent.contributions().content(), candidate.content());
 
             if (retired != null)
             {
@@ -566,18 +923,25 @@ public final class BBSPluginManager implements AutoCloseable
             }
 
             this.pruneEventProxies(pluginId, candidate.eventRoutes().keySet());
-            this.artifactStore.commit(shadow);
+            if (change != null)
+            {
+                change.commit();
+            }
+            this.backups.put(pluginId, this.artifactStore.commit(shadow));
+            this.preferences.setFailedHash(pluginId, "");
+
+            if (!this.restartRequired.contains(pluginId))
+            {
+                this.recordStatus(pluginId, validated.descriptor(), BBSPluginState.ACTIVE, "COMMIT", null);
+            }
         }
         catch (Throwable error)
         {
-            boolean busy = error instanceof PluginStructuralReloadCoordinator.ReloadBusyException;
-            this.recordStatus(pluginId, validated.descriptor(), busy ? BBSPluginState.RELOAD_REJECTED_BUSY
-                    : published ? BBSPluginState.RESTART_REQUIRED : BBSPluginState.FAILED,
-                busy ? "RELOAD_REJECTED_BUSY" : published ? "POST_COMMIT" : "PREPARE", error);
-
             if (published)
             {
                 this.restartRequired.add(pluginId);
+                this.recordStatus(pluginId, validated.descriptor(), BBSPluginState.RESTART_REQUIRED, "POST_COMMIT", error);
+                return;
             }
             else if (candidate != null)
             {
@@ -613,6 +977,33 @@ public final class BBSPluginManager implements AutoCloseable
                 if (activeRuntime.content() == null)
                 {
                     this.closeSourcePack(pluginId);
+                }
+            }
+
+            if (preparing)
+            {
+                this.preferences.setFailedHash(pluginId, validated.sha256());
+            }
+            throw error;
+        }
+        finally
+        {
+            try
+            {
+                if (change != null)
+                {
+                    if (published)
+                    {
+                        change.commit();
+                    }
+                    change.close();
+                }
+            }
+            finally
+            {
+                if (!published && enabling && this.preferences.enabled(pluginId))
+                {
+                    this.preferences.setEnabled(pluginId, false);
                 }
             }
         }
@@ -900,7 +1291,8 @@ public final class BBSPluginManager implements AutoCloseable
             }
             catch (PluginRuntimeGeneration.PluginCallbackException error)
             {
-                this.recordStatus(pluginId, runtime == null ? null : runtime.descriptor(), BBSPluginState.FAILED, "CALLBACK", error);
+                this.recordDiagnostic(pluginId, runtime.owner().generation(), BBSPluginDiagnosticSeverity.ERROR,
+                    "CALLBACK", safeMessage(error), error.getClass().getName());
             }
         });
     }
@@ -929,17 +1321,6 @@ public final class BBSPluginManager implements AutoCloseable
         this.sourcePacks.put(pluginId, this.assetProvider.registerFirstCloseable(sourcePack));
     }
 
-    private void unloadBySource(Path source, BBSPluginStopReason reason)
-    {
-        Path normalized = source.toAbsolutePath().normalize();
-        String pluginId = this.sourceOwners.remove(normalized);
-
-        if (pluginId != null && normalized.equals(this.activeSources.get(pluginId)))
-        {
-            this.unload(pluginId, reason);
-        }
-    }
-
     private void unload(String pluginId, BBSPluginStopReason reason)
     {
         ActivePluginGeneration<PluginRuntimeGeneration> current = this.active.active(pluginId);
@@ -966,9 +1347,7 @@ public final class BBSPluginManager implements AutoCloseable
             }
             catch (PluginStructuralReloadCoordinator.ReloadBusyException error)
             {
-                this.recordStatus(pluginId, current.contributions().descriptor(), BBSPluginState.RELOAD_REJECTED_BUSY,
-                    "RELOAD_REJECTED_BUSY", error);
-                return;
+                throw error;
             }
         }
 
@@ -993,8 +1372,7 @@ public final class BBSPluginManager implements AutoCloseable
                 }
             }
 
-            this.recordStatus(pluginId, null, BBSPluginState.FAILED, "UNLOAD_ROUTE", error);
-            return;
+            throw error;
         }
 
         this.activeSources.remove(pluginId);
@@ -1007,10 +1385,11 @@ public final class BBSPluginManager implements AutoCloseable
             return;
         }
 
+        PluginContentSnapshot previousContent = removed.contributions().content();
         this.retire(pluginId, removed, reason);
         this.closeProxyRoutes(pluginId);
         this.closeSourcePack(pluginId);
-        this.refreshClientProjection();
+        this.refreshClientProjection(previousContent, null);
     }
 
     private void retire(String pluginId, ActivePluginGeneration<PluginRuntimeGeneration> generation, BBSPluginStopReason reason)
@@ -1131,7 +1510,7 @@ public final class BBSPluginManager implements AutoCloseable
             this.watcher = null;
         }
 
-        List<String> ids = new ArrayList<>(this.active.snapshot().generations().keySet());
+        List<String> ids = PluginDependencies.order(this.activeDescriptors()).reversed();
 
         for (String pluginId : ids)
         {
@@ -1165,59 +1544,96 @@ public final class BBSPluginManager implements AutoCloseable
         LOGGER.warn("[bbs-plugin] plugin directory watcher error; reconciliation will retry", error);
     }
 
-    private synchronized void recordStatus(String pluginId, BBSPluginDescriptor descriptor, BBSPluginState state, String code, Throwable error)
+    private void updatePreferences(String id)
     {
-        String version = descriptor == null ? "" : descriptor.version();
-        String hash = "";
-        long generation = this.nextGenerations.getOrDefault(pluginId, 0L);
-        ActivePluginGeneration<PluginRuntimeGeneration> activeGeneration = this.active.active(pluginId);
+        PluginStatus status = this.statuses.get(id);
 
-        if (activeGeneration != null)
+        if (status != null)
         {
-            hash = activeGeneration.contributions().artifactHash();
-            generation = activeGeneration.owner().generation();
+            this.publish(new PluginStatus(id, status.version(), status.generation(), status.sha256(), status.state(),
+                status.lastTransitionMillis(), status.lastCode(), status.lastMessage(), status.lastErrorType(),
+                status.descriptor(), status.active(), this.preferences.enabled(id), this.preferences.localWatch(id),
+                status.candidateVersion(), status.candidateSha256(), status.canRestore(), status.pending(), status.displaySource()));
+        }
+    }
+
+    private void recordStatus(String id, BBSPluginDescriptor descriptor, BBSPluginState state, String code, Throwable error)
+    {
+        Source source = this.inventory.get(id);
+        var live = this.active.active(id);
+        String hash = live == null ? "" : live.contributions().artifactHash();
+        long generation = live == null ? 0 : live.owner().generation();
+        Request waiting = this.deferred.get(id);
+        Source candidate = waiting != null && waiting.candidate() != null ? waiting.candidate() : source;
+        String nextHash = candidate != null && !candidate.sha256().equals(hash) ? candidate.sha256() : "";
+        String nextVersion = nextHash.isEmpty() || candidate.descriptor() == null ? "" : candidate.descriptor().version();
+
+        if (live != null)
+        {
+            descriptor = live.contributions().descriptor();
+        }
+        else if (descriptor == null && source != null)
+        {
+            descriptor = source.descriptor();
         }
 
+        Path display = live != null ? this.artifactStore.root().resolve(id).resolve(hash).resolve("plugin.jar")
+            : source == null ? null : source.path();
         String message = error == null ? code : safeMessage(error);
         String errorType = error == null ? "" : error.getClass().getName();
-        PluginStatus previous = this.statuses.get(pluginId);
-        BBSPluginDescriptor effective = descriptor != null ? descriptor : (previous == null ? null : previous.descriptor());
-
-        if (version.isEmpty() && effective != null)
+        PluginArtifactRetention backup = this.backups.get(id);
+        if (backup == null && source != null && source.validation().accepted())
         {
-            version = effective.version();
-        }
-
-        this.statuses.put(pluginId, new PluginStatus(pluginId, version, generation, hash, state,
-            System.currentTimeMillis(), code, message, errorType, effective));
-        LOGGER.info("[bbs-plugin] id={} generation={} state={} code={} message={}", pluginId, generation, state, code, message);
-    }
-
-    private synchronized void recordDiagnostic(String pluginId, long generation, BBSPluginDiagnosticSeverity severity, String code, String message, String errorType)
-    {
-        PluginStatus previous = this.statuses.get(pluginId);
-
-        if (previous != null)
-        {
-            if (generation < previous.generation())
+            try
             {
-                return;
+                backup = this.artifactStore.readRetention(id);
+                this.backups.put(id, backup);
             }
-
-            this.statuses.put(pluginId, previous.withDiagnostic(new BBSPluginDiagnostic(
-                System.currentTimeMillis(), severity, code, message, errorType
-            )));
+            catch (PluginArtifactStoreException unavailable)
+            {
+                LOGGER.warn("[bbs-plugin] failed to look up backups for {}", id, unavailable);
+            }
         }
+        boolean restore = backup != null && (backup.previousHash() != null
+            || backup.currentHash() != null && !backup.currentHash().equals(this.diskHash(id)));
+        PluginStatus last = this.statuses.get(id);
+
+        if (last != null && last.state() == state && last.lastCode().equals(code) && last.lastMessage().equals(message)
+            && last.generation() == generation && last.candidateSha256().equals(nextHash)
+            && last.enabled() == this.preferences.enabled(id) && java.util.Objects.equals(last.displaySource(), display))
+        {
+            return;
+        }
+        this.publish(new PluginStatus(id, descriptor == null ? "" : descriptor.version(), generation, hash, state,
+            System.currentTimeMillis(), code, message, errorType, descriptor, live != null, this.preferences.enabled(id),
+            this.preferences.localWatch(id), nextVersion, nextHash, restore, state == BBSPluginState.RELOAD_PENDING
+                || state == BBSPluginState.RELOAD_REJECTED_BUSY, display));
+        LOGGER.info("[bbs-plugin] id={} generation={} state={} code={} message={}", id, generation, state, code, message);
     }
 
-    private synchronized List<PluginStatus> snapshotStatuses()
+    private void publish(PluginStatus status)
     {
-        return List.copyOf(this.statuses.values());
+        this.statuses.put(status.pluginId(), status);
+        this.publishedStatuses = List.copyOf(this.statuses.values());
     }
 
-    private void refreshClientProjection()
+    private void recordDiagnostic(String id, long generation, BBSPluginDiagnosticSeverity severity, String code, String message, String errorType)
     {
-        if (!this.physicalClient)
+        this.submit(id, () ->
+        {
+            PluginStatus previous = this.statuses.get(id);
+            if (previous != null && previous.generation() == generation)
+            {
+                this.publish(previous.withDiagnostic(new BBSPluginDiagnostic(
+                    System.currentTimeMillis(), severity, code, message, errorType)));
+            }
+            return OK;
+        });
+    }
+
+    private void refreshClientProjection(PluginContentSnapshot before, PluginContentSnapshot after)
+    {
+        if (!this.physicalClient || before == null && after == null)
         {
             return;
         }
@@ -1225,7 +1641,7 @@ public final class BBSPluginManager implements AutoCloseable
         try
         {
             Class<?> bridge = Class.forName("mchorse.bbs_mod.plugin.client.BBSPluginClientRefresh", false, BBSPluginManager.class.getClassLoader());
-            bridge.getMethod("refresh").invoke(null);
+            bridge.getMethod("refresh", PluginContentSnapshot.class, PluginContentSnapshot.class).invoke(null, before, after);
         }
         catch (ClassNotFoundException ignored)
         {
@@ -1237,7 +1653,7 @@ public final class BBSPluginManager implements AutoCloseable
         }
     }
 
-    private void runStructuralSafepoint(Runnable operation)
+    private void runStructuralSafepoint(Runnable operation, Set<PluginStructuralRegistrationWindow.Kind> changes)
     {
         if (!this.physicalClient)
         {
@@ -1252,7 +1668,7 @@ public final class BBSPluginManager implements AutoCloseable
                 false,
                 BBSPluginManager.class.getClassLoader()
             );
-            bridge.getMethod("runSafepoint", Runnable.class).invoke(null, operation);
+            bridge.getMethod("runSafepoint", Runnable.class, Set.class).invoke(null, operation, changes);
         }
         catch (ClassNotFoundException ignored)
         {
@@ -1376,21 +1792,18 @@ public final class BBSPluginManager implements AutoCloseable
         return message == null || message.isBlank() ? error.getClass().getSimpleName() : message;
     }
 
-    private static String intentKey(PluginWatchIntent intent)
-    {
-        return intent.artifactPath()
-            .map((path) -> path.getFileName().toString())
-            .orElse("<reconcile>");
-    }
-
     public record PluginStatus(String pluginId, String version, long generation, String sha256,
                                BBSPluginState state, long lastTransitionMillis, String lastCode,
-                               String lastMessage, String lastErrorType, BBSPluginDescriptor descriptor)
+                               String lastMessage, String lastErrorType, BBSPluginDescriptor descriptor,
+                               boolean active, boolean enabled, boolean localWatch, String candidateVersion,
+                               String candidateSha256, boolean canRestore, boolean pending, Path displaySource)
     {
         private PluginStatus withDiagnostic(BBSPluginDiagnostic diagnostic)
         {
             return new PluginStatus(this.pluginId, this.version, this.generation, this.sha256,
-                this.state, diagnostic.timestampMillis(), diagnostic.code(), diagnostic.message(), diagnostic.errorType(), this.descriptor);
+                this.state, diagnostic.timestampMillis(), diagnostic.code(), diagnostic.message(), diagnostic.errorType(), this.descriptor,
+                this.active, this.enabled, this.localWatch, this.candidateVersion, this.candidateSha256,
+                this.canRestore, this.pending, this.displaySource);
         }
     }
 

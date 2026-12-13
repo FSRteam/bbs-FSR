@@ -14,7 +14,7 @@ import java.util.concurrent.LinkedBlockingDeque;
 public class ModelLoader
 {
     private final ModelManager manager;
-    private final LinkedBlockingDeque<String> queue = new LinkedBlockingDeque<>();
+    private final LinkedBlockingDeque<ModelManager.Request> queue = new LinkedBlockingDeque<>();
 
     private Thread thread;
 
@@ -23,7 +23,12 @@ public class ModelLoader
         this.manager = manager;
     }
 
-    public synchronized void add(String key)
+    public void add(String key)
+    {
+        this.add(this.manager.request(key));
+    }
+
+    synchronized void add(ModelManager.Request request)
     {
         if (this.thread == null)
         {
@@ -32,14 +37,14 @@ public class ModelLoader
             this.thread.start();
         }
 
-        this.queue.offerFirst(key);
+        this.queue.offerFirst(request);
     }
 
     private void work()
     {
         while (true)
         {
-            String model;
+            ModelManager.Request model;
 
             try
             {

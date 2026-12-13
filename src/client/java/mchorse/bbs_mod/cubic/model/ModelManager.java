@@ -27,6 +27,9 @@ import mchorse.bbs_mod.resources.AssetProvider;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.IOUtils;
 import mchorse.bbs_mod.utils.StringUtils;
+import mchorse.bbs_mod.utils.pose.ModelConstraintsManager;
+import mchorse.bbs_mod.utils.pose.ModelIKManager;
+import mchorse.bbs_mod.utils.pose.ModelPhysicsManager;
 import mchorse.bbs_mod.utils.pose.PoseManager;
 import mchorse.bbs_mod.utils.pose.ShapeKeysManager;
 import mchorse.bbs_mod.utils.watchdog.IWatchDogListener;
@@ -66,7 +69,19 @@ public class ModelManager implements IWatchDogListener
     public final Map<String, ModelInstance> models = new ConcurrentHashMap<>();
 
     /** Keys ever queued for the background loader — a failed load is never retried until forgotten. */
-    private final Set<String> requested = ConcurrentHashMap.newKeySet();
+    private final Map<String, Request> requested = new ConcurrentHashMap<>();
+
+    /** Identity guards publication if a plugin asset changes while the worker is reading it. */
+    static final class Request
+    {
+        final String id;
+        volatile Set<Link> externalAnimations = Set.of();
+
+        Request(String id)
+        {
+            this.id = id;
+        }
+    }
 
     public final List<IModelLoader> loaders = new ArrayList<>();
     public final AssetProvider provider;
@@ -177,20 +192,57 @@ public class ModelManager implements IWatchDogListener
 
         /* Queued exactly once; a failed load stays in requested and is never retried, which
          * is what the old null-in-the-map marker meant. */
-        if (this.requested.add(id))
+        if (!this.requested.containsKey(id))
         {
-            this.loader.add(id);
+            Request request = new Request(id);
+
+            if (this.requested.putIfAbsent(id, request) == null)
+            {
+                this.loader.add(request);
+            }
         }
 
         return null;
     }
 
+    Request request(String id)
+    {
+        return this.requested.computeIfAbsent(id, Request::new);
+    }
+
     public ModelInstance loadModel(String id)
     {
+        return this.loadModel(this.request(id));
+    }
+
+    ModelInstance loadModel(Request request)
+    {
+        String id = request.id;
+
+        if (this.requested.get(id) != request)
+        {
+            return null;
+        }
+
         ModelInstance model = null;
         Link modelLink = Link.assets(MODELS_PREFIX + id);
         Collection<Link> links = this.provider.getLinksFromPath(modelLink, true);
         MapType config = this.loadConfig(modelLink);
+
+        if (config != null && config.has("animations"))
+        {
+            Set<Link> animations = new HashSet<>();
+
+            for (BaseType animation : config.getList("animations"))
+            {
+                if (animation.isString())
+                {
+                    animations.add(Link.create(animation.asString()));
+                }
+            }
+
+            request.externalAnimations = Set.copyOf(animations);
+        }
 
         for (IModelLoader loader : createLoaders())
         {
@@ -210,8 +262,16 @@ public class ModelManager implements IWatchDogListener
         {
             System.out.println("Model \"" + id + "\" was loaded!");
 
-            model.setup();
-            this.models.put(id, model);
+            synchronized (this.requested)
+            {
+                if (this.requested.get(id) != request)
+                {
+                    return null;
+                }
+
+                model.setup();
+                this.models.put(id, model);
+            }
         }
 
         return model;
@@ -257,6 +317,11 @@ public class ModelManager implements IWatchDogListener
 
     public void reload()
     {
+        synchronized (this.requested)
+        {
+            this.requested.clear();
+        }
+
         for (ModelInstance model : this.models.values())
         {
             if (model != null)
@@ -266,12 +331,57 @@ public class ModelManager implements IWatchDogListener
         }
 
         this.models.clear();
-        this.requested.clear();
         ModelIKRuntime.clearCache();
         ModelPhysicsRuntime.clearCache();
         PoseManager.INSTANCE.clear();
         ShapeKeysManager.INSTANCE.clear();
+        ModelIKManager.INSTANCE.clear();
+        ModelPhysicsManager.INSTANCE.clear();
+        ModelConstraintsManager.INSTANCE.clear();
         this.setupLoaders();
+    }
+
+    /** Recursive loaders may use a nested file as well as the immediate parent model. */
+    public void invalidateAssets(Set<Link> changes)
+    {
+        Set<String> affected = new HashSet<>();
+
+        for (Link link : changes)
+        {
+            String path = link.path.substring(MODELS_PREFIX.length());
+            String group = StringUtils.parentPath(path);
+
+            switch (StringUtils.fileName(path))
+            {
+                case "poses.json" -> PoseManager.INSTANCE.invalidate(group);
+                case "shape_keys.json" -> ShapeKeysManager.INSTANCE.invalidate(group);
+                case "ik_presets.json" -> ModelIKManager.INSTANCE.invalidate(group);
+                case "physics_presets.json" -> ModelPhysicsManager.INSTANCE.invalidate(group);
+                case "constraints_presets.json" -> ModelConstraintsManager.INSTANCE.invalidate(group);
+                default ->
+                {
+                    while (!group.isEmpty())
+                    {
+                        if (this.requested.containsKey(group) || this.models.containsKey(group))
+                        {
+                            affected.add(group);
+                        }
+
+                        group = StringUtils.parentPath(group);
+                    }
+                }
+            }
+        }
+
+        for (Request request : this.requested.values())
+        {
+            if (request.externalAnimations.stream().anyMatch(changes::contains))
+            {
+                affected.add(request.id);
+            }
+        }
+
+        affected.forEach(this::forget);
     }
 
     public boolean isRelodable(Link link)
@@ -358,7 +468,7 @@ public class ModelManager implements IWatchDogListener
 
         /* A model that failed to load is remembered as requested and never retried, so it has to go
          * too, or a pack that arrives later can never be picked up. */
-        for (String key : new ArrayList<>(this.requested))
+        for (String key : new ArrayList<>(this.requested.keySet()))
         {
             if (key.startsWith(prefix))
             {
@@ -375,11 +485,15 @@ public class ModelManager implements IWatchDogListener
             return;
         }
 
-        ModelInstance model = this.models.remove(key);
+        ModelInstance model;
 
-        /* Un-mark it too, or the next getModel would treat the key as already queued and
-         * the edited model would never reload. */
-        this.requested.remove(key);
+        synchronized (this.requested)
+        {
+            this.requested.remove(key);
+            model = this.models.remove(key);
+        }
+
+        ModelIKRuntime.invalidate(key);
         ModelPhysicsRuntime.invalidate(key);
 
         if (model != null)

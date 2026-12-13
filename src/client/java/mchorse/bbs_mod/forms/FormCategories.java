@@ -18,6 +18,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 
 public class FormCategories implements IWatchDogListener
@@ -104,6 +105,17 @@ public class FormCategories implements IWatchDogListener
         this.markDirty();
         this.preferences.read();
         LOGGER.info("[bbs-form-categories] setup completed with {} category group(s)", this.getAllCategories().size());
+    }
+
+    public void refreshModels(Set<String> folders)
+    {
+        for (FormSection section : this.sections)
+        {
+            if (section instanceof ModelFormSection models)
+            {
+                folders.forEach(models::refreshModel);
+            }
+        }
     }
 
     public long getLastUpdate()

@@ -3,55 +3,60 @@ package mchorse.bbs_mod.ui.dashboard.plugins;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.plugin.BBSPluginState;
-import mchorse.bbs_mod.plugin.manager.BBSPluginManager;
+import mchorse.bbs_mod.plugin.manager.BBSPluginManager.PluginStatus;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.UIScreen;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIList;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.utils.UIFileDialogs;
+import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
-import org.lwjgl.util.tinyfd.TinyFileDialogs;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 
-import java.io.File;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
-/**
- * Dashboard panel listing FSR hot plugins with live lifecycle state. Clicking
- * a plugin opens the detail overlay; the toolbar exposes rescan, auto-apply,
- * the plugin folder, and JAR installation.
- */
+/** Live, read-only view of host plugin diagnostics. All mutations go through the lifecycle queue. */
 public class UIPluginsPanel extends UIDashboardPanel
 {
-    private static final int REFRESH_INTERVAL_TICKS = 40;
-
     public UIPluginList list;
     public UIIcon rescan;
     public UIIcon openFolder;
     public UIIcon install;
     public UIToggle autoApply;
 
-    private int refreshTimer;
+    private List<PluginStatus> snapshot = List.of();
+    private UIPluginDetailOverlayPanel details;
+    private long request;
 
     public UIPluginsPanel(UIDashboard dashboard)
     {
         super(dashboard);
 
-        this.onAppear(this::onPanelAppeared);
-
-        this.rescan = new UIIcon(Icons.REFRESH, (b) ->
+        this.onAppear(this::refresh);
+        this.onDisappear(() ->
         {
-            BBSMod.rescanPlugins();
-            this.refreshTimer = 0;
+            this.request++;
+            if (this.details != null)
+            {
+                this.details.close();
+            }
         });
+
+        this.rescan = new UIIcon(Icons.REFRESH, (b) -> BBSMod.rescanPlugins());
         this.rescan.tooltip(UIKeys.PLUGINS_RESCAN, Direction.BOTTOM);
 
         this.openFolder = new UIIcon(Icons.FOLDER, (b) ->
@@ -60,14 +65,7 @@ public class UIPluginsPanel extends UIDashboardPanel
 
             if (directory != null)
             {
-                try
-                {
-                    Files.createDirectories(directory);
-                }
-                catch (Exception ignored)
-                {}
-
-                mchorse.bbs_mod.ui.utils.UIUtils.openFolder(directory.toFile());
+                CompletableFuture.runAsync(() -> UIUtils.openFolder(directory.toFile()));
             }
         });
         this.openFolder.tooltip(UIKeys.PLUGINS_OPEN_FOLDER, Direction.BOTTOM);
@@ -82,7 +80,8 @@ public class UIPluginsPanel extends UIDashboardPanel
         {
             if (!selected.isEmpty())
             {
-                this.openDetail(selected.get(0));
+                this.request++;
+                this.openDetail(UIPluginDetailOverlayPanel.installed(this::refresh, selected.get(0)));
             }
         });
         this.list.background();
@@ -97,95 +96,104 @@ public class UIPluginsPanel extends UIDashboardPanel
         this.markContainer();
     }
 
-    private void onPanelAppeared()
-    {
-        this.autoApply.setValue(BBSMod.isPluginAutoApply());
-        this.refresh();
-    }
-
     @Override
     public void update()
     {
         super.update();
-
-        this.refreshTimer -= 1;
-
-        if (this.refreshTimer <= 0)
-        {
-            this.refresh();
-        }
+        this.refresh();
     }
 
     public void refresh()
     {
-        this.refreshTimer = REFRESH_INTERVAL_TICKS;
+        boolean online = BBSMod.getPluginDirectory() != null;
 
-        List<BBSPluginManager.PluginStatus> statuses = BBSMod.getPluginDiagnostics();
-        BBSPluginManager.PluginStatus current = this.list.getCurrentFirst();
-
-        this.list.clear();
-        this.list.add(statuses);
-
-        if (current != null)
+        this.rescan.setEnabled(online);
+        this.openFolder.setEnabled(online);
+        this.install.setEnabled(online);
+        this.autoApply.setEnabled(online);
+        this.autoApply.setValue(BBSMod.isPluginAutoApply());
+        if (!online && this.details != null)
         {
-            for (int i = 0; i < statuses.size(); i++)
-            {
-                if (statuses.get(i).pluginId().equals(current.pluginId()))
-                {
-                    this.list.setIndex(i);
-
-                    break;
-                }
-            }
+            this.details.close();
         }
 
-        this.list.resize();
-    }
+        List<PluginStatus> statuses = BBSMod.getPluginDiagnostics();
 
-    private void openDetail(BBSPluginManager.PluginStatus status)
-    {
-        if (status == null)
+        if (this.snapshot.equals(statuses))
         {
             return;
         }
 
-        UIOverlay.addOverlay(this.getContext(), UIPluginDetailOverlayPanel.installed(this::refresh, status), 300, 320);
+        this.snapshot = statuses;
+        /* UIList.setList retains the selection by ID and clamps the existing scroll to the new size. */
+        this.list.setList(new ArrayList<>(statuses));
+
+        if (this.details != null)
+        {
+            this.details.updateStatus(statuses);
+        }
+    }
+
+    private void openDetail(UIPluginDetailOverlayPanel panel)
+    {
+        this.details = panel;
+        panel.onClose((event) -> this.details = null);
+        UIOverlay.addOverlay(this.getContext(), panel, 320, 320);
+        panel.loadMetadata();
     }
 
     private void browseForPlugin()
     {
-        String result = TinyFileDialogs.tinyfd_openFileDialog(UIKeys.PLUGINS_INSTALL_BROWSE.get(), (CharSequence) null, null, null, false);
+        long current = ++this.request;
+        UIContext context = this.getContext();
+        Screen screen = Minecraft.getInstance().screen;
 
-        if (result == null)
+        UIFileDialogs.pickFile(UIKeys.PLUGINS_INSTALL_BROWSE, null, new String[] {"*.jar"}, null, (file) ->
         {
-            return;
-        }
-
-        PluginJarInfo candidate = PluginJarInfo.read(Paths.get(result));
-
-        if (candidate == null)
-        {
-            UIOverlay.addOverlay(this.getContext(), new mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel(
-                UIKeys.PLUGINS_INSTALL_BROWSE,
-                UIKeys.PLUGINS_INSTALL_INVALID
-            ));
-
-            return;
-        }
-
-        BBSPluginManager.PluginStatus installed = null;
-
-        for (BBSPluginManager.PluginStatus status : BBSMod.getPluginDiagnostics())
-        {
-            if (status.pluginId().equals(candidate.manifest.id()))
+            if (current != this.request || !isCurrent(this.install, context, screen))
             {
-                installed = status;
+                return;
+            }
 
-                break;
+            CompletableFuture.supplyAsync(() -> PluginJarInfo.read(file.toPath(), true)).whenCompleteAsync((candidate, error) ->
+            {
+                if (current != this.request || !isCurrent(this.install, context, screen))
+                {
+                    return;
+                }
+
+                if (candidate == null)
+                {
+                    UIOverlay.addOverlay(context, new UIMessageOverlayPanel(UIKeys.PLUGINS_INSTALL_BROWSE, UIKeys.PLUGINS_INSTALL_INVALID));
+                    return;
+                }
+
+                this.refresh();
+                PluginStatus installed = this.snapshot.stream()
+                    .filter(status -> status.pluginId().equals(candidate.manifest.id())).findFirst().orElse(null);
+
+                this.openDetail(UIPluginDetailOverlayPanel.candidate(this::refresh, candidate, installed));
+            }, Minecraft.getInstance());
+        });
+    }
+
+    static boolean isCurrent(UIElement owner, UIContext context, Screen screen)
+    {
+        if (context == null || owner.getContext() != context || Minecraft.getInstance().screen != screen
+            || !(screen instanceof UIScreen uiScreen) || uiScreen.getMenu() != context.menu)
+        {
+            return false;
+        }
+
+        for (UIElement element = owner; element != null; element = element.getParent())
+        {
+            if (!element.isEnabled())
+            {
+                return false;
             }
         }
 
-        UIOverlay.addOverlay(this.getContext(), UIPluginDetailOverlayPanel.candidate(this::refresh, candidate, installed), 300, 320);
+        return context.menu.getRoot().isDescendant(owner);
     }
 
     @Override
@@ -206,17 +214,16 @@ public class UIPluginsPanel extends UIDashboardPanel
         }
     }
 
-    public static class UIPluginList extends UIList<BBSPluginManager.PluginStatus>
+    public static class UIPluginList extends UIList<PluginStatus>
     {
-        public UIPluginList(Consumer<List<BBSPluginManager.PluginStatus>> callback)
+        public UIPluginList(Consumer<List<PluginStatus>> callback)
         {
-            super(callback);
-
+            super(callback, (left, right) -> left.pluginId().equals(right.pluginId()));
             this.scroll.scrollItemSize = 20;
         }
 
         @Override
-        protected String elementToString(UIContext context, int i, BBSPluginManager.PluginStatus element)
+        protected String elementToString(UIContext context, int i, PluginStatus element)
         {
             String name = element.descriptor() != null ? element.descriptor().displayName() : element.pluginId();
 
@@ -224,20 +231,27 @@ public class UIPluginsPanel extends UIDashboardPanel
         }
 
         @Override
-        protected void renderElementPart(UIContext context, BBSPluginManager.PluginStatus element, int i, int x, int y, boolean hover, boolean selected)
+        protected void renderElementPart(UIContext context, PluginStatus element, int i, int x, int y, boolean hover, boolean selected)
         {
             int color = stateColor(element.state());
             int middle = y + this.scroll.scrollItemSize / 2;
 
-            context.batcher.box(x + 6, middle - 3, x + 12, middle + 3, color);
+            context.batcher.box(x + 6, middle - 3, x + 12, middle + 3, element.active() ? stateColor(BBSPluginState.ACTIVE) : color);
 
-            String name = element.descriptor() != null ? element.descriptor().displayName() : element.pluginId();
-            String version = element.version();
+            String name = this.elementToString(context, i, element);
             String state = UIKeys.C_PLUGIN_STATE.get(element.state()).get();
-            int fontHeight = context.batcher.getFont().getHeight();
 
-            context.batcher.textShadow(name + (version.isEmpty() ? "" : " §7" + version), x + 18, middle - fontHeight / 2, hover ? BBSSettings.highlightColor() : BBSSettings.textColor());
-            context.batcher.textShadow(state, this.area.ex() - 8 - context.batcher.getFont().getWidth(state), middle - fontHeight / 2, color);
+            if (element.active() && element.state() != BBSPluginState.ACTIVE)
+            {
+                state = UIKeys.C_PLUGIN_STATE.get(BBSPluginState.ACTIVE).get() + " · " + state;
+            }
+
+            var font = context.batcher.getFont();
+            int stateX = this.area.ex() - 8 - font.getWidth(state);
+            int textY = middle - font.getHeight() / 2;
+
+            context.batcher.textShadow(font.limitToWidth(name, stateX - x - 24), x + 18, textY, hover ? BBSSettings.highlightColor() : BBSSettings.textColor());
+            context.batcher.textShadow(state, stateX, textY, color);
         }
 
         public static int stateColor(BBSPluginState state)

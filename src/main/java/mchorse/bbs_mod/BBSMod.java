@@ -106,6 +106,8 @@ import mchorse.bbs_mod.resources.packs.DynamicSourcePack;
 import mchorse.bbs_mod.resources.packs.ExternalAssetsSourcePack;
 import mchorse.bbs_mod.resources.packs.InternalAssetsSourcePack;
 import mchorse.bbs_mod.plugin.manager.BBSPluginManager;
+import mchorse.bbs_mod.plugin.manager.BBSPluginManager.PluginOperationResult;
+import java.util.concurrent.CompletableFuture;
 import mchorse.bbs_mod.plugin.manager.PluginParticleComponentClass;
 import mchorse.bbs_mod.settings.Settings;
 import mchorse.bbs_mod.settings.SettingsBuilder;
@@ -945,6 +947,49 @@ public class BBSMod
         {
             manager.setAutoApply(autoApply);
         }
+    }
+
+    private static CompletableFuture<PluginOperationResult> pluginOperation(
+        java.util.function.Function<BBSPluginManager, CompletableFuture<PluginOperationResult>> operation)
+    {
+        BBSPluginManager manager = activePluginManager;
+        return manager == null ? CompletableFuture.completedFuture(new PluginOperationResult(false, "Plugin runtime is offline"))
+            : operation.apply(manager);
+    }
+
+    public static CompletableFuture<PluginOperationResult> installPlugin(java.nio.file.Path source, String id, String version, String sha256, long size)
+    {
+        return pluginOperation(manager -> manager.install(source, id, version, sha256, size));
+    }
+
+    public static CompletableFuture<PluginOperationResult> removePlugin(String id)
+    {
+        return pluginOperation(manager -> manager.remove(id));
+    }
+
+    public static CompletableFuture<PluginOperationResult> setPluginEnabled(String id, boolean enabled)
+    {
+        return pluginOperation(manager -> manager.setEnabled(id, enabled));
+    }
+
+    public static CompletableFuture<PluginOperationResult> setPluginLocalWatch(String id, boolean watch)
+    {
+        return pluginOperation(manager -> manager.setLocalWatch(id, watch));
+    }
+
+    public static CompletableFuture<PluginOperationResult> restorePlugin(String id)
+    {
+        return pluginOperation(manager -> manager.restore(id));
+    }
+
+    public static CompletableFuture<PluginOperationResult> applyPlugin(String id, String sha256)
+    {
+        return pluginOperation(manager -> manager.apply(id, sha256));
+    }
+
+    public static CompletableFuture<PluginOperationResult> cancelPendingPlugin(String id)
+    {
+        return pluginOperation(manager -> manager.cancelPending(id));
     }
 
     public static void rescanPlugins()

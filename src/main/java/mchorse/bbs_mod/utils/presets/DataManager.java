@@ -19,6 +19,11 @@ public abstract class DataManager
         this.data = new MapType();
     }
 
+    public void invalidate(String group)
+    {
+        this.data.remove(group);
+    }
+
     public MapType getData(String group)
     {
         MapType newData;

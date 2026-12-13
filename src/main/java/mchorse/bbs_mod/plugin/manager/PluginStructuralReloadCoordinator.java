@@ -1,6 +1,10 @@
 package mchorse.bbs_mod.plugin.manager;
 
+import mchorse.bbs_mod.plugin.manager.PluginStructuralRegistrationWindow.Kind;
+
+import java.util.EnumSet;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 
@@ -10,7 +14,7 @@ final class PluginStructuralReloadCoordinator
     @FunctionalInterface
     interface Safepoint
     {
-        void run(Runnable operation);
+        void run(Runnable operation, Set<Kind> changes);
     }
 
     private final Safepoint safepoint;
@@ -28,14 +32,18 @@ final class PluginStructuralReloadCoordinator
         BiConsumer<String, Throwable> rebuildFailure
     )
     {
-        boolean incumbentStructural = incumbent != null && incumbent.hasContributions();
-        boolean candidateStructural = candidate != null && candidate.hasContributions();
+        EnumSet<Kind> changes = EnumSet.noneOf(Kind.class);
 
-        if (!incumbentStructural && !candidateStructural)
+        if (incumbent != null)
         {
-            return;
+            changes.addAll(incumbent.kinds());
+        }
+        if (candidate != null)
+        {
+            changes.addAll(candidate.kinds());
         }
 
+        /* A recording can have started during preparation, even for a content-only update. */
         this.safepoint.run(() ->
         {
             if (this.busy.getAsBoolean())
@@ -43,9 +51,15 @@ final class PluginStructuralReloadCoordinator
                 throw new ReloadBusyException();
             }
 
-            PluginStructuralInstanceTracker.Snapshot snapshot = incumbent == null
-                ? PluginStructuralInstanceTracker.snapshot(java.util.Set.of(), java.util.Set.of())
-                : PluginStructuralInstanceTracker.snapshot(incumbent.formTypes(), incumbent.clipTypes());
+            if (changes.isEmpty())
+            {
+                return;
+            }
+
+            Set<Class<?>> forms = incumbent == null ? Set.of() : incumbent.formTypes();
+            Set<Class<?>> clips = incumbent == null ? Set.of() : incumbent.clipTypes();
+            PluginStructuralInstanceTracker.Snapshot snapshot = forms.isEmpty() && clips.isEmpty()
+                ? null : PluginStructuralInstanceTracker.snapshot(forms, clips);
 
             if (incumbent != null)
             {
@@ -73,19 +87,23 @@ final class PluginStructuralReloadCoordinator
                     }
                 }
 
-                snapshot.rebuild(rebuildFailure);
                 throw error;
             }
-
-            snapshot.rebuild(rebuildFailure);
-        });
+            finally
+            {
+                if (snapshot != null)
+                {
+                    snapshot.rebuild(rebuildFailure);
+                }
+            }
+        }, changes);
     }
 
     static final class ReloadBusyException extends IllegalStateException
     {
         ReloadBusyException()
         {
-            super("structural plugin reload is unavailable while recording or export is active");
+            super("plugin reload is unavailable while recording or export is active");
         }
     }
 }

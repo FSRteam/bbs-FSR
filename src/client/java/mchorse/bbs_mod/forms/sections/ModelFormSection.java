@@ -139,8 +139,11 @@ public class ModelFormSection extends SubFormSection
          * category of its own name and gave the entry a model id nothing could load. Formats whose
          * loader makes texture folders hid it: those folder events triggered the rescan above, which
          * rebuilds the list correctly. A .jem folder makes no folders, so nothing ever corrected it. */
-        String key = StringUtils.parentPath(link.path.substring(ModelManager.MODELS_PREFIX.length()));
+        this.refreshModel(StringUtils.parentPath(link.path.substring(ModelManager.MODELS_PREFIX.length())));
+    }
 
+    public void refreshModel(String key)
+    {
         if (key.isEmpty())
         {
             return;

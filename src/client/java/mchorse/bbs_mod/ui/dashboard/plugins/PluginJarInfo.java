@@ -2,7 +2,9 @@ package mchorse.bbs_mod.ui.dashboard.plugins;
 
 import mchorse.bbs_mod.api.plugin.BBSPluginManifest;
 import mchorse.bbs_mod.plugin.artifact.PluginManifestDecoder;
+import mchorse.bbs_mod.plugin.watch.PluginArtifactFingerprint;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -25,18 +27,31 @@ public final class PluginJarInfo
     public final BBSPluginManifest manifest;
     public final byte[] iconBytes;
     public final String changelog;
+    public final PluginArtifactFingerprint fingerprint;
 
-    private PluginJarInfo(Path source, BBSPluginManifest manifest, byte[] iconBytes, String changelog)
+    private PluginJarInfo(Path source, BBSPluginManifest manifest, byte[] iconBytes, String changelog, PluginArtifactFingerprint fingerprint)
     {
         this.source = source;
         this.manifest = manifest;
         this.iconBytes = iconBytes;
         this.changelog = changelog;
+        this.fingerprint = fingerprint;
     }
 
-    /** Returns null when the file is not a readable plugin JAR with a valid manifest. */
-    public static PluginJarInfo read(Path jarPath)
+    /** Called off the UI thread. Only an install preview needs a full file fingerprint. */
+    static PluginJarInfo read(Path jarPath, boolean preview)
     {
+        PluginArtifactFingerprint fingerprint;
+
+        try
+        {
+            fingerprint = preview ? PluginArtifactFingerprint.capture(jarPath) : null;
+        }
+        catch (IOException error)
+        {
+            return null;
+        }
+
         try (JarFile jar = new JarFile(jarPath.toFile()))
         {
             JarEntry manifestEntry = jar.getJarEntry(BBSPluginManifest.PATH);
@@ -52,9 +67,9 @@ public final class PluginJarInfo
             byte[] changelogBytes = readOptional(jar, CHANGELOG_PATH, MAX_CHANGELOG_BYTES);
             String changelog = changelogBytes == null ? null : new String(changelogBytes, StandardCharsets.UTF_8);
 
-            return new PluginJarInfo(jarPath, manifest, icon, changelog);
+            return new PluginJarInfo(jarPath, manifest, icon, changelog, fingerprint);
         }
-        catch (Throwable error)
+        catch (Exception error)
         {
             return null;
         }
@@ -73,7 +88,7 @@ public final class PluginJarInfo
         {
             return readEntry(jar, entry, limit);
         }
-        catch (Throwable error)
+        catch (Exception error)
         {
             return null;
         }

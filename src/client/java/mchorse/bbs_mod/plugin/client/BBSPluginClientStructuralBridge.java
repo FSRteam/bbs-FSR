@@ -22,6 +22,7 @@ import mchorse.bbs_mod.mixin.client.EntityRenderersAccessor;
 import mchorse.bbs_mod.mixin.client.KeyMappingAccessor;
 import mchorse.bbs_mod.particles.ParticleScheme;
 import mchorse.bbs_mod.plugin.manager.PluginStructuralRegistrationWindow;
+import mchorse.bbs_mod.plugin.manager.PluginStructuralRegistrationWindow.Kind;
 import mchorse.bbs_mod.plugin.runtime.PluginContributionLedger;
 import mchorse.bbs_mod.plugin.runtime.PluginOwner;
 import mchorse.bbs_mod.client.dashboard.BBSDashboardPanelHostRegistry;
@@ -46,16 +47,17 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.IdentityHashMap;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Supplier;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 /** Physical-client thread fence and export guard for structural plugin transactions. */
 public final class BBSPluginClientStructuralBridge
@@ -69,24 +71,30 @@ public final class BBSPluginClientStructuralBridge
 
     private BBSPluginClientStructuralBridge() {}
 
-    public static void runSafepoint(Runnable operation)
+    public static void runSafepoint(Runnable operation, Set<Kind> changes)
     {
         Minecraft minecraft = Minecraft.getInstance();
         boolean blockingShutdown = BLOCKING_CLIENT_SHUTDOWN.get();
 
         if (minecraft == null || minecraft.isSameThread() || blockingShutdown)
         {
-            runStructuralOperation(operation, !blockingShutdown);
+            runStructuralOperation(operation, changes, !blockingShutdown);
 
             return;
         }
 
         CompletableFuture<Void> completion = new CompletableFuture<>();
+        AtomicBoolean claimed = new AtomicBoolean();
         minecraft.execute(() ->
         {
+            if (!claimed.compareAndSet(false, true))
+            {
+                return;
+            }
+
             try
             {
-                runStructuralOperation(operation, true);
+                runStructuralOperation(operation, changes, true);
                 completion.complete(null);
             }
             catch (Throwable error)
@@ -97,9 +105,28 @@ public final class BBSPluginClientStructuralBridge
 
         try
         {
-            completion.get(15, TimeUnit.SECONDS);
+            try
+            {
+                completion.get(15, TimeUnit.SECONDS);
+            }
+            catch (InterruptedException | TimeoutException error)
+            {
+                if (error instanceof InterruptedException)
+                {
+                    Thread.currentThread().interrupt();
+                }
+
+                /* Cancel a queued operation. Once it owns the client thread its result must
+                 * reach the manager before it can dispose the candidate's class loader. */
+                if (claimed.compareAndSet(false, true))
+                {
+                    throw new IllegalStateException("client structural safepoint did not start", error);
+                }
+
+                completion.join();
+            }
         }
-        catch (Exception error)
+        catch (java.util.concurrent.ExecutionException | CompletionException error)
         {
             Throwable cause = error.getCause();
 
@@ -112,7 +139,7 @@ public final class BBSPluginClientStructuralBridge
                 throw fatal;
             }
 
-            throw new IllegalStateException("timed out waiting for the client structural safepoint", cause == null ? error : cause);
+            throw new IllegalStateException("client structural safepoint failed", cause);
         }
     }
 
@@ -204,37 +231,36 @@ public final class BBSPluginClientStructuralBridge
         return new ClientContext(descriptor, owner, ledger, window, diagnostics);
     }
 
-    private static void runStructuralOperation(Runnable operation, boolean refresh)
+    private static void runStructuralOperation(Runnable operation, Set<Kind> changes, boolean refresh)
     {
-        BBSDashboardPanelHostRegistry.beginProjectionBatch();
+        if (changes.contains(Kind.DASHBOARD))
+        {
+            BBSDashboardPanelHostRegistry.beginProjectionBatch();
 
-        try
+            try
+            {
+                operation.run();
+            }
+            finally
+            {
+                BBSDashboardPanelHostRegistry.endProjectionBatch();
+            }
+        }
+        else
         {
             operation.run();
         }
-        finally
-        {
-            BBSDashboardPanelHostRegistry.endProjectionBatch();
-        }
 
-        if (refresh)
-        {
-            refreshProjection();
-        }
-    }
-
-    private static void refreshProjection()
-    {
-        if (BBSModClient.getFormCategories() != null)
+        if (refresh && changes.contains(Kind.FORM) && BBSModClient.getFormCategories() != null)
         {
             BBSModClient.getFormCategories().markDirty();
         }
 
-        /* Particle components are file-driven: dropping the resolved Class table and
-         * poking every live emitter to recheck is teardown+rebuild for this holder,
-         * mirroring the form/clip snapshot-rebuild without needing MapType round-trips. */
-        ParticleScheme.PARSER.refreshApi2Components();
-        ParticleFormRenderer.lastUpdate = System.currentTimeMillis();
+        if (refresh && changes.contains(Kind.PARTICLE))
+        {
+            ParticleScheme.PARSER.refreshApi2Components();
+            ParticleFormRenderer.lastUpdate = System.currentTimeMillis();
+        }
     }
 
     private static final class ClientContext implements BBSPluginClientContext
@@ -349,7 +375,7 @@ public final class BBSPluginClientStructuralBridge
 
             this.window.stage(
                 structuralKey,
-                PluginStructuralRegistrationWindow.Kind.CLIENT,
+                Kind.DASHBOARD,
                 null,
                 this.ledger,
                 () ->
@@ -407,7 +433,7 @@ public final class BBSPluginClientStructuralBridge
 
             this.window.stage(
                 key,
-                PluginStructuralRegistrationWindow.Kind.CLIENT,
+                Kind.KEY_MAPPING,
                 null,
                 this.ledger,
                 () ->
@@ -488,7 +514,7 @@ public final class BBSPluginClientStructuralBridge
                 EntityRendererProvider<?>[] previous = new EntityRendererProvider<?>[1];
                 ClientContext.this.window.stage(
                     key,
-                    PluginStructuralRegistrationWindow.Kind.CLIENT,
+                    Kind.ENTITY_RENDERER,
                     null,
                     ClientContext.this.ledger,
                     () ->
@@ -499,7 +525,7 @@ public final class BBSPluginClientStructuralBridge
                             throw new IllegalStateException("entity renderer is already owned by " + owner);
                         }
                         previous[0] = providers.put(type, provider);
-                        reloadRenderers();
+                        reloadRenderers(Kind.ENTITY_RENDERER);
                     },
                     () ->
                     {
@@ -510,7 +536,7 @@ public final class BBSPluginClientStructuralBridge
                         if (providers.get(type) == provider)
                         {
                             if (previous[0] == null) providers.remove(type); else providers.put(type, previous[0]);
-                            reloadRenderers();
+                            reloadRenderers(Kind.ENTITY_RENDERER);
                         }
                     }
                 );
@@ -535,7 +561,7 @@ public final class BBSPluginClientStructuralBridge
                 BlockEntityRendererProvider<?>[] previous = new BlockEntityRendererProvider<?>[1];
                 ClientContext.this.window.stage(
                     key,
-                    PluginStructuralRegistrationWindow.Kind.CLIENT,
+                    Kind.BLOCK_ENTITY_RENDERER,
                     null,
                     ClientContext.this.ledger,
                     () ->
@@ -546,7 +572,7 @@ public final class BBSPluginClientStructuralBridge
                             throw new IllegalStateException("block entity renderer is already owned by " + owner);
                         }
                         previous[0] = providers.put(type, (BlockEntityRendererProvider<?>) provider);
-                        reloadRenderers();
+                        reloadRenderers(Kind.BLOCK_ENTITY_RENDERER);
                     },
                     () ->
                     {
@@ -557,7 +583,7 @@ public final class BBSPluginClientStructuralBridge
                         if (providers.get(type) == provider)
                         {
                             if (previous[0] == null) providers.remove(type); else providers.put(type, previous[0]);
-                            reloadRenderers();
+                            reloadRenderers(Kind.BLOCK_ENTITY_RENDERER);
                         }
                     }
                 );
@@ -581,7 +607,7 @@ public final class BBSPluginClientStructuralBridge
                     return BBSRegistrationResult.duplicate(key, previous.getClass().getName());
                 }
 
-                ClientContext.this.window.stage(key, PluginStructuralRegistrationWindow.Kind.CLIENT, null, ClientContext.this.ledger,
+                ClientContext.this.window.stage(key, Kind.FORM, null, ClientContext.this.ledger,
                     () -> FormUtilsClient.register(type, factory),
                     () -> FormUtilsClient.unregisterPluginRenderer(type, factory));
                 return BBSRegistrationResult.accepted(key);
@@ -601,7 +627,7 @@ public final class BBSPluginClientStructuralBridge
                     return BBSRegistrationResult.duplicate(key, previous.getClass().getName());
                 }
 
-                ClientContext.this.window.stage(key, PluginStructuralRegistrationWindow.Kind.CLIENT, null, ClientContext.this.ledger,
+                ClientContext.this.window.stage(key, Kind.FORM, null, ClientContext.this.ledger,
                     () -> UIFormEditor.register(type, factory),
                     () -> UIFormEditor.unregisterPluginPanel(type, factory));
                 return BBSRegistrationResult.accepted(key);
@@ -613,7 +639,7 @@ public final class BBSPluginClientStructuralBridge
                 ClientContext.this.requireCapability(BBSPluginCapability.FORMS, "client forms");
                 Objects.requireNonNull(form, "form");
                 String key = "form-extra:" + form.getClass().getName();
-                ClientContext.this.window.stage(key, PluginStructuralRegistrationWindow.Kind.CLIENT, null, ClientContext.this.ledger,
+                ClientContext.this.window.stage(key, Kind.FORM, null, ClientContext.this.ledger,
                     () ->
                     {
                         FormCategories categories = BBSModClient.getFormCategories();
@@ -644,7 +670,7 @@ public final class BBSPluginClientStructuralBridge
                     return BBSRegistrationResult.duplicate(key, previous.getClass().getName());
                 }
 
-                ClientContext.this.window.stage(key, PluginStructuralRegistrationWindow.Kind.CLIENT, null, ClientContext.this.ledger,
+                ClientContext.this.window.stage(key, Kind.CLIP, null, ClientContext.this.ledger,
                     () -> UIClip.register(type, factory),
                     () -> UIClip.unregisterPluginFactory(type, factory));
                 return BBSRegistrationResult.accepted(key);
@@ -652,7 +678,7 @@ public final class BBSPluginClientStructuralBridge
         }
     }
 
-    private static void reloadRenderers()
+    private static void reloadRenderers(Kind kind)
     {
         if (BLOCKING_CLIENT_SHUTDOWN.get())
         {
@@ -666,7 +692,13 @@ public final class BBSPluginClientStructuralBridge
             return;
         }
 
-        minecraft.getEntityRenderDispatcher().onResourceManagerReload(minecraft.getResourceManager());
-        minecraft.getBlockEntityRenderDispatcher().onResourceManagerReload(minecraft.getResourceManager());
+        if (kind == Kind.ENTITY_RENDERER)
+        {
+            minecraft.getEntityRenderDispatcher().onResourceManagerReload(minecraft.getResourceManager());
+        }
+        else
+        {
+            minecraft.getBlockEntityRenderDispatcher().onResourceManagerReload(minecraft.getResourceManager());
+        }
     }
 }

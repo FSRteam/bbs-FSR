@@ -1923,6 +1923,17 @@ public class UIKeys
     public static final IKey SKINS_SOURCE_EXTERNAL = L10n.lang("bbs.ui.skins.source_external");
     public static final IKey SKINS_EXPORTED = L10n.lang("bbs.ui.skins.exported");
     public static final IKey SKINS_BROKEN = L10n.lang("bbs.ui.skins.broken");
+    public static final IKey PLUGINS_PENDING_REMOVAL = L10n.lang("bbs.ui.plugins.pending_removal");
+    public static final IKey PLUGINS_WORKING = L10n.lang("bbs.ui.plugins.working");
+    public static final IKey PLUGINS_LOCAL_WATCH = L10n.lang("bbs.ui.plugins.local_watch");
+    public static final IKey PLUGINS_LOCAL_WATCH_TOOLTIP = L10n.lang("bbs.ui.plugins.local_watch_tooltip");
+    public static final IKey PLUGINS_DETAIL_RUNNING = L10n.lang("bbs.ui.plugins.detail.running");
+    public static final IKey PLUGINS_DETAIL_INACTIVE = L10n.lang("bbs.ui.plugins.detail.inactive");
+    public static final IKey PLUGINS_DETAIL_CANDIDATE = L10n.lang("bbs.ui.plugins.detail.candidate");
+    public static final IKey PLUGINS_DETAIL_CANDIDATE_HASH = L10n.lang("bbs.ui.plugins.detail.candidate_hash");
+    public static final IKey PLUGINS_ACTION_APPLY = L10n.lang("bbs.ui.plugins.action.apply");
+    public static final IKey PLUGINS_ACTION_RESTORE = L10n.lang("bbs.ui.plugins.action.restore");
+    public static final IKey PLUGINS_ACTION_CANCEL = L10n.lang("bbs.ui.plugins.action.cancel");
     public static final IKey PLUGINS_DETAIL_STATE = L10n.lang("bbs.ui.plugins.detail.state");
     public static final IKey PLUGINS_DETAIL_KIND = L10n.lang("bbs.ui.plugins.detail.kind");
     public static final IKey PLUGINS_DETAIL_SIDE = L10n.lang("bbs.ui.plugins.detail.side");
