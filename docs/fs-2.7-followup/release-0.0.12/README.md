@@ -1,6 +1,6 @@
 # FSR 0.0.12
 
-Latest build and artifact: [rendering, Gizmo, PBR and replay placement follow-up](../render-gizmo-pbr-20261213/README.md).
+Latest build and artifact: [Color Overlay track folding follow-up](../color-overlay-fold-20261213/README.md).
 The receipt below preserves the initial version-bump build before those fixes.
 
 The user requested that the current follow-up count as an update, advancing FSR
