@@ -76,33 +76,6 @@ public abstract class Form extends ValueGroup
      */
     public final ValueBoolean renderLast = new ValueBoolean("render_last", false);
 
-    /* Enchantment glint over the whole form: off, full, edge or vanilla. Model
-     * forms drive their glint per bone from the pose instead, since a skeleton lets the
-     * effect be placed far more precisely than one switch for the entire form. */
-    public final ValueInt glintMode = new ValueInt("glint", GLINT_OFF);
-    /* Glint tint, with alpha doubling as the effect's opacity. */
-    public final ValueColor glintColor = new ValueColor("glint_color", Color.white());
-    public final ValueFloat glintSpeed = new ValueFloat("glint_speed", 1F);
-    public final ValueTransform glintTransform = new ValueTransform("glint_transform", new Transform());
-
-    public static final int GLINT_OFF = 0;
-    public static final int GLINT_FULL = 1;
-    public static final int GLINT_EDGE = 2;
-    public static final int GLINT_VANILLA = 3;
-
-    /**
-     * Whether this kind of form renders the glint above, which decides if the editor offers
-     * the controls at all — an switch that visibly does nothing is worse than no switch.
-     *
-     * <p>Off by default: drawing the glint means re-drawing the form's geometry through a
-     * a compatible vanilla render type, which only renderers with reusable geometry can do.
-     * Model forms opt out too, driving their glint per bone from the pose instead.</p>
-     */
-    public boolean supportsGlint()
-    {
-        return false;
-    }
-
     public final List<ValueTransform> additionalTransforms = new ArrayList<>();
 
     /* Hitbox properties */
@@ -179,17 +152,6 @@ public abstract class Form extends ValueGroup
         this.add(this.additiveColor);
         this.add(this.renderLast);
 
-        /* These remain persisted for the form editor and old Films, but the timeline now
-         * exposes one dedicated glint-layer track instead of four implementation fields. */
-        this.glintMode.invisible();
-        this.glintColor.invisible();
-        this.glintSpeed.invisible();
-        this.glintTransform.invisible();
-        this.add(this.glintMode);
-        this.add(this.glintColor);
-        this.add(this.glintSpeed);
-        this.add(this.glintTransform);
-
         this.hitbox.invisible();
         this.hitboxWidth.invisible();
         this.hitboxHeight.invisible();
@@ -256,7 +218,6 @@ public abstract class Form extends ValueGroup
 
         return -1;
     }
-
 
     private void rememberGlobalOverlay(BaseValue value)
     {
@@ -732,7 +693,7 @@ public abstract class Form extends ValueGroup
             }
 
             /* Pre-overlay FS forms used additive tint as a substitute for color overlay.
-             * Current FSR saves write color_overlay and glint, and keep their explicit blend mode. */
+             * FSR saves carry color_overlay (or the retired glint setting), and keep their explicit blend mode. */
             if (this.additiveColor.get() && !map.has("color_overlay") && !map.has("glint"))
             {
                 if (this.get("color") instanceof ValueColor colorValue)

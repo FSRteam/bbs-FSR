@@ -56,7 +56,7 @@ public class CubicCubeRenderer implements ICubicRenderer
 
     /**
      * Material visibility is supplied by the form renderer for the normal draw. Keep the
-     * default permissive so capture, glint and tooling passes can reuse this renderer without
+     * default permissive so capture and tooling passes can reuse this renderer without
      * having to install a form-specific predicate.
      */
     protected Predicate<String> materialVisibility = (material) -> true;
@@ -495,9 +495,8 @@ public class CubicCubeRenderer implements ICubicRenderer
     /** Write a single finished vertex (position, uv and normal already resolved) into the buffer. */
     protected void emit(BufferBuilder builder, ModelGroup group, float x, float y, float z, float u, float v, Vector3f normal)
     {
-        float vertexAlpha = this.getVertexAlpha(x, y, z, normal);
         VertexConsumer vertexConsumer = builder.addVertex(x, y, z)
-            .setColor(this.r * group.color.r, this.g * group.color.g, this.b * group.color.b, this.a * group.color.a * vertexAlpha)
+            .setColor(this.r * group.color.r, this.g * group.color.g, this.b * group.color.b, this.a * group.color.a)
             .setUv(u, v)
             .setOverlay(this.cpuOverlayActive ? 0 : this.overlay);
 
@@ -514,12 +513,6 @@ public class CubicCubeRenderer implements ICubicRenderer
         }
 
         vertexConsumer.setNormal(normal.x, normal.y, normal.z);
-    }
-
-    /** Per-vertex opacity hook used by decorative passes such as edge glint. */
-    protected float getVertexAlpha(float x, float y, float z, Vector3f normal)
-    {
-        return 1F;
     }
 
     /** Draw a welded face as a grid and blend each seam's displacement within its own falloff band. */

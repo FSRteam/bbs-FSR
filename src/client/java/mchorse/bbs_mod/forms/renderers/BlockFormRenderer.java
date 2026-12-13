@@ -2,8 +2,6 @@ package mchorse.bbs_mod.forms.renderers;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormTranslucentQueue;
@@ -180,22 +178,6 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
                 light, context.overlay, context.isPicking());
             consumers.draw();
 
-            if (!context.isPicking())
-            {
-                int finalLight = light;
-
-                context.stack.pushPose();
-                try
-                {
-                    MatrixStackUtils.applyTransform(context.stack, this.form.glintTransform.get());
-                    FormGlintRenderer.renderCaptured(this.form, (capture) ->
-                        Minecraft.getInstance().getBlockRenderer().renderSingleBlock(this.form.blockState.get(), context.stack, capture, finalLight, context.overlay));
-                }
-                finally
-                {
-                    context.stack.popPose();
-                }
-            }
         }
         finally
         {

@@ -4,7 +4,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.FormTranslucentQueue;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.renderers.utils.FormColorBlend;
@@ -46,7 +45,6 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
     private static final Matrix4f matrix = new Matrix4f();
 
     private final Color renderColor = new Color();
-    private final PoseStack glintStack = new PoseStack();
 
     public BillboardFormRenderer(T form)
     {
@@ -73,7 +71,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         this.renderModel(format, GameRenderer::getRendertypeEntityTranslucentShader,
             stack,
             OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, Colors.WHITE,
-            context.getTransition(), false, true
+            context.getTransition(), false
         );
 
         stack.popPose();
@@ -96,7 +94,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         );
 
         this.renderModel(format, shader, context.stack, context.overlay, context.light, context.color,
-            context.getTransition(), !context.isPicking(), !context.isPicking());
+            context.getTransition(), !context.isPicking());
     }
 
     protected Texture getTexture()
@@ -107,7 +105,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
     }
 
     private void renderModel(VertexFormat format, Supplier<ShaderInstance> shader, PoseStack matrices, int overlay,
-        int light, int overlayColor, float transition, boolean defer, boolean renderGlint)
+        int light, int overlayColor, float transition, boolean defer)
     {
         Texture texture = this.getTexture();
 
@@ -178,11 +176,11 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             uvQuad.transform(matrix);
         }
 
-        this.renderQuad(format, texture, shader, matrices, overlay, light, overlayColor, transition, defer, renderGlint);
+        this.renderQuad(format, texture, shader, matrices, overlay, light, overlayColor, transition, defer);
     }
 
     private void renderQuad(VertexFormat format, Texture texture, Supplier<ShaderInstance> shader, PoseStack matrices,
-        int overlay, int light, int overlayColor, float transition, boolean defer, boolean renderGlint)
+        int overlay, int light, int overlayColor, float transition, boolean defer)
     {
         BufferBuilder builder;
         Color color = this.renderColor.set(overlayColor, true);
@@ -208,7 +206,6 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         if (formOverlay != null) overlay = 0;
         try
         {
-
 
             BBSModClient.getTextures().bindTexture(texture);
             RenderSystem.setShader(shader);
@@ -274,11 +271,6 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
                 FramebufferDebug.log("billboard", "after draw | " + FramebufferDebug.samplers());
             }
 
-            if (renderGlint)
-            {
-                this.renderGlint(format, matrix, overlay, light, normal);
-            }
-
             RenderSystem.activeTexture(GL13.GL_TEXTURE0);
             RenderSystem.bindTexture(texture.id);
             texture.setFilterMipmap(false, false);
@@ -291,41 +283,6 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             gameRenderer.lightTexture().turnOffLightLayer();
             gameRenderer.overlayTexture().teardownOverlayColor();
         }
-    }
-
-    /**
-     * Draws the form's glint over the quad, reusing the same geometry with the glint's own
-     * color and shader.
-     *
-     * <p>Only possible while shading is on: the glint shader reads normals, which the
-     * unshaded vertex format doesn't carry.</p>
-     */
-    private void renderGlint(VertexFormat format, Matrix4f matrix, int overlay, int light, PoseStack.Pose normal)
-    {
-        int mode = this.form.glintMode.get();
-
-        if (mode == Form.GLINT_OFF || format != DefaultVertexFormat.NEW_ENTITY)
-        {
-            return;
-        }
-
-        /* Billboard vertices are transformed on the CPU as they enter the buffer. Compose
-         * the layer transform into that local matrix before emission; applying it in the
-         * shader would rotate camera-relative coordinates around the camera/world origin. */
-        this.glintStack.setIdentity();
-        this.glintStack.last().pose().set(matrix);
-        this.glintStack.last().normal().set(normal.normal());
-        MatrixStackUtils.applyTransform(this.glintStack, this.form.glintTransform.get());
-
-        BufferBuilder glintBuilder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
-        Color color = this.form.glintColor.get();
-
-        this.fillQuad(DefaultVertexFormat.NEW_ENTITY, glintBuilder, this.glintStack.last().pose(), color, overlay, light, this.glintStack.last());
-
-        Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix());
-        Vector3f origin = modelView.transformPosition(this.glintStack.last().pose().getTranslation(new Vector3f()));
-
-        FormGlintRenderer.renderMesh(this.form, glintBuilder.buildOrThrow(), origin);
     }
 
     /** Both faces of the billboard, wound so each is visible from its own side. */

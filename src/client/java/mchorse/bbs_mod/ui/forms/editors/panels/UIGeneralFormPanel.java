@@ -7,8 +7,6 @@ import mchorse.bbs_mod.ui.utils.values.UIValues;
 import mchorse.bbs_mod.forms.forms.PoseForm;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
-import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIKeyframeSheetFilterOverlayPanel;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
@@ -16,17 +14,12 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIKeybind;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
-import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UISliderTrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
-import mchorse.bbs_mod.ui.utils.UIConstants;
-import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
-import mchorse.bbs_mod.utils.colors.Color;
 
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -47,11 +40,6 @@ public class UIGeneralFormPanel extends UIFormPanel
     public UIToggle shaderShadow;
     public UIToggle additiveColor;
     public UIToggle renderLast;
-    public UICirculate glintMode;
-    public UIColor glintColor;
-    public UITrackpad glintSpeed;
-    public UIPropTransform glintTransform;
-    public UISection glintSection;
     private UISection tracksSection;
     public UITrackpad uiScale;
     public UITextbox name;
@@ -99,20 +87,6 @@ public class UIGeneralFormPanel extends UIFormPanel
         this.additiveColor = UIValues.toggle(UIKeys.FORMS_EDITORS_ADDITIVE_COLOR, () -> this.form.additiveColor);
         this.renderLast = UIValues.toggle(UIKeys.FORMS_EDITORS_GENERAL_RENDER_LAST, () -> this.form.renderLast);
         this.renderLast.tooltip(UIKeys.FORMS_EDITORS_GENERAL_RENDER_LAST_TOOLTIP);
-        this.glintMode = new UICirculate((c) -> this.form.glintMode.set(c.getValue()));
-        this.glintMode.addLabel(UIKeys.POSE_CONTEXT_GLINT_OFF);
-        this.glintMode.addLabel(UIKeys.POSE_CONTEXT_GLINT_FULL);
-        this.glintMode.addLabel(UIKeys.POSE_CONTEXT_GLINT_EDGE);
-        this.glintMode.addLabel(UIKeys.POSE_CONTEXT_GLINT_VANILLA);
-        this.glintMode.tooltip(UIKeys.FORMS_EDITORS_GENERAL_GLINT_TOOLTIP);
-        this.glintMode.h(UIConstants.CONTROL_HEIGHT);
-        this.glintColor = UIValues.color(() -> this.form.glintColor);
-        this.glintColor.withAlpha();
-        this.glintColor.tooltip(UIKeys.POSE_CONTEXT_GLINT_COLOR_TOOLTIP);
-        this.glintSpeed = UIValues.trackpad(() -> this.form.glintSpeed);
-        this.glintSpeed.limit(-4D, 4D).increment(0.1D).values(0.1D, 0.05D, 0.5D);
-        this.glintSpeed.tooltip(UIKeys.POSE_CONTEXT_GLINT_SPEED_TOOLTIP);
-        this.glintTransform = new UIPropTransform().callbacks(() -> this.form.glintTransform).barBackground();
         this.uiScale = UIValues.trackpad(() -> this.form.uiScale);
         this.uiScale.limit(0.01D, 100D);
         this.name = UIValues.textbox(120, () -> this.form.name);
@@ -148,14 +122,6 @@ public class UIGeneralFormPanel extends UIFormPanel
             UI.labelRow(UIKeys.FORMS_EDITORS_GENERAL_UI_SCALE, this.uiScale)
         );
 
-        this.glintSection = new UISection(UIKeys.POSE_CONTEXT_GLINT_TRANSFORM);
-        this.glintSection.fields.add(
-            UI.row(this.glintMode, this.glintColor),
-            UI.labelRow(UIKeys.POSE_CONTEXT_GLINT_SPEED, this.glintSpeed),
-            this.glintTransform
-        );
-        this.glintSection.setExpanded(false);
-
         this.tracksSection = new UISection(UIKeys.FORMS_EDITORS_GENERAL_SECTION_TRACKS);
 
         this.tracksSection.fields.add(this.filterTracks, this.boneTracks, this.trackName);
@@ -183,7 +149,6 @@ public class UIGeneralFormPanel extends UIFormPanel
 
         this.options.add(
             display,
-            this.glintSection,
             this.tracksSection,
             transform,
             hitbox,
@@ -214,25 +179,6 @@ public class UIGeneralFormPanel extends UIFormPanel
         this.shaderShadow.setValue(form.shaderShadow.get());
         this.additiveColor.setValue(form.additiveColor.get());
         this.renderLast.setValue(form.renderLast.get());
-
-        /* Only offered where the renderer actually draws it. Model forms have their own
-         * per-bone glint in the pose editor, so they leave these hidden as well. */
-        boolean glint = form.supportsGlint();
-
-        this.glintSection.removeFromParent();
-        this.glintMode.setVisible(glint);
-        this.glintColor.setVisible(glint);
-        this.glintSpeed.setVisible(glint);
-        this.glintSection.setVisible(glint);
-
-        if (glint)
-        {
-            this.options.addBefore(this.tracksSection, this.glintSection);
-            this.glintMode.setValue(form.glintMode.get());
-            this.glintColor.setColor(form.glintColor.get().getARGBColor());
-            this.glintSpeed.setValue(form.glintSpeed.get());
-            this.glintTransform.setTransform(form.glintTransform.get());
-        }
 
         this.uiScale.setValue(form.uiScale.get());
         this.name.setText(form.name.get());

@@ -16,6 +16,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.render.multiview.RenderGlState;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
@@ -282,7 +283,6 @@ public class Gizmo
         return this.currentGesture == null ? null : this.currentGesture.getReadout();
     }
 
-
     public void setSphereHovered(boolean hovered)
     {
         this.sphereHovered = hovered;
@@ -528,82 +528,73 @@ public class Gizmo
         float scaleX = pw / (float) rw;
         float scaleY = ph / (float) rh;
 
-        this.sphereHighlight.setup(Link.bbs("gizmo_sphere_highlight"));
+        context.batcher.flush();
+        float[] shaderColor = RenderSystem.getShaderColor().clone();
+        Texture texture;
 
-        Texture texture = this.sphereHighlight.getFramebuffer().getMainTexture();
-
-        /* Grow-only, so a pixel of rectangle jitter doesn't reallocate the texture per frame. */
-        if (texture.width < pw || texture.height < ph)
+        /* Allocation and resize also bind framebuffers. Restore the actual incoming UI/view
+         * target even when the cached mask needs no redraw. */
+        try (RenderGlState ignored = new RenderGlState())
         {
-            this.sphereHighlight.resize(Math.max(texture.width, pw), Math.max(texture.height, ph));
-        }
+            this.sphereHighlight.setup(Link.bbs("gizmo_sphere_highlight"));
+            texture = this.sphereHighlight.getFramebuffer().getMainTexture();
 
-        float axesScale = BBSSettings.axesScale.get();
-        boolean moved = !this.maskValid
-            || this.lastMaskX != rectX || this.lastMaskY != rectY
-            || this.lastMaskW != pw || this.lastMaskH != ph
-            || this.lastMaskAreaX != area.x || this.lastMaskAreaY != area.y
-            || this.lastMaskAreaW != area.w || this.lastMaskAreaH != area.h
-            || Float.compare(this.lastMaskAxesScale, axesScale) != 0
-            || !this.lastMaskMatrix.equals(this.lastSphereMatrix)
-            || !this.lastMaskProjection.equals(projection);
+            /* Grow-only, so rectangle jitter doesn't reallocate the texture each frame. */
+            boolean resized = texture.width < pw || texture.height < ph;
 
-        if (moved)
-        {
-            context.batcher.flush();
+            if (resized)
+            {
+                this.sphereHighlight.resize(Math.max(texture.width, pw), Math.max(texture.height, ph));
+            }
 
-            boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+            float axesScale = BBSSettings.axesScale.get();
+            boolean moved = !this.maskValid
+                || this.lastMaskX != rectX || this.lastMaskY != rectY
+                || this.lastMaskW != pw || this.lastMaskH != ph
+                || this.lastMaskAreaX != area.x || this.lastMaskAreaY != area.y
+                || this.lastMaskAreaW != area.w || this.lastMaskAreaH != area.h
+                || Float.compare(this.lastMaskAxesScale, axesScale) != 0
+                || !this.lastMaskMatrix.equals(this.lastSphereMatrix)
+                || !this.lastMaskProjection.equals(projection);
 
-            if (scissor)
+            if (moved || resized)
             {
                 GlStateManager._disableScissorTest();
+                RenderSystem.colorMask(true, true, true, true);
+                RenderSystem.clearColor(0F, 0F, 0F, 0F);
+                this.sphereHighlight.getFramebuffer().bind();
+                this.sphereHighlight.getFramebuffer().clear();
+
+                /* GUI y runs down, GL y runs up; crop the view into this mask. */
+                RenderSystem.viewport(
+                    Math.round(-(rectX - area.x) * scaleX),
+                    Math.round(-(area.ey() - rectY - rh) * scaleY),
+                    Math.round(area.w * scaleX),
+                    Math.round(area.h * scaleY)
+                );
+
+                RenderSystem.disableDepthTest();
+                RenderSystem.disableBlend();
+                RenderSystem.setShaderColor(STENCIL_TRACKBALL / 255F, 0F, 0F, 1F);
+                this.rings.drawSphere(this.lastSphereMatrix, projection);
+
+                this.lastMaskMatrix.set(this.lastSphereMatrix);
+                this.lastMaskProjection.set(projection);
+                this.lastMaskX = rectX;
+                this.lastMaskY = rectY;
+                this.lastMaskW = pw;
+                this.lastMaskH = ph;
+                this.lastMaskAreaX = area.x;
+                this.lastMaskAreaY = area.y;
+                this.lastMaskAreaW = area.w;
+                this.lastMaskAreaH = area.h;
+                this.lastMaskAxesScale = axesScale;
+                this.maskValid = true;
             }
-
-            int[] previousViewport = UIUtils.currentViewport();
-
-            this.sphereHighlight.getFramebuffer().bind();
-            this.sphereHighlight.getFramebuffer().clear();
-
-            /* The sphere projects in the viewport's NDC; the viewport is oversized and offset so
-             * the rectangle's slice of it lands on the mask (GUI y runs down, GL y runs up). */
-            GL11.glViewport(
-                Math.round(-(rectX - area.x) * scaleX),
-                Math.round(-(area.ey() - rectY - rh) * scaleY),
-                Math.round(area.w * scaleX),
-                Math.round(area.h * scaleY)
-            );
-
-            RenderSystem.disableDepthTest();
-            RenderSystem.setShaderColor(STENCIL_TRACKBALL / 255F, 0F, 0F, 1F);
-            this.rings.drawSphere(this.lastSphereMatrix, projection);
-            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-            RenderSystem.enableDepthTest();
-
-            this.sphereHighlight.unbind();
-
-            /* beginWrite(false) + an explicitly saved viewport: the "main" framebuffer
-             * is the video one while a film renders, so letting it set the viewport
-             * would resize the UI's. */
-            mc.getMainRenderTarget().bindWrite(false);
-            UIUtils.restoreViewport(previousViewport);
-
-            if (scissor)
-            {
-                GlStateManager._enableScissorTest();
-            }
-
-            this.lastMaskMatrix.set(this.lastSphereMatrix);
-            this.lastMaskProjection.set(projection);
-            this.lastMaskX = rectX;
-            this.lastMaskY = rectY;
-            this.lastMaskW = pw;
-            this.lastMaskH = ph;
-            this.lastMaskAreaX = area.x;
-            this.lastMaskAreaY = area.y;
-            this.lastMaskAreaW = area.w;
-            this.lastMaskAreaH = area.h;
-            this.lastMaskAxesScale = axesScale;
-            this.maskValid = true;
+        }
+        finally
+        {
+            RenderSystem.setShaderColor(shaderColor[0], shaderColor[1], shaderColor[2], shaderColor[3]);
         }
 
         ShaderInstance previewProgram = BBSShaders.getPickerPreviewProgram();

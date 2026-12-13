@@ -9,7 +9,6 @@ public class FormControlKeys
     public static final String IK_CONTROLS = "ik_controls";
     public static final String PHYSICS_CONTROLS = "physics_controls";
     public static final String WIND_CONTROLS = "wind_controls";
-    public static final String GLINT_CONTROLS = TrackId.GLINT_CONTROLS;
 
     public static boolean isChannelInNamespace(String id, String namespace)
     {
@@ -24,22 +23,6 @@ public class FormControlKeys
     public static int namespaceOffset(String id, String namespace)
     {
         return TrackId.namespaceOffset(id, namespace);
-    }
-
-    public static boolean isGlintControlChannel(String id)
-    {
-        return isChannelInNamespace(id, GLINT_CONTROLS);
-    }
-
-    public static String parseGlintControlFormPath(String id)
-    {
-        TrackId track = TrackId.parse(id);
-        return isGlintControlChannel(id) && track != null ? track.formPath() : null;
-    }
-
-    public static String toGlintControlKey(String formPath)
-    {
-        return TrackId.property(formPath, GLINT_CONTROLS).toKey();
     }
 
     public static boolean isIKControlChannel(String id)

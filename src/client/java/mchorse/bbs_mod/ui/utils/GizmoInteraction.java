@@ -77,6 +77,8 @@ public class GizmoInteraction
 
     public boolean mouseClickedSphere(UIContext context)
     {
+        this.updateSphereHover(context);
+
         if (context.mouseButton != 0 || !this.sphereHovered || !Gizmo.INSTANCE.isSphereInteractive())
         {
             return false;

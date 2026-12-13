@@ -27,12 +27,10 @@ import mchorse.bbs_mod.cubic.model.ModelSetupQueue;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.model.config.ModelConfig;
 import mchorse.bbs_mod.cubic.render.CubicCubeRenderer;
-import mchorse.bbs_mod.cubic.render.CubicGlintCubeRenderer;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.CubicVAOBuilderRenderer;
 import mchorse.bbs_mod.cubic.render.CubicVAORenderer;
-import mchorse.bbs_mod.cubic.render.GlintRenderState;
 import mchorse.bbs_mod.cubic.render.WeldGeometryCache;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
@@ -55,11 +53,7 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.Transform;
 import net.minecraft.client.renderer.ShaderInstance;
 import com.mojang.blaze3d.shaders.Uniform;
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexBuffer;
@@ -165,7 +159,6 @@ public class ModelInstance implements IModelInstance
         this.channelsForm = null;
         this.channelsEntity = null;
     }
-
 
     /** Per group, the geometry split into one VAO per material name (empty key = default texture). */
     private Map<ModelGroup, Map<String, ModelVAO>> vaos = new HashMap<>();
@@ -585,7 +578,7 @@ public class ModelInstance implements IModelInstance
 
                 renderProcessor.setColor(color.r, color.g, color.b, color.a);
                 CubicRenderer.processRenderModel(renderProcessor, null, stack, model);
-                renderProcessor.renderGlint();
+                renderProcessor.finishRendering();
             }
             else
             {
@@ -803,129 +796,6 @@ public class ModelInstance implements IModelInstance
             if (previousCull) RenderSystem.enableCull(); else RenderSystem.disableCull();
             if (previousOverlay != -1) FormOverlay.unbind(previousOverlay);
             batch.clear();
-        }
-    }
-
-    /**
-     * Draws the glint of every bone that has one, as a pass over the model following the
-     * model's own render.
-     *
-     * <p>Runs once per glint mode: this path packs the whole model into one buffer and one
-     * draw, so a mode can only be communicated to the shader for the batch as a whole.
-     * Modes with no bones cost nothing. Skipped entirely while picking, where an extra
-     * draw would corrupt the bone the stencil buffer reports.</p>
-     *
-     * <p>Scroll speed is likewise per batch rather than per bone here — the first bone of
-     * each mode sets it. The VAO path, which is what nearly every model takes, keeps speed
-     * per bone; this fallback only runs for models that can't be baked into VAOs.</p>
-     *
-     * @param restrictTo bones to consider, or {@code null} for the whole model. The hybrid
-     *                   path passes the bones that rendered on the CPU, since the rest
-     *                   already drew their glint with their VAO.
-     */
-    private void renderGlintImmediate(PoseStack stack, Model model, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Set<ModelGroup> restrictTo)
-    {
-        if (stencilMap != null)
-        {
-            return;
-        }
-
-        this.renderGlintPasses(stack, model, light, overlay, keys, restrictTo);
-    }
-
-    private void renderGlintPasses(PoseStack stack, Model model, int light, int overlay, ShapeKeys keys, Set<ModelGroup> restrictTo)
-    {
-        List<WeldBinding> bindings = this.getWeldBindings();
-        boolean welded = !bindings.isEmpty();
-        boolean captured = false;
-        Matrix4f callerPosition = new Matrix4f(stack.last().pose());
-        Matrix3f callerNormal = new Matrix3f(stack.last().normal());
-
-        for (int mode = 1; mode <= 3; mode++)
-        {
-            for (int transformMode = 0; transformMode < 2; transformMode++)
-            {
-                boolean transformed = transformMode == 1;
-                Set<ModelGroup> batchGroups = new HashSet<>();
-                float speed = 0F;
-                Color color = null;
-
-                for (ModelGroup group : model.getAllGroups())
-                {
-                    if (group.isVisible() && group.glintMode == mode
-                        && (restrictTo == null || restrictTo.contains(group))
-                        && group.glintTransform.isDefault() != transformed)
-                    {
-                        if (batchGroups.isEmpty())
-                        {
-                            speed = group.glintSpeed;
-                            color = group.glintColor;
-                        }
-
-                        batchGroups.add(group);
-                    }
-                }
-
-                if (batchGroups.isEmpty())
-                {
-                    continue;
-                }
-
-                Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix());
-                Vector3f viewOrigin = GlintRenderState.getViewOrigin(modelView);
-                CubicGlintCubeRenderer processor;
-
-                if (welded)
-                {
-                    /* The base cache can hit a pose whose live seams were last captured for
-                     * another view. Refresh that pose in the same ROOT frame as its bake. */
-                    if (!captured)
-                    {
-                        this.captureWelds(bindings, ROOT, model, light, overlay, null, keys);
-                        captured = true;
-                    }
-
-                    processor = new CubicGlintCubeRenderer(light, overlay, keys, mode, batchGroups, viewOrigin)
-                    {
-                        private final Vector3f presentedPosition = new Vector3f();
-                        private final Vector3f presentedNormal = new Vector3f();
-
-                        @Override
-                        protected float getVertexAlpha(float x, float y, float z, Vector3f normal)
-                        {
-                            /* Preserve the existing caller-baked Fresnel frame, including
-                             * nonuniform scale, without changing shared ROOT patch normals. */
-                            callerPosition.transformPosition(this.presentedPosition.set(x, y, z));
-                            callerNormal.transform(this.presentedNormal.set(normal));
-                            return super.getVertexAlpha(this.presentedPosition.x, this.presentedPosition.y,
-                                this.presentedPosition.z, this.presentedNormal);
-                        }
-                    };
-                    processor.setWelds(bindings);
-                    modelView.mul(callerPosition);
-                }
-                else
-                {
-                    processor = new CubicGlintCubeRenderer(light, overlay, keys, mode, batchGroups, viewOrigin);
-                }
-
-                processor.setMaterialForm(this.form instanceof ModelForm form ? form : null);
-
-                BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
-
-                CubicRenderer.processRenderModel(processor, builder, welded ? ROOT : stack, model);
-
-                MeshData mesh = builder.build();
-
-                if (mesh != null)
-                {
-                    Vector3f origin = welded ? modelView.getTranslation(new Vector3f())
-                        : modelView.transformPosition(stack.last().pose().getTranslation(new Vector3f()));
-
-                    FormTranslucentQueue.add(new FormTranslucentQueue.GlintMeshCommand(
-                        mode, speed, color, transformed, mesh, modelView, origin));
-                }
-            }
         }
     }
 
@@ -1249,14 +1119,8 @@ public class ModelInstance implements IModelInstance
             if (entry != null && batch.geometry().lentEpoch == epoch) entry.lentEpoch = epoch;
         }
 
-        /* Both base paths must finish before either glint path changes RenderType state.
-         * In the world, these commands are appended after any deferred base geometry. */
-        renderProcessor.renderGlint();
+        renderProcessor.finishRendering();
 
-        if (cpuGeometry)
-        {
-            this.renderGlintImmediate(stack, model, light, overlay, stencilMap, keys, cpuGroups);
-        }
     }
 
     /**

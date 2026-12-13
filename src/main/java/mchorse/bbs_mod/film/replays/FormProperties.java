@@ -2,8 +2,6 @@ package mchorse.bbs_mod.film.replays;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
-import mchorse.bbs_mod.cubic.glint.GlintControl;
-import mchorse.bbs_mod.cubic.glint.GlintControls;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.sound.AbstractSoundForm;
@@ -11,20 +9,13 @@ import mchorse.bbs_mod.forms.forms.sound.SoundKeyframeValue;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
-import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
-import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.utils.MathUtils;
-import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
-import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
-import mchorse.bbs_mod.forms.forms.ModelForm;
-import mchorse.bbs_mod.film.replays.tracks.MaterialTracks;
-import mchorse.bbs_mod.film.replays.tracks.ConstraintTracks;
 import mchorse.bbs_mod.api.FormPropertyAliases;
 import mchorse.bbs_mod.film.replays.tracks.TrackId;
 import mchorse.bbs_mod.film.replays.tracks.TrackBehaviour;
@@ -32,18 +23,12 @@ import mchorse.bbs_mod.film.replays.tracks.TrackBehaviours;
 import mchorse.bbs_mod.film.replays.tracks.TrackContext;
 import mchorse.bbs_mod.film.replays.tracks.TrackKind;
 import mchorse.bbs_mod.data.types.ListType;
-import mchorse.bbs_mod.settings.values.core.ValueBoneConstraint;
-import mchorse.bbs_mod.cubic.constraints.BoneConstraint;
-import mchorse.bbs_mod.resources.Link;
-import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import java.util.AbstractMap;
 import java.util.AbstractSet;
-import java.util.Collections;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -258,13 +243,12 @@ public class FormProperties extends ValueGroup
         this.apply(TrackContext.of(form), tick, blend);
     }
 
-    /** Properties first, bone contributions next, FSR glint and grouped sound last. */
+    /** Properties first, bone contributions next, grouped sound last. */
     public void apply(TrackContext context, float tick, float blend)
     {
         if (context.root() == null) return;
         float amount = MathUtils.clamp(blend, 0F, 1F);
         Map<TrackId, KeyframeChannel> bones = new LinkedHashMap<>();
-        Map<TrackId, KeyframeChannel> glint = new LinkedHashMap<>();
         Map<TrackId, KeyframeChannel> sound = new LinkedHashMap<>();
 
         /* An empty grouped sound sheet must not mask an older independent property track. */
@@ -284,7 +268,6 @@ public class FormProperties extends ValueGroup
         {
             if (sound.containsKey(entry.getKey())) continue;
             if (entry.getKey().is(TrackKind.BONE)) bones.put(entry.getKey(), entry.getValue());
-            else if (FormControlKeys.isGlintControlChannel(entry.getKey().toKey())) glint.put(entry.getKey(), entry.getValue());
             else apply(context, entry.getKey(), entry.getValue(), tick, amount);
         }
 
@@ -300,15 +283,6 @@ public class FormProperties extends ValueGroup
         for (Map.Entry<TrackId, KeyframeChannel> entry : bones.entrySet())
             apply(context, entry.getKey(), entry.getValue(), tick, amount);
 
-        for (Map.Entry<TrackId, KeyframeChannel> entry : glint.entrySet())
-        {
-            String path = entry.getKey().formPath();
-            boolean posed = this.has(TrackId.property(path, POSE_PROPERTY))
-                || bones.keySet().stream().anyMatch(track -> track.formPath().equals(path));
-            if (!posed && FormUtils.getForm(context.root(), path) instanceof IPosedForm form)
-                form.getPose().setRuntimeValue(null);
-            apply(context, entry.getKey(), entry.getValue(), tick, amount);
-        }
         for (Map.Entry<TrackId, KeyframeChannel> entry : sound.entrySet())
             if (!entry.getValue().isEmpty()) apply(context, entry.getKey(), entry.getValue(), tick, amount);
         notifyPoseChanges(context.root(), this.tracks.keySet());
@@ -404,6 +378,9 @@ public class FormProperties extends ValueGroup
             String key = track.toKey();
             if (!key.equals(sourceKey) && map.has(key)) continue;
             MapType mapType = map.getMap(sourceKey);
+
+            /* The retired custom enchantment layer is not an absent addon channel. */
+            if (mapType.getString("type").equals("glint")) continue;
 
             if (mapType.isEmpty())
             {

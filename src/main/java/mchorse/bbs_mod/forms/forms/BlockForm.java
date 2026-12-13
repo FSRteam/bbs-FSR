@@ -27,12 +27,6 @@ public class BlockForm extends Form
     }
 
     @Override
-    public boolean supportsGlint()
-    {
-        return true;
-    }
-
-    @Override
     public Icon getIcon()
     {
         return ICON;

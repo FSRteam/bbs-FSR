@@ -12,7 +12,6 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.data.animation.AnimationPart;
 import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
-import mchorse.bbs_mod.cubic.glint.GlintControls;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsConfig;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsIO;
 import mchorse.bbs_mod.cubic.physics.PhysicsControl;
@@ -20,11 +19,8 @@ import mchorse.bbs_mod.cubic.physics.PhysicsControls;
 import mchorse.bbs_mod.cubic.physics.WindControl;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.FilmMatrices;
-import mchorse.bbs_mod.film.replays.FormControlKeys;
 import mchorse.bbs_mod.film.replays.FormProperties;
-import mchorse.bbs_mod.film.replays.tracks.ConstraintTracks;
 import mchorse.bbs_mod.film.replays.PerLimbService;
-import mchorse.bbs_mod.film.replays.tracks.MaterialTracks;
 import mchorse.bbs_mod.film.replays.tracks.TrackId;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -36,7 +32,6 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.forms.sound.AbstractSoundForm;
 import mchorse.bbs_mod.forms.forms.sound.SoundKeyframeValue;
-import mchorse.bbs_mod.forms.forms.PoseForm;
 import mchorse.bbs_mod.forms.renderers.BoneHierarchy;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -45,7 +40,6 @@ import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.math.molang.expressions.MolangExpression;
 import mchorse.bbs_mod.ui.film.ICursor;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
-import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.film.FilmTarget;
@@ -72,7 +66,6 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
-import mchorse.bbs_mod.utils.keyframes.factories.SoundKeyframeFactory;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
@@ -227,24 +220,6 @@ public class UIReplaysEditorUtils
     public static void addBoneTrackSheets(Form form, FormProperties properties, List<UIKeyframeSheet> out)
     {
         addBoneTrackSheets(form, properties, out, null);
-    }
-
-    /** One per-form track whose value contains the four glint fields for every bone. */
-    public static void addGlintControlSheet(Form form, FormProperties properties, List<UIKeyframeSheet> out)
-    {
-        addCatalogSheets(form, properties, out, track -> FormControlKeys.isGlintControlChannel(track.key()), null);
-    }
-
-    private static GlintControls buildGlintControls(PoseForm form, BoneHierarchy hierarchy)
-    {
-        GlintControls controls = new GlintControls();
-
-        for (BoneHierarchy.Bone bone : hierarchy.getBones())
-        {
-            controls.get(bone.id()).copy(form.getPose().get().get(bone.id()));
-        }
-
-        return controls;
     }
 
     public static void addBoneTrackSheets(Form form, FormProperties properties, List<UIKeyframeSheet> out, Map<String, Integer> depthBySheetId)

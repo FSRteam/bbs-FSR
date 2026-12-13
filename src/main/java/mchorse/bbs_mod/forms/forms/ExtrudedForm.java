@@ -36,12 +36,6 @@ public class ExtrudedForm extends Form
     }
 
     @Override
-    public boolean supportsGlint()
-    {
-        return true;
-    }
-
-    @Override
     public Icon getIcon()
     {
         return ICON;

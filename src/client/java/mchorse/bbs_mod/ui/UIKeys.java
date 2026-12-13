@@ -1256,17 +1256,6 @@ public class UIKeys
     public static final IKey POSE_CONTEXT_COPY = L10n.lang("bbs.ui.pose.context.copy");
     public static final IKey POSE_CONTEXT_FIX = L10n.lang("bbs.ui.pose.context.fix");
     public static final IKey POSE_CONTEXT_FIX_TOOLTIP = L10n.lang("bbs.ui.pose.context.fix-tooltip");
-    public static final IKey POSE_CONTEXT_GLINT_OFF = L10n.lang("bbs.ui.pose.context.glint-off");
-    public static final IKey POSE_CONTEXT_GLINT_FULL = L10n.lang("bbs.ui.pose.context.glint-full");
-    public static final IKey POSE_CONTEXT_GLINT_EDGE = L10n.lang("bbs.ui.pose.context.glint-edge");
-    public static final IKey POSE_CONTEXT_GLINT_VANILLA = L10n.lang("bbs.ui.pose.context.glint-vanilla");
-    public static final IKey POSE_CONTEXT_GLINT_TOOLTIP = L10n.lang("bbs.ui.pose.context.glint-tooltip");
-    public static final IKey POSE_CONTEXT_GLINT_COLOR_TOOLTIP = L10n.lang("bbs.ui.pose.context.glint-color-tooltip");
-    public static final IKey POSE_CONTEXT_GLINT_SPEED = L10n.lang("bbs.ui.pose.context.glint-speed");
-    public static final IKey POSE_CONTEXT_GLINT_SPEED_TOOLTIP = L10n.lang("bbs.ui.pose.context.glint-speed-tooltip");
-    public static final IKey POSE_CONTEXT_GLINT_TRANSFORM = L10n.lang("bbs.ui.pose.context.glint-transform");
-    public static final IKey POSE_CONTEXT_GLINT_LAYER = L10n.lang("bbs.ui.pose.context.glint-layer");
-    public static final IKey FORMS_EDITORS_GENERAL_GLINT_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.glint-tooltip");
     public static final IKey POSE_CONTEXT_FLIP_POSE = L10n.lang("bbs.ui.pose.context.flip_pose");
     public static final IKey POSE_CONTEXT_NAME = L10n.lang("bbs.ui.pose.context.name");
     public static final IKey POSE_CONTEXT_PASTE = L10n.lang("bbs.ui.pose.context.paste");

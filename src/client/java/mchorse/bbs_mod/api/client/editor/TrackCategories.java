@@ -2,7 +2,6 @@ package mchorse.bbs_mod.api.client.editor;
 
 import mchorse.bbs_mod.film.replays.tracks.TrackId;
 import mchorse.bbs_mod.film.replays.tracks.TrackKind;
-import mchorse.bbs_mod.film.replays.FormControlKeys;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.ui.Keys;
@@ -78,13 +77,11 @@ public final class TrackCategories
 
         /* What is left is a plain property track — a curated replay channel (which belongs to no form)
          * or one of the form's own properties. */
-        if (FormControlKeys.isGlintControlChannel(id)) return TrackCategory.POSE;
 
         if (!owned)
         {
             return TrackCategory.REPLAY;
         }
-
 
         return (StringUtils.fileName(id).startsWith("pose") || StringUtils.fileName(id).startsWith("transform") || StringUtils.fileName(id).startsWith("shape_keys")) ? TrackCategory.POSE : TrackCategory.FORM;
     }

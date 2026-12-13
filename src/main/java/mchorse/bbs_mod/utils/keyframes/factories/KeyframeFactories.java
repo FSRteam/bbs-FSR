@@ -13,7 +13,6 @@ public class KeyframeFactories
     public static final TransformKeyframeFactory TRANSFORM = new TransformKeyframeFactory();
     public static final PoseTransformKeyframeFactory POSE_TRANSFORM = new PoseTransformKeyframeFactory();
     public static final PoseKeyframeFactory POSE = new PoseKeyframeFactory();
-    public static final GlintKeyframeFactory GLINT = new GlintKeyframeFactory();
     public static final IKKeyframeFactory IK = new IKKeyframeFactory();
     public static final BoneConstraintKeyframeFactory BONE_CONSTRAINT = new BoneConstraintKeyframeFactory();
     public static final PhysicsKeyframeFactory PHYSICS = new PhysicsKeyframeFactory();
@@ -95,7 +94,6 @@ public class KeyframeFactories
         FACTORIES.put("transform", TRANSFORM);
         FACTORIES.put("pose_transform", POSE_TRANSFORM);
         FACTORIES.put("pose", POSE);
-        FACTORIES.put("glint", GLINT);
         FACTORIES.put("ik", IK);
         FACTORIES.put("bone_constraint", BONE_CONSTRAINT);
         FACTORIES.put("physics", PHYSICS);

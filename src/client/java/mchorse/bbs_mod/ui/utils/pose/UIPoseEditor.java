@@ -7,13 +7,11 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UIDeltaPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.UISliderTrackpad;
-import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.utils.BoneSelection;
 import mchorse.bbs_mod.ui.utils.IBoneSelectionHost;
@@ -57,11 +55,6 @@ public class UIPoseEditor extends UIElement
     public UIToggle boneVisible;
     public UISection materialSection;
     public UISection material;
-    public UICirculate glintMode;
-    public UIColor glintColor;
-    public UITrackpad glintSpeed;
-    public UIPropTransform glintTransform;
-    public UISection glintSection;
     public UIPropTransform transform;
 
     private boolean poseOnly;
@@ -145,42 +138,6 @@ public class UIPoseEditor extends UIElement
             (b) -> this.forEachSelectedPose((p) -> this.setVisible(p, b.getValue())));
         this.boneVisible.context((menu) -> menu.action(Icons.DOWNLOAD, UIKeys.POSE_CONTEXT_APPLY,
             () -> this.applyChildren((p) -> this.setVisible(p, this.boneVisible.getValue()))));
-        this.glintMode = new UICirculate((c) -> this.applyGlintModeToSelection(c.getValue()));
-        this.glintMode.addLabel(UIKeys.POSE_CONTEXT_GLINT_OFF);
-        this.glintMode.addLabel(UIKeys.POSE_CONTEXT_GLINT_FULL);
-        this.glintMode.addLabel(UIKeys.POSE_CONTEXT_GLINT_EDGE);
-        this.glintMode.addLabel(UIKeys.POSE_CONTEXT_GLINT_VANILLA);
-        this.glintMode.tooltip(UIKeys.POSE_CONTEXT_GLINT_TOOLTIP);
-        this.glintMode.h(UIConstants.CONTROL_HEIGHT);
-        this.glintMode.context((menu) -> menu.action(Icons.DOWNLOAD, UIKeys.POSE_CONTEXT_APPLY,
-            () -> this.applyChildren((p) -> this.setGlintMode(p, this.glintMode.getValue()))));
-        this.glintColor = new UIColor(this::applyGlintColorToSelection);
-        this.glintColor.withAlpha();
-        this.glintColor.tooltip(UIKeys.POSE_CONTEXT_GLINT_COLOR_TOOLTIP);
-        this.glintColor.context((menu) -> menu.action(Icons.DOWNLOAD, UIKeys.POSE_CONTEXT_APPLY,
-            () -> this.applyChildren((p) -> this.setGlintColor(p, this.glintColor.picker.color.getARGBColor()))));
-        this.glintSpeed = new UITrackpad((v) -> this.applyGlintSpeedToSelection(v.floatValue()));
-        this.glintSpeed.limit(-4D, 4D).increment(0.1D).values(0.1D, 0.05D, 0.5D);
-        this.glintSpeed.tooltip(UIKeys.POSE_CONTEXT_GLINT_SPEED_TOOLTIP);
-        this.glintSpeed.context((menu) -> menu.action(Icons.DOWNLOAD, UIKeys.POSE_CONTEXT_APPLY,
-            () -> this.applyChildren((p) -> this.setGlintSpeed(p, (float) this.glintSpeed.getValue()))));
-        this.glintTransform = this.createGlintTransformEditor();
-        this.glintSection = new UISection(UIKeys.POSE_CONTEXT_GLINT_TRANSFORM);
-        this.glintSection.fields.add(
-            UI.row(this.glintMode, this.glintColor),
-            UI.labelRow(UIKeys.POSE_CONTEXT_GLINT_SPEED, this.glintSpeed),
-            this.glintTransform
-        );
-        this.glintSection.setExpanded(false);
-        this.glintSection.context((menu) -> menu.action(Icons.DOWNLOAD, UIKeys.POSE_CONTEXT_APPLY, () ->
-        {
-            Transform source = this.glintTransform.getTransform();
-
-            if (source != null)
-            {
-                this.applyChildren((p) -> this.setGlintTransform(p, source));
-            }
-        }));
         this.transform = this.createTransformEditor();
         this.transform.setModel();
 
@@ -208,7 +165,7 @@ public class UIPoseEditor extends UIElement
         return section;
     }
 
-    /** Build both arrangements from the same fields, preserving FSR visibility and glint controls. */
+    /** Build both arrangements from the same fields, preserving FSR visibility controls. */
     public void buildLayout(boolean wide)
     {
         this.removeAll();
@@ -218,8 +175,7 @@ public class UIPoseEditor extends UIElement
         UIElement[] fields = {
             UI.labelRow(UIKeys.POSE_CONTEXT_FIX, this.fix),
             this.transform,
-            this.material,
-            this.glintSection
+            this.material
         };
 
         if (wide)
@@ -339,7 +295,6 @@ public class UIPoseEditor extends UIElement
         this.poseOnly = true;
         this.fix.setVisible(false);
         this.materialSection.setVisible(false);
-        this.glintSection.setVisible(false);
     }
 
     public void setPose(Pose pose, String group)
@@ -482,10 +437,6 @@ public class UIPoseEditor extends UIElement
         this.color.setVisible(hasBones && !this.poseOnly);
         this.lighting.setVisible(hasBones && !this.poseOnly);
         this.materialSection.setVisible(hasBones && !this.poseOnly);
-        this.glintMode.setVisible(hasBones && !this.poseOnly);
-        this.glintColor.setVisible(hasBones && !this.poseOnly);
-        this.glintSpeed.setVisible(hasBones && !this.poseOnly);
-        this.glintSection.setVisible(hasBones && !this.poseOnly);
         this.transform.setVisible(hasBones);
 
         List<String> list = this.groups.list.getList();
@@ -560,11 +511,6 @@ public class UIPoseEditor extends UIElement
         return new UIPosePropTransform();
     }
 
-    protected UIPropTransform createGlintTransformEditor()
-    {
-        return new UIGlintPropTransform();
-    }
-
     /**
      * Applies each transform edit as a per-channel delta to every selected bone,
      * so a multi-selection keeps each bone's own pose instead of collapsing onto
@@ -609,18 +555,6 @@ public class UIPoseEditor extends UIElement
 
     }
 
-    private class UIGlintPropTransform extends UIDeltaPropTransform
-    {
-        @Override
-        protected void applyToSelection(Consumer<Transform> consumer)
-        {
-            for (String bone : new ArrayList<>(UIPoseEditor.this.groups.list.getCurrent()))
-            {
-                consumer.accept(UIPoseEditor.this.pose.getOrCreate(bone).glintTransform);
-            }
-        }
-    }
-
     protected void pickBone(String bone)
     {
         if (bone == null || bone.isEmpty())
@@ -643,10 +577,6 @@ public class UIPoseEditor extends UIElement
             this.glow.setValue(0F);
             this.overlay.setColor(0x00ffffff);
             this.boneVisible.setValue(true);
-            this.glintMode.setValue((int) PoseTransform.GLINT_OFF);
-            this.glintColor.setColor(Colors.WHITE);
-            this.glintSpeed.setValue(PoseTransform.DEFAULT_GLINT_SPEED);
-            this.glintTransform.setTransform(null);
             this.transform.setTransform(null);
 
             return;
@@ -664,10 +594,6 @@ public class UIPoseEditor extends UIElement
         this.glow.setValue(poseTransform.lighting);
         this.overlay.setColor(poseTransform.overlay.getARGBColor());
         this.boneVisible.setValue(poseTransform.visible);
-        this.glintMode.setValue((int) poseTransform.glintMode);
-        this.glintColor.setColor(poseTransform.glintColor.getARGBColor());
-        this.glintSpeed.setValue(poseTransform.glintSpeed);
-        this.glintTransform.setTransform(poseTransform.glintTransform);
         this.transform.setTransform(this.pose.getOrCreate(this.getTransformBone()));
     }
 
@@ -840,24 +766,6 @@ public class UIPoseEditor extends UIElement
         this.lighting.setValue(value);
     }
 
-    private void applyGlintModeToSelection(int value)
-    {
-        this.forEachSelectedPose((pt) -> this.setGlintMode(pt, value));
-        this.glintMode.setValue(value);
-    }
-
-    private void applyGlintColorToSelection(int argb)
-    {
-        this.forEachSelectedPose((pt) -> this.setGlintColor(pt, argb));
-        this.glintColor.setColor(argb);
-    }
-
-    private void applyGlintSpeedToSelection(float value)
-    {
-        this.forEachSelectedPose((pt) -> this.setGlintSpeed(pt, value));
-        this.glintSpeed.setValue(value);
-    }
-
     private void toggleFix()
     {
         if (this.poseOnly) return;
@@ -901,23 +809,4 @@ public class UIPoseEditor extends UIElement
         poseTransform.lighting = value ? 0F : 1F;
     }
 
-    protected void setGlintMode(PoseTransform poseTransform, int value)
-    {
-        poseTransform.glintMode = value;
-    }
-
-    protected void setGlintColor(PoseTransform poseTransform, int value)
-    {
-        poseTransform.glintColor.set(value);
-    }
-
-    protected void setGlintSpeed(PoseTransform poseTransform, float value)
-    {
-        poseTransform.glintSpeed = value;
-    }
-
-    protected void setGlintTransform(PoseTransform poseTransform, Transform value)
-    {
-        poseTransform.glintTransform.copy(value);
-    }
 }

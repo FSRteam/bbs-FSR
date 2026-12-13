@@ -35,7 +35,6 @@ public record TrackId(TrackKind kind, String formPath, String subject, String pr
     public static final String IK_TARGETS = "ik_targets";
     public static final String POLE_TARGETS = "pole_targets";
     public static final String PHYSICS_TARGETS = "physics_targets";
-    public static final String GLINT_CONTROLS = "glint_layer";
 
     /**
      * Stands in for the whole-form material level, whose material name is empty in the data
@@ -349,7 +348,6 @@ public record TrackId(TrackKind kind, String formPath, String subject, String pr
                 if (rest.equals(marker) || rest.startsWith(marker + FormUtils.PATH_SEPARATOR))
                     return new NamespaceMatch(marker, offset);
             }
-            if (rest.equals(GLINT_CONTROLS)) return new NamespaceMatch(GLINT_CONTROLS, offset);
             for (TrackKind kind : TrackKind.values())
             {
                 if (kind.isWholeForm() && rest.equals(kind.key)) return new NamespaceMatch(kind.key, offset);

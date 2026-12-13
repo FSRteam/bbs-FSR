@@ -239,30 +239,6 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         }
 
         @Override
-        protected void setGlintMode(PoseTransform transform, int value)
-        {
-            apply(this.editor, this.keyframe, this.getGroup(transform), (poseT) -> poseT.glintMode = value);
-        }
-
-        @Override
-        protected void setGlintColor(PoseTransform transform, int value)
-        {
-            apply(this.editor, this.keyframe, this.getGroup(transform), (poseT) -> poseT.glintColor.set(value));
-        }
-
-        @Override
-        protected void setGlintSpeed(PoseTransform transform, float value)
-        {
-            apply(this.editor, this.keyframe, this.getGroup(transform), (poseT) -> poseT.glintSpeed = value);
-        }
-
-        @Override
-        protected void setGlintTransform(PoseTransform transform, Transform value)
-        {
-            apply(this.editor, this.keyframe, this.getGroup(transform), (poseT) -> poseT.glintTransform.copy(value));
-        }
-
-        @Override
         protected void setLighting(PoseTransform poseTransform, boolean value)
         {
             apply(this.editor, this.keyframe, this.getGroup(poseTransform), (poseT) -> poseT.lighting = value ? 0F : 1F);

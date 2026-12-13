@@ -3,7 +3,6 @@ package mchorse.bbs_mod.film.replays.tracks;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 
 import mchorse.bbs_mod.cubic.ModelInstance;
-import mchorse.bbs_mod.cubic.glint.GlintControls;
 import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.cubic.constraints.BoneConstraint;
@@ -17,12 +16,10 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.renderers.BoneHierarchy;
 import mchorse.bbs_mod.forms.forms.sound.AbstractSoundForm;
 import mchorse.bbs_mod.forms.forms.sound.SoundKeyframeValue;
-import mchorse.bbs_mod.film.replays.FormControlKeys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
-import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.forms.forms.utils.FormMaterial;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -46,7 +43,6 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -198,7 +194,6 @@ public class TrackCatalog
         }
     }
 
-
     /** The replay's channel for this track, made if absent; null when asked without a replay. */
     private static KeyframeChannel channel(FormProperties properties, TrackId id)
     {
@@ -309,15 +304,6 @@ public class TrackCatalog
             shown.add(bone.id());
             if (owner instanceof ModelForm model) boneConstraint(model, path, bone.id(), id, color, properties, out);
         }
-        TrackId glint = TrackId.property(path, FormControlKeys.GLINT_CONTROLS);
-        out.add(new TrackDescriptor(glint, channel(properties, glint), owner,
-            UIKeys.POSE_CONTEXT_GLINT_LAYER, Icons.LIGHT, Colors.MAGENTA, null).under(pose)
-            .seed(() ->
-            {
-                GlintControls controls = new GlintControls();
-                for (BoneHierarchy.Bone bone : hierarchy.getBones()) controls.get(bone.id()).copy(posedForm.getPose().get().get(bone.id()));
-                return controls;
-            }));
     }
 
     /**

@@ -1,9 +1,7 @@
 package mchorse.bbs_mod.film.replays.tracks;
 
-import mchorse.bbs_mod.film.replays.FormControlKeys;
 import mchorse.bbs_mod.forms.forms.sound.SoundKeyframeValue;
 import mchorse.bbs_mod.film.replays.tracks.behaviours.SoundTrack;
-import mchorse.bbs_mod.film.replays.tracks.behaviours.GlintTrack;
 import mchorse.bbs_mod.film.replays.tracks.behaviours.BoneConstraintTrack;
 import mchorse.bbs_mod.film.replays.tracks.behaviours.ControlsTrack;
 import mchorse.bbs_mod.film.replays.tracks.behaviours.BoneTrack;
@@ -23,7 +21,6 @@ import java.util.Map;
 public class TrackBehaviours
 {
     private static final TrackBehaviour SOUND = new SoundTrack();
-    private static final TrackBehaviour GLINT = new GlintTrack();
     private static final Map<TrackKind, TrackBehaviour> REGISTRY = new EnumMap<>(TrackKind.class);
 
     static
@@ -52,7 +49,6 @@ public class TrackBehaviours
         if (track.kind() == TrackKind.PROPERTY)
         {
             if (SoundKeyframeValue.groupFromChannel(track.toKey()) != null) return SOUND;
-            if (FormControlKeys.isGlintControlChannel(track.toKey())) return GLINT;
         }
         return REGISTRY.get(track.kind());
     }
