@@ -4,6 +4,7 @@
     "compatibilityLevel": "JAVA_21",
     "client": [
         "BackgroundRendererMixin",
+        "ReceivingLevelScreenMixin",
         "CameraMixin",
         "GameRendererCameraAccessor",
         "GameRendererMixin",
@@ -21,12 +22,15 @@
         "LivingEntityMixin",
         "LivingEntityFilmUseMixin",
         "ClientPlayerEntityFilmUseMixin",
+        "PlayerEntityFilmPoseMixin",
+        "ClientPlayerEntityFilmPoseMixin",
         "LivingEntityUpdateMixin",
         "LivingEntityRendererAccessor",
         "ModelPartMixin",
         "InGameHudMixin",
         "ResourceReloadLoggerMixin",
         "RenderLayerMixin",
+        "RenderStateShardMixin",
         "ClientWorldPropertiesMixin",
         "KeyboardInputMixin",
         "EntityRendererMixin",
@@ -46,10 +50,7 @@
         "KeyboardMixin",
         "KeyMappingAccessor",
         "EntityRenderersAccessor",
-        "BlockEntityRenderersAccessor",
-        "CameraInvoker",
-        "ParticleEngineInvoker",
-        "ParticleMixin"
+        "BlockEntityRenderersAccessor"
     ],
     "injectors": {
         "defaultRequire": 1

@@ -31,6 +31,7 @@ public class L10n
     public static final String DEFAULT_LANGUAGE = "en_us";
 
     private Map<String, LangKey> strings = new HashMap<>();
+    private final Map<String, String> fallbacks = new HashMap<>();
     private Set<Function<String, List<Link>>> langFiles = new LinkedHashSet<>();
     private List<Pair<String, String>> supportedLanguages;
 
@@ -59,6 +60,11 @@ public class L10n
     }
 
     public L10n()
+    {
+        this.reloadSupportedLanguages();
+    }
+
+    public void reloadSupportedLanguages()
     {
         this.reloadSupportedLanguages(read(Link.assets("extra_languages.json")));
     }
@@ -143,6 +149,22 @@ public class L10n
         this.reload(BBSModClient.getLanguageKey(), BBSMod.getProvider());
     }
 
+    /** Existing widgets retain LangKey references. Reset changed origins in place before
+     * reading the default and selected languages, including fallback packs. */
+    public void reloadChanged(Set<Link> links)
+    {
+        for (LangKey key : this.strings.values())
+        {
+            if (links.contains(key.getOrigin()))
+            {
+                key.content = this.fallbacks.getOrDefault(key.key, key.key);
+                key.setOrigin(null);
+            }
+        }
+
+        this.reload();
+    }
+
     public void reload(String language, AssetProvider provider)
     {
         List<Link> links = this.getAllLinks(DEFAULT_LANGUAGE);
@@ -168,6 +190,7 @@ public class L10n
         }
 
         BBSMod.events.post(new L10nReloadEvent(this));
+        mchorse.bbs_mod.api.EventBus.INSTANCE.post(new mchorse.bbs_mod.api.client.events.L10nReloadEvent(this));
 
         File export = UILanguageEditorOverlayPanel.getLangEditorFolder();
         File[] files = export.listFiles();
@@ -240,6 +263,11 @@ public class L10n
     public LangKey getKey(String key, String content)
     {
         LangKey langKey = this.strings.computeIfAbsent(key, (k) -> new LangKey(null, k, content));
+
+        if (!key.equals(content))
+        {
+            this.fallbacks.putIfAbsent(key, content);
+        }
 
         langKey.wasRequested = true;
 

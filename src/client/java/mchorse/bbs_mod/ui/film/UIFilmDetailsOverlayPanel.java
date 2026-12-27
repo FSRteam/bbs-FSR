@@ -31,7 +31,7 @@ public class UIFilmDetailsOverlayPanel extends UIOverlayPanel
         /* Stats */
         int replaysCount = film.replays.getList().size();
         int clipsCount = film.camera.get().size();
-        int duration = film.camera.calculateDuration();
+        int duration = film.calculateDuration();
         long timeSpentActiveTicks = film.timeSpentActive.get();
 
         String timeFormatted = this.formatTime(timeSpentActiveTicks);
@@ -48,9 +48,9 @@ public class UIFilmDetailsOverlayPanel extends UIOverlayPanel
 
         /* Description */
         this.description = new UITextarea<>((t) -> this.film.description.set(t));
-        this.description.setText(film.description.get());
+        this.description.valueBinding(() -> this.description.setText(this.film.description.get()));
         this.description.background().wrap(true).padding(8);
-        this.description.h(88);
+        this.description.h(88).expand();
 
         /* Layout: grouped spacing — meta, then description block, then stats */
         UIElement column = UI.column(
@@ -65,7 +65,7 @@ public class UIFilmDetailsOverlayPanel extends UIOverlayPanel
             this.timeLabel.marginTop(3)
         );
 
-        column.relative(this.content).xy(6, 6).w(1F, -12).h(1F, -12);
+        column.relative(this.content).xy(6, 6).w(1F, -12).hTo(this.content.area, 1F, -6);
 
         this.content.add(column);
     }

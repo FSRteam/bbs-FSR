@@ -42,6 +42,8 @@ public class VideoRecorder
     private Object exportOwner;
     private boolean completionAnnounced;
     private boolean recording;
+    private boolean glintAnchored;
+    private long glintAnchor;
 
     private ByteBuffer buffer;
     private int textureId = -1;
@@ -67,6 +69,25 @@ public class VideoRecorder
     public boolean isRecording()
     {
         return this.recording;
+    }
+
+    /** Read the scene clock without advancing it; the anchor belongs to this export. */
+    public long getGlintTimeMillis(long realtimeMillis, float partialTick)
+    {
+        if (!this.recording)
+        {
+            return realtimeMillis;
+        }
+
+        long elapsedMillis = (long) ((this.serverTicks + (double) partialTick) * 50D);
+
+        if (!this.glintAnchored)
+        {
+            this.glintAnchor = realtimeMillis - elapsedMillis;
+            this.glintAnchored = true;
+        }
+
+        return this.glintAnchor + elapsedMillis;
     }
 
     public VideoExportProcess.Outcome getOutcome()
@@ -878,6 +899,8 @@ public class VideoRecorder
     private void resetTiming()
     {
         this.serverTicks = this.lastServerTicks = 0;
+        this.glintAnchored = false;
+        this.glintAnchor = 0L;
     }
 
     private void logFailure()

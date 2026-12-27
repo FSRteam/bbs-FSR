@@ -20,6 +20,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -34,6 +35,8 @@ import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -55,7 +58,11 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     }
 
     private boolean despawn;
+    private boolean pickUpItems = true;
+    private final List<ItemStack> pickedUp = new ArrayList<>();
+    private String filmId = "";
     private String replayId = "";
+    private boolean replayPublished = true;
     @Nullable
     private UUID playbackAudience;
     private final MCEntity entity = new MCEntity(this);
@@ -83,6 +90,32 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     public String getReplayId()
     {
         return this.replayId;
+    }
+
+    public void setReplay(String filmId, String replayId)
+    {
+        this.filmId = filmId;
+        this.setReplayId(replayId);
+    }
+
+    /** Cast staging and retirement control when this body may publish pairing metadata. */
+    public void setReplayPublished(boolean published)
+    {
+        this.replayPublished = published;
+    }
+
+    /** Synchronize this body's current public replay metadata without replacing the cast. */
+    public void sendReplayPairing(ServerPlayer player)
+    {
+        if (this.replayPublished && this.isPlaybackVisibleTo(player) && !this.replayId.isEmpty())
+        {
+            ServerNetwork.sendActor(player, this.filmId, this.replayId, this.getId());
+        }
+    }
+
+    public String getFilmId()
+    {
+        return this.filmId;
     }
 
     public void setReplayId(String replayId)
@@ -350,6 +383,22 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
             if (lastForm != null) lastForm.onDemorph(this);
             if (form != null) form.onMorph(this);
         }
+
+        this.refreshDimensions();
+    }
+
+    @Override
+    public EntityDimensions getDefaultDimensions(Pose pose)
+    {
+        if (this.form == null || !this.form.hitbox.get())
+        {
+            return super.getDefaultDimensions(pose);
+        }
+
+        float height = this.form.hitboxHeight.get() * (pose == Pose.CROUCHING ? this.form.hitboxSneakMultiplier.get() : 1F);
+
+        return EntityDimensions.scalable(this.form.hitboxWidth.get(), height)
+            .withEyeHeight(this.form.hitboxEyeHeight.get() * height);
     }
 
     @Override
@@ -443,7 +492,7 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
 
         this.tickActorVisualState();
 
-        if (this.level().isClientSide)
+        if (this.level().isClientSide || !this.pickUpItems)
         {
             return;
         }
@@ -463,9 +512,39 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
                 {
                     ServerLevel level = (ServerLevel) this.level();
                     level.getChunkSource().broadcast(entity, new ClientboundTakeItemEntityPacket(entity.getId(), this.getId(), i));
+                    this.pickedUp.add(itemStack.copy());
                     entity.discard();
                 }
             }
+        }
+    }
+
+    public void setPickUpItems(boolean pickUpItems)
+    {
+        this.pickUpItems = pickUpItems;
+    }
+
+    /** Return swept-up items before the playback body is retired. */
+    public void dropPickedUp()
+    {
+        if (this.level().isClientSide)
+        {
+            return;
+        }
+
+        Iterator<ItemStack> items = this.pickedUp.iterator();
+
+        while (items.hasNext())
+        {
+            ItemEntity item = new ItemEntity(this.level(), this.getX(), this.getY() + 0.5D, this.getZ(), items.next().copy());
+            item.setDefaultPickUpDelay();
+
+            if (!this.level().addFreshEntity(item))
+            {
+                throw new IllegalStateException("Could not return items picked up by replay actor " + this.replayId);
+            }
+
+            items.remove();
         }
     }
 
@@ -513,6 +592,7 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
 
         if (this.despawn)
         {
+            this.dropPickedUp();
             this.discard();
         }
     }
@@ -528,6 +608,7 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
         super.startSeenByPlayer(player);
 
         ServerNetwork.sendEntityForm(player, this);
+        this.sendReplayPairing(player);
     }
 
     @Override

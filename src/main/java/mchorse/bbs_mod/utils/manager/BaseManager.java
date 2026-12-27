@@ -12,7 +12,9 @@ import mchorse.bbs_mod.utils.manager.storage.JSONLikeStorage;
 import org.slf4j.Logger;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
@@ -70,29 +72,52 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
             return List.of();
         }
 
-        File original = this.getFile(id);
+        try (RootScope scope = this.scopedResolverRoot())
+        {
+            Path rootPath = scope.rootPath();
 
-        if (original == null)
+            if (rootPath == null)
+            {
+                return List.of();
+            }
+
+            File original = this.getFile(id);
+
+            if (original == null || original.getParentFile() == null
+                || !original.getParentFile().getCanonicalFile().toPath().startsWith(rootPath)
+                || !original.getCanonicalFile().toPath().startsWith(rootPath))
+            {
+                return List.of();
+            }
+
+            String name = StringUtils.fileName(id.replace('\\', '/'));
+            List<String> prefixes = this.getBackupPrefixes(id, original, rootPath);
+            File folder = this.getBackupFolder(new File(original.getParentFile(), "_" + name), rootPath);
+
+            if (folder == null)
+            {
+                return List.of();
+            }
+
+            File[] files = folder.listFiles((file) -> file.isFile()
+                && file.getName().startsWith(name + ".") && this.isData(file));
+
+            if (files == null)
+            {
+                return List.of();
+            }
+
+            return Arrays.stream(files)
+                .sorted(Comparator.comparing((File file) ->
+                    file.getName().substring(0, file.getName().length() - this.getExtension().length())).reversed())
+                .map((file) -> this.getBackupKey(prefixes, file, rootPath))
+                .filter((key) -> key != null)
+                .toList();
+        }
+        catch (IOException | SecurityException e)
         {
             return List.of();
         }
-
-        String name = original.getName().substring(0, original.getName().length() - this.getExtension().length());
-        File folder = new File(original.getParentFile(), "_" + name);
-        File[] files = folder.listFiles((file) -> file.isFile()
-            && file.getName().startsWith(name + ".") && this.isData(file));
-
-        if (files == null)
-        {
-            return List.of();
-        }
-
-        String prefix = id.substring(0, id.length() - name.length()) + "_" + name + "/";
-
-        return Arrays.stream(files)
-            .map((file) -> prefix + file.getName().substring(0, file.getName().length() - this.getExtension().length()))
-            .sorted(Comparator.reverseOrder())
-            .toList();
     }
 
     @Override
@@ -127,7 +152,7 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
      *
      * @return whether the document may be read at all
      */
-    private boolean upgrade(String id, MapType data)
+    protected final boolean upgrade(String id, MapType data)
     {
         int version = SaveVersion.read(data);
 
@@ -183,26 +208,50 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
 
             if (this.backUps)
             {
-                String path = parent.getAbsolutePath();
-                Date date = new Date();
-                String backupFileName = new SimpleDateFormat("yyyy_MM_dd_HH").format(date);
-
-                if (BBSSettings.editorMinutesBackup.get())
+                try (RootScope scope = this.scopedResolverRoot())
                 {
-                    String minutes = new SimpleDateFormat("mm").format(date);
-                    int m = (int) Math.floor(Integer.parseInt(minutes) / 10F);
+                    Path rootPath = scope.rootPath();
 
-                    backupFileName += "_" + m + "0";
-                }
+                    if (rootPath == null)
+                    {
+                        throw new IOException("Backup root is unavailable");
+                    }
 
-                String filename = StringUtils.fileName(id);
-                File backupFile = new File(path, "_" + filename + "/" + filename + "." + backupFileName + this.getExtension());
+                    File scopedFile = this.getFile(id);
 
-                backupFile.getParentFile().mkdirs();
+                    if (scopedFile == null || !file.getCanonicalFile().equals(scopedFile.getCanonicalFile())
+                        || !file.getParentFile().getCanonicalFile().toPath().startsWith(rootPath)
+                        || !file.getCanonicalFile().toPath().startsWith(rootPath))
+                    {
+                        throw new IOException("Backup source changed before saving");
+                    }
+                    Date date = new Date();
+                    String backupFileName = new SimpleDateFormat("yyyy_MM_dd_HH").format(date);
 
-                if (file.exists())
-                {
-                    Files.copy(file.toPath(), backupFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    if (BBSSettings.editorMinutesBackup.get())
+                    {
+                        String minutes = new SimpleDateFormat("mm").format(date);
+                        int m = (int) Math.floor(Integer.parseInt(minutes) / 10F);
+
+                        backupFileName += "_" + m + "0";
+                    }
+
+                    String filename = StringUtils.fileName(id.replace('\\', '/'));
+                    File backupFolder = new File(parent, "_" + filename);
+                    File validatedParent = this.getBackupFolder(backupFolder, rootPath);
+                    File backupFile = new File(backupFolder, filename + "." + backupFileName + this.getExtension());
+
+                    if (validatedParent == null)
+                    {
+                        throw new IOException("Backup destination is unavailable");
+                    }
+
+                    backupFile.getParentFile().mkdirs();
+
+                    if (file.exists())
+                    {
+                        Files.copy(file.toPath(), backupFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    }
                 }
             }
         }
@@ -223,5 +272,54 @@ public abstract class BaseManager <T extends ValueGroup> extends FolderManager<T
         }
 
         return false;
+    }
+
+    /** Try the document's logical address first, then an address from its contained physical parent. */
+    private List<String> getBackupPrefixes(String id, File original, Path rootPath) throws IOException
+    {
+        String normalizedId = id.replace('\\', '/');
+        String name = StringUtils.fileName(normalizedId);
+        String logicalParent = StringUtils.parentPath(normalizedId);
+        String logicalPrefix = (logicalParent.isEmpty() ? "" : logicalParent + "/") + "_" + name + "/";
+        String physicalParent = rootPath.relativize(original.getParentFile().getCanonicalFile().toPath())
+            .toString().replace(File.separatorChar, '/');
+
+        /* The virtual loader and same-file check decide whether this physical address is a public key. */
+        String physicalPrefix = (physicalParent.isEmpty() ? "" : physicalParent + "/") + "_" + name + "/";
+
+        return logicalPrefix.equals(physicalPrefix) ? List.of(logicalPrefix) : List.of(logicalPrefix, physicalPrefix);
+    }
+
+    /** Validate the physical archive while keeping its raw storage path. Public keys are checked by the loader. */
+    private File getBackupFolder(File expected, Path rootPath)
+    {
+        return this.getContainedFile(rootPath, expected, true) == null ? null : expected;
+    }
+
+    /** Return only a public key whose virtual loader reaches this exact contained archive entry. */
+    private String getBackupKey(List<String> prefixes, File file, Path rootPath)
+    {
+        String name = file.getName().substring(0, file.getName().length() - this.getExtension().length());
+
+        for (String prefix : prefixes)
+        {
+            try
+            {
+                String key = prefix + name;
+                File backup = this.getFile(key);
+
+                if (backup != null && backup.getCanonicalFile().toPath().startsWith(rootPath)
+                    && Files.isSameFile(file.toPath(), backup.toPath()))
+                {
+                    return key;
+                }
+            }
+            catch (IOException | RuntimeException e)
+            {
+                /* A loader may reject a candidate; keep trying exact contained addresses. */
+            }
+        }
+
+        return null;
     }
 }

@@ -36,8 +36,13 @@ public class FilmControllerContext
     public TransformSpace space = TransformSpace.LOCAL;
     public Matrix4f gizmoView;
 
+    /** Final display height in UI pixels, even when the scene uses a larger framebuffer. */
+    public float gizmoViewportHeight;
+
     public String bone2;
     public boolean local2;
+
+    public FilmTarget gizmoTarget = FilmTarget.NONE;
 
     public boolean anchorGizmo;
     public boolean anchorLocal;
@@ -62,8 +67,10 @@ public class FilmControllerContext
         this.local = false;
         this.space = TransformSpace.LOCAL;
         this.gizmoView = null;
+        this.gizmoViewportHeight = 0F;
         this.bone2 = null;
         this.local2 = false;
+        this.gizmoTarget = FilmTarget.NONE;
         this.anchorGizmo = false;
         this.anchorLocal = false;
         this.nameTag = "";
@@ -155,6 +162,13 @@ public class FilmControllerContext
         return this;
     }
 
+    public FilmControllerContext gizmoViewportHeight(float height)
+    {
+        this.gizmoViewportHeight = height;
+
+        return this;
+    }
+
     public FilmControllerContext bone2(String bone, boolean local)
     {
         this.bone2 = bone;
@@ -168,6 +182,17 @@ public class FilmControllerContext
         this.anchorGizmo = anchorGizmo;
         this.anchorLocal = anchorLocal;
 
+        return this;
+    }
+
+    public FilmControllerContext gizmoTarget(FilmTarget target)
+    {
+        this.gizmoTarget = target == null ? FilmTarget.NONE : target;
+        this.bone = this.gizmoTarget.is(FilmTarget.Kind.BONE) ? this.gizmoTarget.bone() : null;
+        this.anchorGizmo = this.gizmoTarget.is(FilmTarget.Kind.ANCHOR);
+        this.space = this.gizmoTarget.space();
+        this.local = this.space == TransformSpace.LOCAL;
+        this.anchorLocal = this.local;
         return this;
     }
 

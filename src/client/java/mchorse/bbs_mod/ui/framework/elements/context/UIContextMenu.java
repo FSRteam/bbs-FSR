@@ -9,7 +9,6 @@ import mchorse.bbs_mod.ui.themes.UIThemeMotion;
 import mchorse.bbs_mod.ui.themes.UIThemeMotionTracks;
 import mchorse.bbs_mod.ui.utils.motion.UIMotions;
 import mchorse.bbs_mod.ui.utils.motion.UITween;
-import mchorse.bbs_mod.utils.colors.Colors;
 import org.lwjgl.glfw.GLFW;
 
 public abstract class UIContextMenu extends UIElement
@@ -29,6 +28,33 @@ public abstract class UIContextMenu extends UIElement
     }
 
     public abstract boolean isEmpty();
+
+    public void dismiss()
+    {
+        UIContext context = this.getContext();
+
+        if (context == null)
+        {
+            this.removeFromParent();
+        }
+        else if (context.contextMenu == this)
+        {
+            context.closeContextMenu();
+        }
+    }
+
+    @Override
+    public void removeFromParent()
+    {
+        UIContext context = this.getContext();
+
+        super.removeFromParent();
+
+        if (context != null)
+        {
+            context.dismissContextMenu(this);
+        }
+    }
 
     /**
      * Set mouse coordinate

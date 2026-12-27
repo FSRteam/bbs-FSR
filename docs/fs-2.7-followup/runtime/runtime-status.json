@@ -1,0 +1,42 @@
+{
+  "status": "passed_client_world_dashboard_smoke",
+  "verified_utc": "2026-12-10T04:23:52.628673+00:00",
+  "machine": "m_agraxbibu3owstzhzm4pidiite",
+  "code_commit": "95611c5e87e830d5946abecd6b1d0ab5b718b4d8",
+  "launch": "bundled Gradle runClient with vanilla quickPlaySingleplayer for the saved world",
+  "game": "Minecraft 1.21.1 / NeoForge 21.1.222",
+  "iris": "1.8.8",
+  "sodium": "0.6.13",
+  "renderer": "Mesa llvmpipe / OpenGL 4.5",
+  "shaderpack_selected": false,
+  "world": "FS27 Ru",
+  "world_reopened": true,
+  "player_joined": true,
+  "enchanted_diamond_sword_rendered": true,
+  "dashboard_opened": true,
+  "pixel_text_shader_errors": [],
+  "fatal_mixin_errors": [],
+  "world_saved": true,
+  "normal_client_exit": true,
+  "run_client_exit_code": 0,
+  "screenshots": {
+    "verified-world.png": {
+      "bytes": 148526,
+      "sha256": "f5607623289af499aaf2e8579d628152b0a8b82eec94c14b957774420a853ebf"
+    },
+    "verified-world-f3.png": {
+      "bytes": 170840,
+      "sha256": "49cbc0be9442b12e50046b39e52d2d9e9f1ac4866370fad2569ef70ef9f985fa"
+    },
+    "verified-dashboard.png": {
+      "bytes": 87410,
+      "sha256": "d9dbb95b6df3511b3ac57811844f5cc66c5830ca5e8f84255f118a2333526d9a"
+    }
+  },
+  "log_sha256": "b5d32303cc67e0afd4b2e322eb7e95cd8c0d7d329befd2f456f0299ba89ed2db",
+  "scope": "Client launch, world rendering, saved-world reentry, enchanted item display and FSR dashboard; does not cover full export timing, Gizmo manipulation, multiple views or shaderpack/physical-device acceptance.",
+  "environment_notes": [
+    "flite narrator library missing",
+    "Second launch used OpenAL null backend; physical audio was not tested"
+  ]
+}

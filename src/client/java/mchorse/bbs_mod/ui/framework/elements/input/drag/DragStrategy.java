@@ -196,12 +196,6 @@ public abstract class DragStrategy
         return null;
     }
 
-    /** Screen-space start edge of the view sweep pie (radians, Y-down convention). */
-    public float viewGrabScreenAngle()
-    {
-        return 0F;
-    }
-
     /** Signed screen-space span of the view sweep, in radians. */
     public float viewScreenSweepRad()
     {
@@ -507,7 +501,8 @@ public abstract class DragStrategy
             .append("  style=").append(this.getClass().getSimpleName())
             .append("  axis=").append(this.axis).append(this.axis2 != null ? ("+" + this.axis2) : "")
             .append("  space=").append(space)
-            .append("  mode=").append(now.rotationMode).append('\n');
+            .append("  mode=").append(now.rotationMode)
+            .append("  target=").append(this.ctx.targetName()).append('\n');
         b.append("  flags: model=").append(this.ctx.isModel())
             .append(" local=").append(this.ctx.isLocal())
             .append(" sphere=").append(this.isSphere())
@@ -528,7 +523,9 @@ public abstract class DragStrategy
 
         if (drag != null)
         {
-            b.append("  rotateAxes     ").append(fmtBasis(drag.rotateAxes)).append('\n');
+            b.append("  rotateAxes     ").append(fmtBasis(drag.rotateAxes))
+                .append(drag.hasRotateAxes ? "  [measured]" : "  [UNSET - identity default]").append('\n');
+            b.append("  frameAxes set  ").append(drag.hasFrameAxes()).append('\n');
             b.append("  gizmoWorldAxes ").append(fmtBasis(drag.gizmoWorldAxes)).append('\n');
             b.append("  frameBasis     ").append(fmtBasis(drag.frameBasis(space))).append('\n');
         }

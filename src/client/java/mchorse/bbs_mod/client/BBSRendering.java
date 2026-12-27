@@ -1,8 +1,13 @@
 package mchorse.bbs_mod.client;
 
+import mchorse.bbs_mod.forms.renderers.utils.RenderFrame;
+import mchorse.bbs_mod.utils.profiler.BBSProfiler;
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.camera.clips.CameraClipContext;
+import mchorse.bbs_mod.film.BaseFilmController;
+import mchorse.bbs_mod.film.WorldFilmController;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.camera.clips.misc.CurveClip;
@@ -46,11 +51,13 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.UIImageRenderer;
+import mchorse.bbs_mod.ui.film.FrameOverlays;
 import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
+import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -244,6 +251,14 @@ public class BBSRendering
     public static boolean isToggleFramebuffer()
     {
         return toggleFramebuffer;
+    }
+
+    /** Whether the Iris mod is installed. Callers must check this before touching any
+     * Iris-linked class, otherwise class linking fails with NoClassDefFoundError on
+     * installs without Iris. */
+    public static boolean isIrisLoaded()
+    {
+        return iris;
     }
 
     public static void setCustomSize(boolean customSize)
@@ -716,6 +731,11 @@ public class BBSRendering
 
     private static void prepareSceneFrame()
     {
+        RenderFrame.nextFrame();
+        Gizmo.INSTANCE.forgetPlacement();
+        BBSProfiler.enabled = BBSSettings.profilerOverlay != null && BBSSettings.profilerOverlay.get();
+        BBSProfiler.frame();
+
         /* The budgeted tail of model loading: VAO bakes for whatever the background loader
          * finished, a few milliseconds' worth per frame instead of all of them at once. */
         ModelSetupQueue.drain();
@@ -798,8 +818,7 @@ public class BBSRendering
             if (currentMenu instanceof UIDashboard dashboard && dashboard.getPanels().panel instanceof UIFilmPanel panel)
             {
                 filmPanel = panel;
-                UIImageRenderer.renderImages(currentMenu.context.batcher.getContext().pose(), currentMenu.context.batcher, ImageClip.getImages(panel.getRunner().getContext()));
-                UISubtitleRenderer.renderSubtitles(currentMenu.context.batcher.getContext().pose(), currentMenu.context.batcher, SubtitleClip.getSubtitles(panel.getRunner().getContext()));
+                FrameOverlays.render(currentMenu.context.batcher.getContext().pose(), currentMenu.context.batcher, panel.getRunner().getContext());
                 surfaces.add(BBSRenderSurfaceKind.FILM_PREVIEW);
             }
         }
@@ -814,8 +833,7 @@ public class BBSRendering
                 GuiGraphics drawContext = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
                 Batcher2D batcher = new Batcher2D(drawContext);
 
-                UIImageRenderer.renderImages(batcher.getContext().pose(), batcher, ImageClip.getImages(playback.getContext()));
-                UISubtitleRenderer.renderSubtitles(batcher.getContext().pose(), batcher, SubtitleClip.getSubtitles(playback.getContext()));
+                FrameOverlays.render(batcher.getContext().pose(), batcher, playback.getContext());
             }
 
             surfaces.add(BBSRenderSurfaceKind.WORLD_REPLAY);
@@ -1599,30 +1617,35 @@ public class BBSRendering
 
         try
         {
-            /* Minecraft 1.21.1 removed RenderSystem's inverse-view holder. Keep the
-             * active world camera rotation available to VAO shader uniforms. */
-            InverseView.set(new Matrix3f().rotation(worldRenderContext.camera().rotation()));
-
-            /* BBS world renderers use camera-relative PoseStacks; the view matrix stays in RenderSystem. */
-            RenderSystem.setProjectionMatrix(worldRenderContext.projectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
-            modelViewStack.identity();
-            modelViewStack.mul(worldRenderContext.modelViewMatrix());
-            RenderSystem.applyModelViewMatrix();
-
-            if (Minecraft.getInstance().screen instanceof UIScreen screen)
+            try
             {
-                screen.renderInWorld(worldRenderContext);
-            }
+                /* Minecraft 1.21.1 removed RenderSystem's inverse-view holder. Keep the
+                 * active world camera rotation available to VAO shader uniforms. */
+                InverseView.set(new Matrix3f().rotation(worldRenderContext.camera().rotation()));
 
-            BBSModClient.getFilms().render(worldRenderContext);
+                /* BBS world renderers use camera-relative PoseStacks; the view matrix stays in RenderSystem. */
+                RenderSystem.setProjectionMatrix(worldRenderContext.projectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
+                modelViewStack.identity();
+                modelViewStack.mul(worldRenderContext.modelViewMatrix());
+                RenderSystem.applyModelViewMatrix();
+
+                if (Minecraft.getInstance().screen instanceof UIScreen screen)
+                {
+                    screen.renderInWorld(worldRenderContext);
+                }
+
+                BBSModClient.getFilms().render(worldRenderContext);
+            }
+            finally
+            {
+                /* The postponed forms replay here — before the batch is ended and the camera matrices
+                 * are put back — because their renderers read the same projection and model-view the
+                 * forms drawn above did. */
+                FormRenderLast.close(renderLast);
+            }
         }
         finally
         {
-            /* The postponed forms replay here — before the batch is ended and the camera matrices
-             * are put back — because their renderers read the same projection and model-view the
-             * forms drawn above did. */
-            FormRenderLast.close(renderLast);
-
             try
             {
                 try
@@ -1799,6 +1822,11 @@ public class BBSRendering
         }
     }
 
+    public static void forgetTexture(Texture texture)
+    {
+        if (isIrisLoaded()) IrisUtils.forgetTexture(texture);
+    }
+
     public static void trackTexture(Texture texture)
     {
         if (!iris)
@@ -1863,68 +1891,35 @@ public class BBSRendering
 
     public static Long getTimeOfDay()
     {
-        if (!Minecraft.getInstance().isSameThread())
-        {
-            return null;
-        }
+        Double value = getCurveValue(ShaderCurves.SUN_ROTATION, CurveClip::getValues);
 
-        if (BBSModClient.getCameraController().getCurrent() instanceof CameraWorkCameraController controller)
-        {
-            Map<String, Double> values = CurveClip.getValues(controller.getContext());
-            Double v = values != null ? values.get(ShaderCurves.SUN_ROTATION) : null;
-
-            if (v != null)
-            {
-                return (long) (v * 1000L);
-            }
-        }
-
-        return null;
+        return value == null ? null : (long) (value * 1000L);
     }
 
     public static Double getBrightness()
     {
-        if (!Minecraft.getInstance().isSameThread())
-        {
-            return null;
-        }
-
-        if (BBSModClient.getCameraController().getCurrent() instanceof CameraWorkCameraController controller)
-        {
-            Map<String, Double> values = CurveClip.getValues(controller.getContext());
-            Double v = values != null ? values.get(ShaderCurves.BRIGHTNESS) : null;
-
-            if (v != null)
-            {
-                return v;
-            }
-        }
-
-        return null;
+        return getCurveValue(ShaderCurves.BRIGHTNESS, CurveClip::getValues);
     }
 
     public static Double getWeather()
     {
-        if (!Minecraft.getInstance().isSameThread())
-        {
-            return null;
-        }
+        return getCurveValue(ShaderCurves.WEATHER, CurveClip::getValues);
+    }
 
-        if (BBSModClient.getCameraController().getCurrent() instanceof CameraWorkCameraController controller)
-        {
-            Map<String, Double> values = CurveClip.getValues(controller.getContext());
-            Double v = values != null ? values.get(ShaderCurves.WEATHER) : null;
+    public static float getSunHorizontalRotation()
+    {
+        Double value = getCurveValue(ShaderCurves.SUN_HORIZONTAL_ROTATION, CurveClip::getValues);
 
-            if (v != null)
-            {
-                return v;
-            }
-        }
-
-        return null;
+        return value == null ? 0F : value.floatValue();
     }
 
     public static Integer getChromaSkyColorArgb()
+    {
+        return getCurveValue(CurveClip.CHROMA_SKY_COLOR, CurveClip::getColorValues);
+    }
+
+    /** Camera work takes priority; films played without a camera supply missing values. */
+    private static <T> T getCurveValue(String key, Function<CameraClipContext, Map<String, T>> values)
     {
         if (!Minecraft.getInstance().isSameThread())
         {
@@ -1933,11 +1928,27 @@ public class BBSRendering
 
         if (BBSModClient.getCameraController().getCurrent() instanceof CameraWorkCameraController controller)
         {
-            Map<String, Integer> values = CurveClip.getColorValues(controller.getContext());
+            T value = values.apply(controller.getContext()).get(key);
 
-            if (values != null)
+            if (value != null)
             {
-                return values.get(CurveClip.CHROMA_SKY_COLOR);
+                return value;
+            }
+        }
+
+        if (BBSModClient.getFilms() != null)
+        {
+            for (BaseFilmController controller : BBSModClient.getFilms().getControllers())
+            {
+                if (controller instanceof WorldFilmController worldFilm)
+                {
+                    T value = values.apply(worldFilm.getCameraContext()).get(key);
+
+                    if (value != null)
+                    {
+                        return value;
+                    }
+                }
             }
         }
 

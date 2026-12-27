@@ -33,13 +33,35 @@ intents; the single lifecycle executor performs all state changes serially.
 and periodic reconciliation. `OVERFLOW`, an invalid watch key, startup, and a
 manual rescan all use full directory reconciliation.
 
-The current programmatic control surface is `BBSPluginManager`:
-`start()`, `rescan()`, `reload(String pluginId)`, `enable(String pluginId)`,
-`disable(String pluginId)`, `setAutoApply(boolean)`, `diagnostics()`, and
-`close()`. `BBSMod.getPluginDiagnostics()` exposes the status snapshot to host
-code. There is currently no `/bbs plugins` command or persisted hot-plugin
-configuration file. Setting `autoApply=false` leaves watcher changes in
-`RELOAD_PENDING`; an explicit `rescan()` or `reload(...)` is then required.
+`BBSPluginManager` serializes lifecycle changes on one executor. Its
+fire-and-forget controls include `start()`, `rescan()`, `reload(String
+pluginId)`, `enable(String pluginId)`, `disable(String pluginId)`,
+`setAutoApply(boolean)`, `diagnostics()`, and `close()`. The transaction methods
+`apply`, `setEnabled`, `setLocalWatch`, `install`, `remove`, `restore`, and
+`cancelPending` return `CompletableFuture<PluginOperationResult>`. The Dashboard
+handles those results asynchronously, so its client thread does not wait for
+plugin preparation or teardown. Status reads return the latest immutable
+snapshot.
+
+The current Dashboard is the user-facing control surface. It supports
+installation from a JAR, applying a pending candidate, reloading, enabling,
+disabling, uninstalling, restoring a verified version, and cancelling a
+deferred operation. There is no `/bbs plugins` command.
+
+Runtime preferences are stored in `config/bbs/plugin-preferences.json`. The
+file records the global `autoApply` setting, per-plugin enabled and local-watch
+choices, and hashes of candidates that failed preparation. With
+`autoApply=false`, or local watch disabled for one plugin, file changes remain
+visible as `RELOAD_PENDING` until a user applies them. A failed hash is not
+retried automatically on every scan. Applying it manually retries that exact
+candidate.
+
+If a client structural reload is attempted during recording or video export,
+the old generation remains active and the operation enters
+`RELOAD_REJECTED_BUSY`. The lifecycle executor retries every 500 ms while the
+busy condition remains. The Dashboard can cancel a deferred operation. If a
+manually selected file changes before the retry, the stale intent is discarded
+and the candidate must be selected again.
 
 ## Artifact Layout
 
@@ -54,6 +76,17 @@ characters, no `..`, and no Windows device name). The `api` field accepts an
 exact numeric version or an interval. The current hot SPI version is
 `BBSPluginApiVersion.CURRENT`, currently `"1.0"`; `[1.0,2.0)` is the usual
 range.
+
+`dependencies` entries use a plugin id alone, an exact version such as
+`library@1.2.0`, or a bounded interval such as `library@[1.2.0,2.0.0)`. The
+runtime starts providers before their dependents, rejects missing or
+incompatible providers and dependency cycles, and retries a dependent after a
+provider becomes active. It refuses to remove or disable an active provider
+while an active plugin depends on it. Dependencies are not downloaded or
+installed automatically.
+
+An artifact declaring `"reload": "restart"` or a restart-only capability is
+reported as `RESTART_REQUIRED` before an entrypoint is loaded.
 
 ### Code plugin
 
@@ -169,8 +202,6 @@ cleanup uses contribution identity and cannot remove the replacement.
 Factories and lifecycle callbacks run on the Minecraft client thread. Keep
 them short and do not retain the Dashboard, the host wrapper, or UI roots in
 static fields after unload. Callback failures are diagnosed and isolated.
-The production-shaped v1/v2 example is under `src/pluginSmokeFixture/` and is
-packaged by `gradlew buildSmokeFixturePlugins`.
 
 ### Content plugin
 
@@ -198,6 +229,12 @@ For this artifact, include files such as
 `content/language`, `content/settings`, `content/ui`, and `content/data`, but
 the current public plugin context does not expose separate registration
 facades for those categories.
+
+Replacing a content plugin compares the old and new SHA-256 values per asset
+path. The client batches affected paths and invalidates the relevant texture,
+sound, model, and localization caches. Removing a higher asset layer reveals
+the next active provider. An unclassified resource change uses a full asset
+refresh.
 
 ## Gradle Packaging
 
@@ -282,20 +319,25 @@ from new calls.
 
 `BBSPluginManager.PluginStatus` reports `pluginId`, `version`, `generation`,
 `sha256`, `BBSPluginState`, `lastTransitionMillis`, `lastCode`, `lastMessage`,
-and `lastErrorType`. Common states include `VALIDATED`, `STAGED`, `ACTIVE`,
-`RELOAD_PENDING`, `FAILED`, `INCOMPATIBLE`, `DISABLED`,
-`LOGICALLY_UNLOADED`, and `RESTART_REQUIRED`. The status API is a latest
-snapshot, not an unbounded history.
+and `lastErrorType`. Common states include `PREPARING`, `STAGED`, `ACTIVE`,
+`RELOAD_PENDING`, `RELOAD_REJECTED_BUSY`, `FAILED`, `INCOMPATIBLE`,
+`DISABLED`, `DRAINING`, `UNLOADING`, `LOGICALLY_UNLOADED`, and
+`RESTART_REQUIRED`. Each status also reports whether the plugin is active and
+enabled, whether local watching is enabled, the candidate version and hash,
+whether a verified restore is available, and whether an operation is pending.
+The status API is a latest snapshot, not an unbounded history.
 
 The artifact store keeps content-addressed copies under
 `config/bbs/plugin-cache/<id>/<sha256>/plugin.jar` and rotates a bounded
-`previous.json` pointer. A candidate that fails before publication does not
-replace the active generation. There is no public manager method that
-automatically restores the previous pointer or migrates plugin-private state;
-manual recovery means selecting a known-good JAR and running the normal
-reload transaction. If drain or deterministic teardown fails, the status is
-`RESTART_REQUIRED`; a delayed classloader GC observation is not a proof of
-logical unload and is not exposed as a separate public state.
+`previous.json` pointer. A candidate that fails before publication leaves the
+incumbent active. A failed managed installation restores the source JAR from
+its transaction backup. The Dashboard's Restore action selects a verified
+current or previous artifact and applies it through the normal installation
+transaction. Plugin-private memory state is not migrated. Per-plugin data in
+`config/bbs/plugin-data/` remains host-owned storage across generations.
+If drain or deterministic teardown fails, the status is `RESTART_REQUIRED`.
+A delayed classloader GC observation is not proof of logical unload and is
+not exposed as a separate public state.
 
 ## Windows Replacement
 

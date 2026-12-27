@@ -18,6 +18,7 @@ import mchorse.bbs_mod.actions.types.item.UseBlockItemActionClip;
 import mchorse.bbs_mod.actions.types.item.UseItemActionClip;
 import mchorse.bbs_mod.actions.types.item.ReleaseUseItemActionClip;
 import mchorse.bbs_mod.data.DataStorageUtils;
+import mchorse.bbs_mod.data.GameRegistries;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.addon.BBSAddonBridge;
 import mchorse.bbs_mod.addon.BBSAddonCollector;
@@ -71,9 +72,11 @@ import mchorse.bbs_mod.events.register.RegisterSettingsEvent;
 import mchorse.bbs_mod.events.register.RegisterFormsEvent;
 import mchorse.bbs_mod.events.register.RegisterSourcePacksEvent;
 import mchorse.bbs_mod.film.FilmManager;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.forms.FormArchitect;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
+import mchorse.bbs_mod.forms.forms.VideoForm;
 import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
@@ -103,6 +106,8 @@ import mchorse.bbs_mod.resources.packs.DynamicSourcePack;
 import mchorse.bbs_mod.resources.packs.ExternalAssetsSourcePack;
 import mchorse.bbs_mod.resources.packs.InternalAssetsSourcePack;
 import mchorse.bbs_mod.plugin.manager.BBSPluginManager;
+import mchorse.bbs_mod.plugin.manager.BBSPluginManager.PluginOperationResult;
+import java.util.concurrent.CompletableFuture;
 import mchorse.bbs_mod.plugin.manager.PluginParticleComponentClass;
 import mchorse.bbs_mod.settings.Settings;
 import mchorse.bbs_mod.settings.SettingsBuilder;
@@ -120,6 +125,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.core.HolderLookup;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
@@ -448,6 +455,25 @@ public class BBSMod
     public BBSMod()
     {
         this.modBus = ModLoadingContext.get().getActiveContainer().getEventBus();
+        GameRegistries.addSource(new GameRegistries.Source()
+        {
+            @Override
+            public HolderLookup.Provider lookup()
+            {
+                MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+
+                return server == null ? null : server.registryAccess();
+            }
+
+            @Override
+            public boolean isOwnThread()
+            {
+                MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+
+                return GameRegistries.isServerThread() || server != null && server.isSameThread();
+            }
+        });
+
         this.addonIdentities = new BBSAddonIdentityRegistry();
 
         this.addonCollector = new BBSAddonCollector(this.addonIdentities);
@@ -574,14 +600,17 @@ public class BBSMod
 
         LOGGER.info("[bbs-addon] posting RegisterSourcePacksEvent");
         events.post(new RegisterSourcePacksEvent(provider));
+        postAddonEvent(new mchorse.bbs_mod.api.events.RegisterSourcePacksEvent(provider));
 
         /* Before the forms, because a form of an addon's may well animate a value type of the
          * same addon's. */
+        KeyframeFactories.setup();
         postAddonEvent(new mchorse.bbs_mod.api.events.RegisterKeyframeFactoriesEvent());
 
         forms = new FormArchitect();
         forms
             .register(Link.bbs("billboard"), BillboardForm.class, null)
+            .register(Link.bbs("video"), VideoForm.class, null)
             .register(Link.bbs("label"), LabelForm.class, null)
             .register(Link.bbs("model"), ModelForm.class, null)
             .register(Link.bbs("particle"), ParticleForm.class, null)
@@ -600,6 +629,7 @@ public class BBSMod
         LOGGER.info("[bbs-addon] posting RegisterFormsEvent");
         events.post(new RegisterFormsEvent(forms));
         postAddonEvent(new mchorse.bbs_mod.api.events.RegisterFormsEvent(forms));
+        postAddonEvent(new mchorse.bbs_mod.api.events.RegisterFormModifiersEvent());
 
         films = new FilmManager(() -> new File(worldFolder, "bbs/films"));
 
@@ -628,7 +658,7 @@ public class BBSMod
             .register(Link.bbs("remapper"), RemapperClip.class, new ClipFactoryData(Icons.TIME, 0x222222))
             .register(Link.bbs("audio"), AudioClip.class, new ClipFactoryData(Icons.SOUND, 0xffc825))
             .register(Link.bbs("subtitle"), SubtitleClip.class, new ClipFactoryData(Icons.FONT, 0x888899))
-            .register(Link.bbs("image"), ImageClip.class, new ClipFactoryData(Icons.IMAGE, 0x2d4fd2))
+            .register(Link.bbs("image"), ImageClip.class, new ClipFactoryData(Icons.PICTURE, 0x2d4fd2))
             .register(Link.bbs("video"), VideoClip.class, new ClipFactoryData(Icons.VIDEO_CAMERA, 0xd21f3c))
             .register(Link.bbs("curve"), CurveClip.class, new ClipFactoryData(Icons.ARC, 0xff1493))
             .register(Link.bbs("tracker"), TrackerClip.class, new ClipFactoryData(Icons.USER, 0xffffff))
@@ -657,6 +687,7 @@ public class BBSMod
         this.addonManager.runCommonRegistration(settingsFolder, provider, forms, factoryCameraClips, factoryActionClips, events);
         this.runLegacyInitialization();
         events.post(new RegisterSettingsEvent());
+        postAddonEvent(new mchorse.bbs_mod.api.events.RegisterSettingsEvent());
         this.addonManager.runCommonSetup();
 
         postAddonEvent(new mchorse.bbs_mod.api.events.BBSReadyEvent());
@@ -796,6 +827,10 @@ public class BBSMod
                 }
             });
         }
+        else if (event.getTarget() instanceof ActorEntity actor && event.getEntity() instanceof ServerPlayer watcher)
+        {
+            actions.sendActorsToTrackingPlayer(watcher, actor);
+        }
     }
 
     private void onEntityJoinLevel(EntityJoinLevelEvent event)
@@ -912,6 +947,49 @@ public class BBSMod
         {
             manager.setAutoApply(autoApply);
         }
+    }
+
+    private static CompletableFuture<PluginOperationResult> pluginOperation(
+        java.util.function.Function<BBSPluginManager, CompletableFuture<PluginOperationResult>> operation)
+    {
+        BBSPluginManager manager = activePluginManager;
+        return manager == null ? CompletableFuture.completedFuture(new PluginOperationResult(false, "Plugin runtime is offline"))
+            : operation.apply(manager);
+    }
+
+    public static CompletableFuture<PluginOperationResult> installPlugin(java.nio.file.Path source, String id, String version, String sha256, long size)
+    {
+        return pluginOperation(manager -> manager.install(source, id, version, sha256, size));
+    }
+
+    public static CompletableFuture<PluginOperationResult> removePlugin(String id)
+    {
+        return pluginOperation(manager -> manager.remove(id));
+    }
+
+    public static CompletableFuture<PluginOperationResult> setPluginEnabled(String id, boolean enabled)
+    {
+        return pluginOperation(manager -> manager.setEnabled(id, enabled));
+    }
+
+    public static CompletableFuture<PluginOperationResult> setPluginLocalWatch(String id, boolean watch)
+    {
+        return pluginOperation(manager -> manager.setLocalWatch(id, watch));
+    }
+
+    public static CompletableFuture<PluginOperationResult> restorePlugin(String id)
+    {
+        return pluginOperation(manager -> manager.restore(id));
+    }
+
+    public static CompletableFuture<PluginOperationResult> applyPlugin(String id, String sha256)
+    {
+        return pluginOperation(manager -> manager.apply(id, sha256));
+    }
+
+    public static CompletableFuture<PluginOperationResult> cancelPendingPlugin(String id)
+    {
+        return pluginOperation(manager -> manager.cancelPending(id));
     }
 
     public static void rescanPlugins()

@@ -1,14 +1,14 @@
 package mchorse.bbs_mod.ui.framework.elements.input.drag;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.utils.Axis;
+import mchorse.bbs_mod.ui.utils.GizmoDrag;
+import org.joml.Vector2f;
 
 /**
  * Resolves an edit request to the drag strategy that will drive it. The
- * ray-vs-additive decision lives here, in one place: hotkey operations
- * honor the 3D-ray setting, the uniform scale always takes the additive
- * lever, a two-axis rotate has no ray implementation, and anything without
- * a drag snapshot falls back to additive as well.
+ * ray-vs-additive decision lives here, in one place: a two-axis rotate has
+ * no ray implementation, and
+ * anything without a drag snapshot falls back to additive as well.
  */
 public final class DragStrategyFactory
 {
@@ -34,14 +34,23 @@ public final class DragStrategyFactory
 
     public static DragStrategy create(DragContext ctx, TransformOp op, Axis axis, Axis axis2, Variant variant, boolean hotkeyMode)
     {
-        boolean rayAllowed = (!hotkeyMode || BBSSettings.transformHotkeys3dRay.get()) && ctx.drag() != null;
+        return create(ctx, op, axis, axis2, variant);
+    }
+
+    public static DragStrategy create(DragContext ctx, TransformOp op, Axis axis, Axis axis2, Variant variant)
+    {
+        GizmoDrag drag = ctx.drag();
+        boolean rayAllowed = drag != null;
 
         switch (variant)
         {
             case UNIFORM_SCALE:
-                /* The ray's lever runs along a single axis, which reads wildly
-                 * for a centre grab and makes the scale explode. */
-                return new AdditiveDrag(ctx, TransformOp.SCALE, axis, axis2, true);
+                /* A snapshot without a viewport or a projectable pivot cannot
+                 * supply the screen lever; keep the no-view additive fallback. */
+                boolean projected = rayAllowed && drag.viewportW > 0 && drag.viewportH > 0
+                    && drag.projectToScreen(drag.gizmoOrigin, new Vector2f());
+
+                return projected ? new UniformScaleDrag(ctx) : new AdditiveDrag(ctx, TransformOp.SCALE, axis, axis2, true);
 
             case SCREEN:
                 return rayAllowed ? new ScreenTranslateDrag(ctx) : new AdditiveDrag(ctx, TransformOp.TRANSLATE, axis, axis2, false);

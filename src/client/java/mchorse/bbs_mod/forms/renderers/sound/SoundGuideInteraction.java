@@ -7,6 +7,7 @@ import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.data.types.FloatType;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.tracks.TrackId;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.sound.AbstractSoundForm;
@@ -190,7 +191,7 @@ public final class SoundGuideInteraction
     private static boolean resolveFilmKeyframe(Replay replay, int cursor)
     {
         String groupedId = SoundKeyframeValue.channelId(dragForm, SoundKeyframeValue.Group.SHAPE);
-        KeyframeChannel<SoundKeyframeValue> grouped = replay.properties.properties.get(groupedId);
+        KeyframeChannel<SoundKeyframeValue> grouped = replay.properties.get(TrackId.parse(groupedId));
 
         if (grouped != null && !grouped.isEmpty())
         {
@@ -208,7 +209,7 @@ public final class SoundGuideInteraction
 
         ValueFloat property = draggedProperty();
         String legacyId = property == null ? null : FormUtils.getPropertyPath(property);
-        KeyframeChannel<Float> legacy = legacyId == null ? null : replay.properties.properties.get(legacyId);
+        KeyframeChannel<Float> legacy = legacyId == null ? null : replay.properties.get(TrackId.parse(legacyId));
 
         if (legacy != null && !legacy.isEmpty())
         {
@@ -627,14 +628,14 @@ public final class SoundGuideInteraction
 
         if (dragGroupedChannel != null)
         {
-            KeyframeChannel<?> current = dragReplay.properties.properties.get(dragGroupedChannel.getId());
+            KeyframeChannel<?> current = dragReplay.properties.get(TrackId.parse(dragGroupedChannel.getId()));
 
             return current == dragGroupedChannel && containsIdentity(dragGroupedChannel, dragGroupedKeyframe);
         }
 
         if (dragLegacyChannel != null)
         {
-            KeyframeChannel<?> current = dragReplay.properties.properties.get(dragLegacyChannel.getId());
+            KeyframeChannel<?> current = dragReplay.properties.get(TrackId.parse(dragLegacyChannel.getId()));
 
             return current == dragLegacyChannel && containsIdentity(dragLegacyChannel, dragLegacyKeyframe);
         }

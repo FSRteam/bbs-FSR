@@ -1,0 +1,350 @@
+{
+  "final_source_commit": "28b8c47280255c2cdf84822446f201c559728ad1",
+  "machine": "m_agraxbibu3owstzhzm4pidiite",
+  "world": "FS27 Ru",
+  "film": "MenuReleaseCheck",
+  "stages": [
+    {
+      "directory": "menu-runtime",
+      "source_commit": "45dd5d0fd193660f41aa66b3b57bf86874cf158b",
+      "manual_checks": [
+        "Layout presets opened",
+        "Undo history opened",
+        "Move film opened",
+        "Cursor add-clip chooser opened and Dolly added",
+        "Middle-button release did not execute pending left-button action"
+      ],
+      "run_client_success": true
+    },
+    {
+      "directory": "final-runtime",
+      "source_commit": "830cf1546b8712e6a0708493ee8d2f2866e1f14a",
+      "manual_checks": [
+        "Preview 2 visible after Show panel",
+        "Preview 2 removed from hidden-panel menu"
+      ],
+      "run_client_success": true
+    },
+    {
+      "directory": "opener-runtime",
+      "source_commit": "28b8c47280255c2cdf84822446f201c559728ad1",
+      "manual_checks": [
+        "Film options reopened on first click after history",
+        "Preview 3 and 4 restored; all secondary previews removed from hidden-panel menu",
+        "Reset layout executed",
+        "Current-tick add-clip chooser opened and Idle added at tick 0",
+        "From player recording chooser opened and Keyframe clip added",
+        "Insert space input opened",
+        "Warden and EnderDragon previews rendered; dragon added as replay"
+      ],
+      "run_client_success": true
+    }
+  ],
+  "files": [
+    {
+      "path": "final-menu-opener-status.json",
+      "bytes": 1224,
+      "sha256": "95967e394cbc58cf09206d9354f5eabe7aa83065a7c1d9d2ea2bf191eb20af07"
+    },
+    {
+      "path": "final-menu-opener.log",
+      "bytes": 2909,
+      "sha256": "2775f8d0fb96ecbf4bc919263697d1589f171f32ec95f14d450247c33d5e3274"
+    },
+    {
+      "path": "final-no-tests-status.json",
+      "bytes": 1224,
+      "sha256": "54cf13d19b29c3fcf08b9d6e32521cddb6509eaeaee2dfa65a208d2bfedac98a"
+    },
+    {
+      "path": "final-no-tests.log",
+      "bytes": 2572,
+      "sha256": "b836080d8765e04d0055464fd8f6534290604b7145391a23cf68b151cdd2fa54"
+    },
+    {
+      "path": "final-runtime/client.log",
+      "bytes": 92140,
+      "sha256": "8c56caf6753fbf9c77af88f50129e90cec7f21a78a052f4d0591fd04f2aaae80"
+    },
+    {
+      "path": "final-runtime/film-menu-before-preview.png",
+      "bytes": 88053,
+      "sha256": "ecbc2bb2fe53bd722d99160f64ab3cf50b450bad0dd87b0ca7daef85f3126e57"
+    },
+    {
+      "path": "final-runtime/film-reopened.png",
+      "bytes": 67962,
+      "sha256": "3664bd9e58dbd4f7bf0eb3efc49a9d44b298af4f6f3c5d11b45eb996859aeef1"
+    },
+    {
+      "path": "final-runtime/game-menu.png",
+      "bytes": 72900,
+      "sha256": "9f7708d0538976f899995f693356d76bedfebf3f1d16010412fdbcfb9c935f55"
+    },
+    {
+      "path": "final-runtime/menu-without-preview2.png",
+      "bytes": 93455,
+      "sha256": "7168e5ee3a831e52854a16e42fae22de7aeeeb6e25f00b50c318234e95d5c20e"
+    },
+    {
+      "path": "final-runtime/preview2-entry-removed.png",
+      "bytes": 102335,
+      "sha256": "efa1c8f992d171bc910508b0f1b47f4db4738efeb71cc6b86e6593c337682398"
+    },
+    {
+      "path": "final-runtime/preview2-visible.png",
+      "bytes": 97952,
+      "sha256": "9887dd2bf1a46f63ac4117fcd82494a57e70ed5e09bf13945a497078c5bcd1f7"
+    },
+    {
+      "path": "menu-dock-fix-status.json",
+      "bytes": 2098,
+      "sha256": "e55533936afa60198334c028382bec00ae5432cfcaeea729b7aab3e7755d66c3"
+    },
+    {
+      "path": "menu-dock-fix.log",
+      "bytes": 97202,
+      "sha256": "7b72d8b067d68d558c7315bd4152d52e12abccf5a23d11a2f8420a29c288db33"
+    },
+    {
+      "path": "menu-fix-status.json",
+      "bytes": 2098,
+      "sha256": "632860b9c164678414cecfbd1b3ad7bc62b1980be28f612c17e61d650af50f9f"
+    },
+    {
+      "path": "menu-fix.log",
+      "bytes": 98269,
+      "sha256": "0e59e54f456587dd06cb81add362b5b657ad5e9a874f66e36710b0f68536c1f6"
+    },
+    {
+      "path": "menu-runtime/add-clip-menu.png",
+      "bytes": 75078,
+      "sha256": "f446a0ace3d30a061e9e144960e84b64b556bd414488d836b0265120ad57840d"
+    },
+    {
+      "path": "menu-runtime/client.log",
+      "bytes": 94570,
+      "sha256": "0e540a18d695f6dbb8f1a19ba2e939fc771d66cdc53057aa52bfa22408260777"
+    },
+    {
+      "path": "menu-runtime/clip-type-chooser.png",
+      "bytes": 90482,
+      "sha256": "f55a881470379c37e056424ecd24c04df90d5ad5e9be085b4e9da458495e932c"
+    },
+    {
+      "path": "menu-runtime/dashboard.png",
+      "bytes": 60948,
+      "sha256": "2ead8c67ea2cc6d54e62fd4a4bb57ca509ddd04723d35fccaeb41c93f077c6ee"
+    },
+    {
+      "path": "menu-runtime/desktop-geometry.png",
+      "bytes": 103625,
+      "sha256": "d713d05cc6f275c0ea25838fd5d4f1a3ed3fbc705e6f11b2e73ea14fa406b01a"
+    },
+    {
+      "path": "menu-runtime/dolly-added.png",
+      "bytes": 83246,
+      "sha256": "e4df301d1fbde13e44f772d679f9642709d79664b5dcf6a2d08ee1f8eaa4303e"
+    },
+    {
+      "path": "menu-runtime/exit-game-menu.png",
+      "bytes": 111481,
+      "sha256": "85179712091f4e9ea6d48ad548c2d65812a4bd7388593942dbd9330b4056e93d"
+    },
+    {
+      "path": "menu-runtime/film-editor.png",
+      "bytes": 85673,
+      "sha256": "accd6abbfefcfdff3d003eb5d6f4f5fe411976a13cdc139c3237b660b879d9bb"
+    },
+    {
+      "path": "menu-runtime/film-menu-after-preview.png",
+      "bytes": 80469,
+      "sha256": "0125b5dc92ac77be1af171e7bef03aac6a780ca0c69b10d0ad66bb27dee76a48"
+    },
+    {
+      "path": "menu-runtime/film-menu-confirm.png",
+      "bytes": 89738,
+      "sha256": "37873d8f59a9b4abe4a5415d7245d2233d500649f2d1852cd92e7400209ee2a8"
+    },
+    {
+      "path": "menu-runtime/film-menu.png",
+      "bytes": 85826,
+      "sha256": "58e3d6c78a68ae90278bf03f02baa23ec78a14917af21328de021fb751733d35"
+    },
+    {
+      "path": "menu-runtime/film-options.png",
+      "bytes": 52519,
+      "sha256": "c06f959f4431f30eeb2173c92f741ac939f9b0b0f9e53bfed36da213ae1933ce"
+    },
+    {
+      "path": "menu-runtime/foreign-release-held.png",
+      "bytes": 76103,
+      "sha256": "8f02582a8f1ce29a2281e2f30c3729217ce9d0b4cd0dd9be9b23f802c73df07d"
+    },
+    {
+      "path": "menu-runtime/history-opened.png",
+      "bytes": 56649,
+      "sha256": "fef6d575a01baaa8239c258e6bce8cb5d36ea1e2d5eada6d3c5afde89f950d54"
+    },
+    {
+      "path": "menu-runtime/layout-presets-opened.png",
+      "bytes": 47065,
+      "sha256": "c072dccc32d9bb7bbf04a1f5da9141db44e58ef588c553b07a2e16732dfb591d"
+    },
+    {
+      "path": "menu-runtime/move-film-opened.png",
+      "bytes": 53589,
+      "sha256": "fcbd160819021f5c71062176d6aa9a376db9f99c18082cc5624f33c855cd8057"
+    },
+    {
+      "path": "menu-runtime/new-film.png",
+      "bytes": 49365,
+      "sha256": "39c35dd7ef3c48454fb8e43254d54f5b5a9e36ee8270198f244795057cdfb553"
+    },
+    {
+      "path": "menu-runtime/preview2-menu-after.png",
+      "bytes": 94980,
+      "sha256": "9d044552598c9b91e0cb3b4c5b4b2f254ff4464abffb975829800c455691342c"
+    },
+    {
+      "path": "menu-runtime/preview2-result.png",
+      "bytes": 93303,
+      "sha256": "05e8865c8dd77071eaef17415386298e2d4ba18fb007b1901f705c2a94adae40"
+    },
+    {
+      "path": "menu-runtime/preview2-shown.png",
+      "bytes": 87908,
+      "sha256": "d4f4f417c27163e6bc60fed12e66c0134a3b77cfd65fb514b0cb1d09970aac12"
+    },
+    {
+      "path": "menu-runtime/saved-to-title.png",
+      "bytes": 111435,
+      "sha256": "b0a1cffc6134162546983909cc7347aa7aa3e4bb5f97e66432190e590d0d96ca"
+    },
+    {
+      "path": "menu-runtime/timeline-menu.png",
+      "bytes": 80865,
+      "sha256": "58d5f915f6a16952dce583b4f07f31f5a93673172d79ecde37ce370942447d49"
+    },
+    {
+      "path": "menu-runtime/title-confirmed.png",
+      "bytes": 363791,
+      "sha256": "5aa48b98845a41d11dd69b88f44a7ac6c95b29f418bf536ebf510c990b6f0f80"
+    },
+    {
+      "path": "opener-runtime/add-options-final.png",
+      "bytes": 93677,
+      "sha256": "921c93dd12b910ae6e926cb3e32432bf531660d581a603688bed5f63d5e4ab39"
+    },
+    {
+      "path": "opener-runtime/all-previews-restored.png",
+      "bytes": 91848,
+      "sha256": "ca8d9fa64e7e39f493822217f337db15402d216fcfa261741d331e160dd3a237"
+    },
+    {
+      "path": "opener-runtime/client.log",
+      "bytes": 100418,
+      "sha256": "446461009f0cee3a3d5c71b4f3ee55d15e87a81bfa8f739948d4ab764709d9c4"
+    },
+    {
+      "path": "opener-runtime/current-tick-chooser.png",
+      "bytes": 91122,
+      "sha256": "bab4f6ddabfc0e6383bf1d1ced2be2cae28c985a9228030a3fcdfc4582442275"
+    },
+    {
+      "path": "opener-runtime/current-tick-idle-added.png",
+      "bytes": 98083,
+      "sha256": "f06a527f775eaa7fed65633aa17468111e445d3a970faef6c51b6bafd9a76e1c"
+    },
+    {
+      "path": "opener-runtime/dragon-film.png",
+      "bytes": 95051,
+      "sha256": "e5630bd7e2ba3cc7b3b829661e3d297a4b30de6168b0fba83e99dd3eabf4817c"
+    },
+    {
+      "path": "opener-runtime/dragon-preview.png",
+      "bytes": 20164,
+      "sha256": "458d5232a8bf1ce1f319b9b111246eac13b9e7c8878e61bd733f66d3136aac0b"
+    },
+    {
+      "path": "opener-runtime/dragon-replay-added.png",
+      "bytes": 29442,
+      "sha256": "40fe4dab220ab5061ffb3333ccc90d65649fb688d16060b7446c2b8edd8f711c"
+    },
+    {
+      "path": "opener-runtime/from-recording-chooser.png",
+      "bytes": 107328,
+      "sha256": "d4d81f57883317bda1e5b814623d3c571495b9c161128f432f9b21a393e83ac1"
+    },
+    {
+      "path": "opener-runtime/from-recording-empty.png",
+      "bytes": 107668,
+      "sha256": "8207d1563368ac121bc05d4f40e87da2b7b76bfe73f1f0f2b292e7cae365deb4"
+    },
+    {
+      "path": "opener-runtime/from-recording-keyframe-added.png",
+      "bytes": 105905,
+      "sha256": "b83a96db28563197537f780400c26a91e93a1f1130bbaf6f64a6ef8fc6fe2652"
+    },
+    {
+      "path": "opener-runtime/from-recording-list.png",
+      "bytes": 98178,
+      "sha256": "9662e9d5cce5c3989be891080f1fbaa29fe68ac14d258559f056b1a91d60729f"
+    },
+    {
+      "path": "opener-runtime/from-recording-start.png",
+      "bytes": 106210,
+      "sha256": "654fefbd657319b9afed83778aa01a5b407022ead5f09878356e280fa80db6e1"
+    },
+    {
+      "path": "opener-runtime/history-opened.png",
+      "bytes": 64219,
+      "sha256": "0abaa7c1b977fbf366e290d0719b2bb2d5350fc754218cf843513b4819e92583"
+    },
+    {
+      "path": "opener-runtime/insert-space-opened.png",
+      "bytes": 71954,
+      "sha256": "66055687a4d623e01436fd27a35f394ea716aec9b69cac47e0f022512d6d1490"
+    },
+    {
+      "path": "opener-runtime/menu-initial.png",
+      "bytes": 88527,
+      "sha256": "3bd29f57ec11b033fce516c9f390b851db9abf389183ce80b0544e424a2433ce"
+    },
+    {
+      "path": "opener-runtime/menu-reopened-first-click.png",
+      "bytes": 92561,
+      "sha256": "449ebc2fbe2290f9b105f74fa86f6302881927f50caed71d377a5976cc547e96"
+    },
+    {
+      "path": "opener-runtime/replay-form-picker.png",
+      "bytes": 39705,
+      "sha256": "a0dddd34fbfa85e7fb8a312717df52bf64c3c7a95209f03189a9adfb99611140"
+    },
+    {
+      "path": "opener-runtime/save-menu.png",
+      "bytes": 110126,
+      "sha256": "2a50cbf950bad8ca2d5d9d6e2cb220708d0093850b2007ea24853247e20cf6ec"
+    },
+    {
+      "path": "opener-runtime/timeline-final-menu.png",
+      "bytes": 91999,
+      "sha256": "5632b4b61a3f3b9c13b3a3b064633288db7eb5d4938a4a80f416c4eb63e1f51c"
+    },
+    {
+      "path": "opener-runtime/title-saved.png",
+      "bytes": 362848,
+      "sha256": "0e95c9916550fd93fc5fb03de8e2f54037485f1ea4a9288e765455a574f9b52a"
+    },
+    {
+      "path": "opener-runtime/warden-preview.png",
+      "bytes": 18359,
+      "sha256": "3759c9cec9d111981a0d59a7469ba3949e5f65989c7cf8e73873e7a84f94c121"
+    }
+  ],
+  "limitations": [
+    "OpenAL null backend; physical sound output was not verified",
+    "No queue-export execution or shaderpack validation",
+    "Earlier menu-runtime log includes an OpenAL Stop Invalid name diagnostic at world exit; later runs did not reproduce it"
+  ]
+}

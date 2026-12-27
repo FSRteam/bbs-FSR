@@ -5,6 +5,7 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.BoneHierarchy;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIMobEditor;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -15,6 +16,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.UITextarea;
 import mchorse.bbs_mod.ui.framework.elements.input.text.utils.TextLine;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.utils.values.UIValues;
 import mchorse.bbs_mod.utils.colors.Color;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -27,6 +29,7 @@ public class UIMobFormPanel extends UIPoseFormPanel<MobForm>
 {
     private static final List<String> MOB_IDS = new ArrayList<>();
 
+    public UIMobEditor mobEditor;
     public UIButton pickMob;
     public UIButton pick;
     public UIColor color;
@@ -75,12 +78,19 @@ public class UIMobFormPanel extends UIPoseFormPanel<MobForm>
         });
         this.color = new UIColor((c) -> this.form.color.set(new Color().set(c))).withAlpha();
         this.paused = new UIToggle(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_PAUSED, (b) -> this.form.paused.set(b.getValue()));
-        this.slim = new UIToggle(UIKeys.FORMS_EDITOR_SLIM, (b) ->
+        this.slim = UIValues.toggle(UIKeys.FORMS_EDITOR_SLIM, () -> this.form.slim);
+        this.slim.callback = (b) ->
         {
             this.form.slim.set(b.getValue());
             this.refreshPoseEditor();
-        });
+        };
         this.slim.tooltip(UIKeys.FORMS_EDITOR_SLIM_TOOLTIP);
+        this.slim.resetContext();
+        UIValues.resettable(this.slim, () -> this.form.slim, () ->
+        {
+            this.slim.setValue(this.form.slim.get());
+            this.refreshPoseEditor();
+        });
 
         this.mobNBT = new UITextarea<>((t) ->
         {
@@ -93,7 +103,8 @@ public class UIMobFormPanel extends UIPoseFormPanel<MobForm>
         this.nbtSection.fields.add(this.mobNBT);
         this.nbtSection.setExpanded(false);
 
-        this.options.add(this.pickMob, this.pick, this.color, this.paused, this.poseEditor, this.nbtSection);
+        this.mobEditor = new UIMobEditor(null);
+        this.options.add(this.mobEditor, this.pick, this.color, this.paused, this.poseEditor);
     }
 
     @Override
@@ -101,6 +112,16 @@ public class UIMobFormPanel extends UIPoseFormPanel<MobForm>
     {
         super.startEdit(form);
 
+        this.mobEditor.removeFromParent();
+        this.mobEditor = new UIMobEditor((id, nbt) ->
+        {
+            if (this.form != form) return;
+            form.mobID.set(id);
+            form.mobNBT.set(nbt);
+            this.refreshPoseEditor();
+        }).onClose(() -> { if (this.form == form) this.refreshPoseEditor(); });
+        this.mobEditor.set(form.mobID.get(), form.mobNBT.get());
+        this.options.prepend(this.mobEditor);
         this.color.setColor(this.form.color.get().getARGBColor());
         this.paused.setValue(this.form.paused.get());
         this.mobNBT.setText(this.form.mobNBT.get());
@@ -115,7 +136,7 @@ public class UIMobFormPanel extends UIPoseFormPanel<MobForm>
         }
 
         this.options.add(this.poseEditor);
-        this.options.add(this.nbtSection);
+
         this.options.resize();
         this.refreshPoseEditor();
     }
@@ -127,7 +148,7 @@ public class UIMobFormPanel extends UIPoseFormPanel<MobForm>
             return;
         }
 
-        this.bindPose(this.form, "");
+        this.bindPose(this.form, this.form.mobID.get());
         BoneHierarchy hierarchy = FormUtilsClient.getBoneHierarchy(this.form);
 
         this.poseEditor.migratePose(hierarchy);

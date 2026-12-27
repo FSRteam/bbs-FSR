@@ -20,6 +20,7 @@ public class StructureSelection
 {
     private static BlockPos a;
     private static BlockPos b;
+    private static long revision;
 
     @Nullable
     public static BlockPos getA()
@@ -44,20 +45,33 @@ public class StructureSelection
         return a == null && b == null;
     }
 
+    public static long getRevision()
+    {
+        return revision;
+    }
+
+    private static void changed()
+    {
+        revision = revision == Long.MAX_VALUE ? 1L : revision + 1L;
+    }
+
     public static void setA(BlockPos pos)
     {
         a = pos;
+        changed();
     }
 
     public static void setB(BlockPos pos)
     {
         b = pos;
+        changed();
     }
 
     public static void clear()
     {
         a = null;
         b = null;
+        changed();
     }
 
     /** Lowest corner of the inclusive box, or null while a corner is missing. */
@@ -180,6 +194,8 @@ public class StructureSelection
             b = withAxis(b, axis, moved);
         }
 
+        changed();
+
         return true;
     }
 
@@ -193,6 +209,8 @@ public class StructureSelection
 
         a = a.relative(face, amount);
         b = b.relative(face, amount);
+
+        changed();
 
         return true;
     }

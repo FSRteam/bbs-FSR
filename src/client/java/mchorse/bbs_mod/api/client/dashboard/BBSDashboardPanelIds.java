@@ -12,7 +12,6 @@ public final class BBSDashboardPanelIds
     public static final String MODEL_EDITOR = "model_editor";
     public static final String TEXTURES = "textures";
     public static final String AUDIO = "audio";
-    public static final String GRAPH = "graph";
     public static final String PLUGINS = "plugins";
 
     /** Ordered exactly like the built-in Dashboard taskbar. */
@@ -24,7 +23,6 @@ public final class BBSDashboardPanelIds
         MODEL_EDITOR,
         TEXTURES,
         AUDIO,
-        GRAPH,
         PLUGINS
     );
 

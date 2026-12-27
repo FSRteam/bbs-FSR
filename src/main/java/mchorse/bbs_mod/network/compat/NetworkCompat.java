@@ -15,6 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,6 +41,9 @@ public final class NetworkCompat
     public static final int MAX_CLIENTBOUND_RAW_PAYLOAD_BYTES = 1024 * 1024;
     public static final ResourceLocation ADDON_BROKER_C2S = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "s15");
     public static final ResourceLocation ADDON_BROKER_S2C = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "c18");
+    public static final ResourceLocation ACTOR_TRACKING_S2C = ResourceLocation.fromNamespaceAndPath(BBSMod.MOD_ID, "actor_tracking");
+    private static final PayloadBinding ACTOR_TRACKING_BINDING = new PayloadBinding(
+        ACTOR_TRACKING_S2C, MAX_CLIENTBOUND_RAW_PAYLOAD_BYTES, "play_to_client");
     private static final Set<String> CHUNKED_PAYLOAD_IDS = Set.of(
         "s1", "s2", "s3", "s4", "s8", "s11",
         "c2", "c3", "c4", "c7", "c10", "c11"
@@ -82,6 +86,8 @@ public final class NetworkCompat
         {
             registrar.playToClient(binding.type, codec(binding), NetworkCompat::handleClientPayload);
         }
+
+        registrar.optional().playToClient(ACTOR_TRACKING_BINDING.type, codec(ACTOR_TRACKING_BINDING), NetworkCompat::handleClientPayload);
 
         logRegistrationSummary();
         logPayloadTypes("play_to_server", C2S_BINDINGS);
@@ -158,6 +164,17 @@ public final class NetworkCompat
         PacketDistributor.sendToPlayer(player, createPayload(S2C_BINDINGS, id, buf));
     }
 
+    public static boolean trySendActorTrackingMap(ServerPlayer player, FriendlyByteBuf buf)
+    {
+        if (!NetworkRegistry.hasChannel(player.connection, ACTOR_TRACKING_S2C))
+        {
+            return false;
+        }
+
+        PacketDistributor.sendToPlayer(player, new RawPayload(ACTOR_TRACKING_BINDING, copyReadableBytes(ACTOR_TRACKING_BINDING, buf)));
+        return true;
+    }
+
     public static void sendToPlayersTrackingEntity(Entity entity, ResourceLocation id, FriendlyByteBuf buf)
     {
         PacketDistributor.sendToPlayersTrackingEntity(entity, createPayload(S2C_BINDINGS, id, buf));
@@ -170,7 +187,7 @@ public final class NetworkCompat
 
     public static boolean isClientboundPayloadId(ResourceLocation id)
     {
-        return S2C_BINDINGS.containsKey(id);
+        return S2C_BINDINGS.containsKey(id) || ACTOR_TRACKING_S2C.equals(id);
     }
 
     public static FriendlyByteBuf createBuffer()

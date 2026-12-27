@@ -18,6 +18,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 
 public class FormCategories implements IWatchDogListener
@@ -33,7 +34,9 @@ public class FormCategories implements IWatchDogListener
      */
     private static final List<Function<FormCategories, FormSection>> EXTRA_SECTIONS = new ArrayList<>();
 
+    /** Compatibility alias; both APIs share the same category preferences. */
     public final VisibilityManager visibility = new VisibilityManager();
+    public final CategoryPreferences preferences = this.visibility;
 
     private List<FormSection> sections = new ArrayList<>();
     private RecentFormSection recentForms = new RecentFormSection(this);
@@ -100,8 +103,19 @@ public class FormCategories implements IWatchDogListener
         BBSMod.events.post(new RegisterFormCategoriesEvent(this::addExtraForm));
 
         this.markDirty();
-        this.visibility.read();
+        this.preferences.read();
         LOGGER.info("[bbs-form-categories] setup completed with {} category group(s)", this.getAllCategories().size());
+    }
+
+    public void refreshModels(Set<String> folders)
+    {
+        for (FormSection section : this.sections)
+        {
+            if (section instanceof ModelFormSection models)
+            {
+                folders.forEach(models::refreshModel);
+            }
+        }
     }
 
     public long getLastUpdate()

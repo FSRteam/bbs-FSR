@@ -24,9 +24,6 @@ public class UICombineTexturesOverlayPanel extends UIMessageBarOverlayPanel
     /** The default frametime, the same the animation editor starts a blank animation with. */
     public static final int DEFAULT_FRAMETIME = 2;
 
-    /** The room the name field and its gap take above the bar. */
-    private static final int NAME_HEIGHT = 25;
-
     public UITextbox name;
     public UITrackpad frametime;
     public UIButton combine;
@@ -44,9 +41,6 @@ public class UICombineTexturesOverlayPanel extends UIMessageBarOverlayPanel
 
         this.callback = callback;
 
-        /* The bar gives up the room the name field needs above it */
-        this.bar.relative(this.content).x(6).y(1F, -6 - NAME_HEIGHT).w(1F, -12).anchor(0, 1F);
-
         this.name = new UITextbox(100, null).filename();
         this.name.placeholder(UIKeys.TEXTURES_BROWSER_COMBINE_NAME);
         this.name.setText(name);
@@ -61,6 +55,14 @@ public class UICombineTexturesOverlayPanel extends UIMessageBarOverlayPanel
         this.bar.remove(this.confirm);
         this.bar.add(this.frametime, this.combine);
         this.content.add(this.name);
+    }
+
+    @Override
+    public int getContentHeight()
+    {
+        int height = super.getContentHeight();
+
+        return height < 0 ? height : height + this.name.area.h - this.name.getFlex().y.offset;
     }
 
     @Override

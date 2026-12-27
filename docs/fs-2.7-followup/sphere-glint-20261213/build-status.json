@@ -1,0 +1,55 @@
+{
+  "source_commit": "37312ed13eff7b495feea66c7c39a829b97006eb",
+  "version": "0.0.12",
+  "build_tasks": [
+    "check",
+    "build",
+    "apiCheck",
+    "jar"
+  ],
+  "build_exit": 0,
+  "game_testing_performed": false,
+  "test_sources_added": false,
+  "artifact": "build/libs/BBS_FSR_beta_v0.0.12.jar",
+  "bytes": 13086733,
+  "sha256": "e40322daee6a8958e27607777c012f1b13b5c5b6e72697ca900ff6d2b5d05673",
+  "retired_classes_absent": {
+    "UIGlintKeyframeFactory": true,
+    "GlintKeyframeFactory": true,
+    "GlintTrack": true,
+    "GlintControl": true,
+    "GlintControls": true,
+    "FormGlintRenderer": true,
+    "GlintTintVertexConsumer": true,
+    "GlintCaptureBufferSource": true,
+    "GlintRenderState": true,
+    "CubicGlintCubeRenderer": true
+  },
+  "preserved_classes": {
+    "RenderStateShardMixin": true,
+    "ArmorRenderer": true,
+    "VideoRecorder": true,
+    "RotationDragMath": true,
+    "Gizmo": true,
+    "GizmoInteraction": true,
+    "FormPbr": true
+  },
+  "packaged_resources": {
+    "assets/bbs/assets/strings/en_us.json": {
+      "matches_source": true,
+      "sha256": "06d8ffcfa92e262c3addd84403baee2f02ff39cc77b2d5329aa78d54a7e4a9f5"
+    },
+    "assets/bbs/assets/strings/zh_cn.json": {
+      "matches_source": true,
+      "sha256": "50b2c942ad57ce768638e7e9853d7c0926696fac4e1de2e1d2b17ce1accfd22e"
+    },
+    "assets/bbs/lang/zh_cn.json": {
+      "matches_source": true,
+      "sha256": "37bf55045176fa962c203d22af4947a51d2a3165da200c7090e99bfc306569ab"
+    }
+  },
+  "english_ui_keys": 2901,
+  "missing_chinese_keys": [],
+  "local_artifact": "/home/fsrsrc/fs27-followup-20261210/build/libs/BBS_FSR_beta_v0.0.12.jar",
+  "local_sha256_matches": true
+}

@@ -67,36 +67,34 @@ public class UIAudioClip <T extends AudioClip> extends UIClip<T>
         this.extendDuration = new UIIcon(Icons.RIGHTLOAD, (b) -> this.extendToMediaDuration());
         this.extendDuration.tooltip(UIKeys.CAMERA_PANELS_AUDIO_EXTEND_DURATION);
 
-        this.offset = new UITrackpad((v) -> this.clip.offset.set(v.intValue()));
+        this.offset = this.trackpad(this.clip.offset);
         this.offset.integer();
 
-        this.volume = new UISliderTrackpad((v) -> this.clip.volume.set(v.floatValue()));
+        this.volume = this.bind(new UISliderTrackpad((v) -> this.clip.volume.set(v.floatValue())), () -> this.volume.setValue(this.clip.volume.get()));
         this.volume.limit(this.clip.volume).values(0.05F, 0.01F, 0.2F).increment(0.1F).tooltip(UIKeys.CAMERA_PANELS_AUDIO_VOLUME);
     }
 
     /**
      * Stretch the clip to the end of its media, counted from the offset it starts playing at.
      */
-    private void extendToMediaDuration()
+    protected void extendToMediaDuration()
     {
         Link link = this.clip.audio.get();
-        double duration = link == null ? 0D : this.getMediaDuration(link);
+        SoundBuffer buffer = link == null ? null : BBSModClient.getSounds().get(link, true);
 
+        if (buffer != null)
+        {
+            this.applyMediaDuration(buffer.getDuration());
+        }
+    }
+
+    protected void applyMediaDuration(double duration)
+    {
         if (duration > 0D)
         {
             this.clip.duration.set((int) ((duration * 20) - this.clip.offset.get()));
             this.fillData();
         }
-    }
-
-    /**
-     * How long the picked media runs, in seconds - zero when it isn't there or isn't loaded yet.
-     */
-    protected double getMediaDuration(Link link)
-    {
-        SoundBuffer buffer = BBSModClient.getSounds().get(link, true);
-
-        return buffer == null ? 0D : buffer.getDuration();
     }
 
     protected IKey getMediaTitle()
@@ -114,14 +112,5 @@ public class UIAudioClip <T extends AudioClip> extends UIClip<T>
             UI.labelRow(UIKeys.CAMERA_PANELS_AUDIO_OFFSET, this.offset).marginTop(UIConstants.SECTION_GAP),
             UI.labelRow(UIKeys.CAMERA_PANELS_AUDIO_VOLUME, this.volume)
         ));
-    }
-
-    @Override
-    public void fillData()
-    {
-        super.fillData();
-
-        this.offset.setValue(this.clip.offset.get());
-        this.volume.setValue(this.clip.volume.get());
     }
 }

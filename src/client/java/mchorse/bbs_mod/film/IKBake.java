@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.film.replays.tracks.TrackId;
 import mchorse.bbs_mod.api.client.events.FormPoseEvents;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.RigBone;
@@ -7,9 +8,7 @@ import mchorse.bbs_mod.cubic.ik.IKControls;
 import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.cubic.render.CubicRenderer.PivotFrame;
 import mchorse.bbs_mod.cubic.render.ModelPivotFrames;
-import mchorse.bbs_mod.film.replays.FormControlKeys;
 import mchorse.bbs_mod.film.replays.FormProperties;
-import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -18,6 +17,7 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.utils.RenderFrame;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.joml.Matrices;
@@ -159,6 +159,9 @@ public class IKBake
             }
         }
 
+        /* The next render must evaluate its own frame after the scratch samples. */
+        RenderFrame.invalidate();
+
         /* Read before the bake's own keys extend it: where the replay's authored motion ends. */
         float lastKeyframe = replay.getLastKeyframeTick();
 
@@ -173,7 +176,7 @@ public class IKBake
                     continue;
                 }
 
-                KeyframeChannel<PoseTransform> channel = properties.getOrCreate(form, PerLimbService.toPoseBoneKey("", entry.getKey()));
+                KeyframeChannel<PoseTransform> channel = properties.getOrCreate(form, TrackId.bone("", entry.getKey()));
 
                 for (Keyed keyed : entry.getValue())
                 {
@@ -201,7 +204,7 @@ public class IKBake
     @SuppressWarnings("unchecked")
     private static void disableChains(FormProperties properties, ModelForm form, List<String> tips, int start, int end, float lastKeyframe)
     {
-        KeyframeChannel<IKControls> channel = properties.getOrCreate(form, FormControlKeys.toIKControlKey(""));
+        KeyframeChannel<IKControls> channel = properties.getOrCreate(form, TrackId.ikControls(""));
 
         /* The whole point of routing the switch through the film's own track: whatever the user
          * already keyed on it survives the bake. FormProperties hands back the channel it already
@@ -477,6 +480,9 @@ public class IKBake
          */
         void sample(int tick, Set<String> bones, Map<String, List<Keyed>> keys, Set<String> moved)
         {
+            /* Scratch entities advance without changing every form pose version. */
+            RenderFrame.invalidate();
+
             /* This frame's tracks, laid the way a rendered frame lays them: every replay's own
              * properties and controls first, every replay's resolved targets second. The split is
              * not cosmetic — a target anchored to another replay reads that replay's bones, so a
@@ -520,7 +526,7 @@ public class IKBake
                     }
                 }
 
-                this.renderer.solveIK(model, world, 0F);
+                this.renderer.solveIK(model, this.replay.relative.get() ? null : world, 0F);
 
                 /* The solved pivot frames, collected once and only when a BOBJ bone stretched —
                  * its share has to be brought into its own frame (see stretchTranslate). */
@@ -658,7 +664,7 @@ public class IKBake
         @SuppressWarnings("unchecked")
         private PoseTransform trackValue(String bone, int tick)
         {
-            KeyframeChannel<PoseTransform> channel = (KeyframeChannel<PoseTransform>) this.replay.properties.get(PerLimbService.toPoseBoneKey("", bone));
+            KeyframeChannel<PoseTransform> channel = (KeyframeChannel<PoseTransform>) this.replay.properties.get(TrackId.bone("", bone));
             KeyframeSegment<PoseTransform> segment = channel == null ? null : channel.find(tick);
 
             return segment == null ? new PoseTransform() : segment.createInterpolated();

@@ -148,8 +148,8 @@ public final class RenderGlState implements AutoCloseable
         GlStateManager._glUseProgram(this.program != 0 && GL20.glIsProgram(this.program) ? this.program : 0);
         int readTarget = validFramebuffer(this.readFramebuffer);
         int drawTarget = validFramebuffer(this.drawFramebuffer);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readTarget);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawTarget);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readTarget);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawTarget);
         GL11.glReadBuffer(readTarget == this.readFramebuffer ? this.readBuffer : GL11.GL_BACK);
 
         if (drawTarget == 0)

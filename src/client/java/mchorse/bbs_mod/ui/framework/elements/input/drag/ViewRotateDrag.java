@@ -38,10 +38,6 @@ public class ViewRotateDrag extends DragStrategy
 
     private float lastScreenAngle;
 
-    /** Cursor angle (radians, screen convention) at the moment the drag began —
-     *  the fixed start edge of the view sweep pie. */
-    private float grabScreenAngle;
-
     private float accumulatedDeg;
 
 
@@ -60,12 +56,6 @@ public class ViewRotateDrag extends DragStrategy
     public String editingTargetLabel()
     {
         return UIKeys.TRANSFORMS_TARGET_VIEW.get();
-    }
-
-    @Override
-    public float viewGrabScreenAngle()
-    {
-        return this.grabScreenAngle;
     }
 
     @Override
@@ -135,7 +125,6 @@ public class ViewRotateDrag extends DragStrategy
 
         this.viewLocalAxis.normalize();
         this.lastScreenAngle = RotationDragMath.screenAngle(this.screenCenter, mouseX, mouseY);
-        this.grabScreenAngle = this.lastScreenAngle;
         this.accumulatedDeg = 0F;
         this.hasStart = true;
     }

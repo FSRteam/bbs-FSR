@@ -1,0 +1,9 @@
+{
+  "code_sha": "d70006f23a7282e31516c9952cffbcbc18da608d",
+  "command": "./gradlew -Pneogradle.subsystems.decompiler.maxMemory=3072m check build apiCheck jar --no-daemon --no-parallel --max-workers=1 --console=plain",
+  "exit_code": 0,
+  "jar_bytes": 13130012,
+  "jar_sha256": "f37a438f654a4c9840ad51017909b86a3a4efaa25492967fc478196e728e366e",
+  "test_sources_added": false,
+  "test_tasks_executed": false
+}

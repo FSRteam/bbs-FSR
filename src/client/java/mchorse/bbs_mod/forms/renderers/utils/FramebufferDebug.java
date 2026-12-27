@@ -169,7 +169,18 @@ public class FramebufferDebug
     /** Everything the draw depends on, as GL and Iris really hold it right now. */
     public static void state(String tag, FormRenderingContext context)
     {
-        state(tag, context.stack);
+        if (!logging)
+        {
+            return;
+        }
+
+        log(tag, iris());
+        log(tag, framebuffers());
+        log(tag, program());
+        log(tag, glState());
+        log(tag, samplers());
+        log(tag, matrices(context));
+        log(tag, lights());
     }
 
     /** Same, for a draw site that only holds the matrix stack (the quad's own draw). */
@@ -266,7 +277,7 @@ public class FramebufferDebug
         boolean mismatch = cached instanceof Integer c && c != current;
 
         return "program real=" + current + " irisCache=" + cached + (mismatch ? " !!PROGRAM-CACHE-MISMATCH" : "")
-            + " renderSystemShader=" + (shader == null ? "null" : shader.getName());
+            + " renderSystemShader=" + (shader == null ? "null" : shader.getName() + "#" + shader.getId());
     }
 
     public static String glState()
@@ -313,6 +324,11 @@ public class FramebufferDebug
         GL13.glActiveTexture(active);
 
         return builder.toString();
+    }
+
+    public static String matrices(FormRenderingContext context)
+    {
+        return matrices(context.stack);
     }
 
     /** Where the form sits and what the programs will multiply by. */

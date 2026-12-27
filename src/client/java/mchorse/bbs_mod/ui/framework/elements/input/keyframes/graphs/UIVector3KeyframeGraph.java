@@ -7,6 +7,7 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.IInterp;
@@ -18,6 +19,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.MeshData;
 import net.minecraft.client.renderer.GameRenderer;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -113,7 +115,38 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
         
         RenderSystem.enableBlend();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferUploader.drawWithShader(builder.buildOrThrow());
+        MeshData mesh = builder.build();
+
+        if (mesh != null)
+        {
+            BufferUploader.drawWithShader(mesh);
+        }
+    }
+
+    @Override
+    public void renderTopmostKeyframes(UIContext context)
+    {
+        Matrix4f matrix = context.batcher.getContext().pose().last().pose();
+        Area area = this.keyframes.graphArea;
+
+        context.batcher.clip(area, context);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+
+        for (int axis = 0; axis < 3; axis++)
+        {
+            this.renderGraphPoints(context, builder, matrix, axis);
+        }
+
+        RenderSystem.enableBlend();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        MeshData mesh = builder.build();
+
+        if (mesh != null)
+        {
+            BufferUploader.drawWithShader(mesh);
+        }
+
+        context.batcher.unclip(context);
     }
 
     private void renderGraphLine(UIContext context, int axis, KeyframeSegment segment)
@@ -135,7 +168,7 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
 
             if (prev != null)
             {
-                this.renderInterpolation(lineBuilder, segment, prev, frame, x, axis);
+                this.renderInterpolation(lineBuilder, segment, prev, frame, x, axis, i - 1);
             }
 
             lineBuilder.add(x, y);
@@ -151,7 +184,7 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
         lineBuilder.render(context.batcher, SolidColorLineRenderer.get(Colors.COLOR.set(AXIS_COLORS[axis] | Colors.A100)));
     }
 
-    private void renderInterpolation(LineBuilder lineBuilder, KeyframeSegment segment, Keyframe prev, Keyframe frame, int x, int axis)
+    private void renderInterpolation(LineBuilder lineBuilder, KeyframeSegment segment, Keyframe prev, Keyframe frame, int x, int axis, int prevIndex)
     {
         IInterp interp = prev.getInterpolation().getInterp();
         int px = this.keyframes.toGraphX(prev.getTick());
@@ -162,15 +195,23 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
             lineBuilder.add(x, py);
             lineBuilder.push();
         }
-        else if (interp != Interpolations.LINEAR)
+        else if (interp != Interpolations.LINEAR || prev.getMotionShift() != 0F)
         {
-            float steps = 50F;
+            boolean visible = Math.max(px, x) >= this.keyframes.area.x - 20 && Math.min(px, x) <= this.keyframes.area.ex() + 20;
+
+            if (!visible)
+            {
+                return;
+            }
+
+            float steps = Math.min(50, Math.max(2, Math.abs(x - px)));
+            segment.fill(prev, frame, prevIndex);
 
             for (int j = 1; j <= steps; j++)
             {
                 float a = j / steps;
 
-                segment.setup(prev, frame, prev.getTick() + a * (frame.getTick() - prev.getTick()));
+                segment.setup(prev.getTick() + a * (frame.getTick() - prev.getTick()));
                 float interpolate = this.toGraphY(this.getValue(segment.createInterpolated(), axis));
 
                 lineBuilder.add(Lerps.lerp(px, x, a), interpolate);
@@ -226,7 +267,7 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
             int y = this.toGraphY(this.getValue(frame.getValue(), axis));
             
             boolean isPointHover = this.isNear(this.keyframes.toGraphX(frame.getTick()), y, context.mouseX, context.mouseY);
-            boolean toRemove = Window.isCtrlPressed() && isPointHover;
+            boolean toRemove = this.keyframes.isRemovingKeyframe() && isPointHover;
 
             if (this.keyframes.isSelecting())
             {
@@ -344,7 +385,7 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
             float fx = (float) this.keyframes.fromGraphX(context.mouseX) - offsetX;
             double fy = this.fromGraphY(context.mouseY) - offsetY;
 
-            if (!Window.isShiftPressed())
+            if (this.keyframes.isSnappingToTicks())
             {
                 fx = Math.round(this.keyframes.fromGraphX(context.mouseX) - offsetX);
             }
@@ -387,6 +428,12 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
     @Override
     public void setValue(Object value, boolean unmergeable)
     {
+        this.setValue(value, unmergeable, false);
+    }
+
+    @Override
+    public void setValue(Object value, boolean unmergeable, boolean fromEditor)
+    {
         Keyframe selected = this.getSelected();
 
         if (selected == null)
@@ -395,7 +442,9 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
         }
 
         IKeyframeFactory factory = selected.getFactory();
-        Vector3f keyframe = (Vector3f) factory.copy(selected.getValue());
+        Keyframe target = fromEditor && this.getAutoKeyframeTick() != null
+            ? (unmergeable ? this.getEditTarget(selected) : this.getEditTarget(selected, false)) : selected;
+        Vector3f keyframe = (Vector3f) factory.copy(target.getValue());
         
         if (value instanceof Vector3f)
         {
@@ -410,13 +459,7 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
             else if (this.draggingAxis == 2) keyframe.z = (float) val;
         }
         
-        for (UIKeyframeSheet sheet : this.getSheets())
-        {
-            if (sheet.channel.getFactory() == factory)
-            {
-                sheet.setValue(keyframe, factory.copy(selected.getValue()), unmergeable);
-            }
-        }
+        this.applyValue(factory, keyframe, selected, unmergeable, fromEditor);
     }
 
     private float getValue(Object value, int axis)
@@ -432,13 +475,13 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
     @Override
     public boolean addKeyframe(int mouseX, int mouseY)
     {
-        float tick = (float) this.keyframes.fromGraphX(mouseX);
-        UIKeyframeSheet sheet = this.sheet;
+        return this.addKeyframeAt(this.keyframes.fromGraphCursor(mouseX), mouseY);
+    }
 
-        if (!Window.isShiftPressed())
-        {
-            tick = Math.round(tick);
-        }
+    @Override
+    public boolean addKeyframeAt(float tick, int mouseY)
+    {
+        UIKeyframeSheet sheet = this.sheet;
 
         if (sheet != null)
         {

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.audio.AudioRenderer;
 import mchorse.bbs_mod.api.client.render.BBSRenderSurfaceKind;
+import mchorse.bbs_mod.api.client.events.RegisterPreviewOverlaysEvent;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
@@ -27,7 +28,6 @@ import mchorse.bbs_mod.settings.ui.UISettingsOverlayPanel;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
-import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
 import mchorse.bbs_mod.ui.film.controller.UIMotionPathContextMenu;
 import mchorse.bbs_mod.ui.film.controller.UIOnionSkinContextMenu;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
@@ -76,6 +76,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 
 public class UIFilmPreview extends UIElement
 {
@@ -86,6 +87,7 @@ public class UIFilmPreview extends UIElement
     private final UIFilmController viewController;
     private final Camera displayedCamera = new Camera();
     private final ViewNavigationGesture navigationGesture = new ViewNavigationGesture();
+    private final UIPlacementGizmo placementGizmo;
     private long lastImageNanos;
     private double observedRefreshRate;
     private UIElement viewTools;
@@ -108,6 +110,10 @@ public class UIFilmPreview extends UIElement
     /** Whether the icon bar is currently shown - see {@link #updateIconsVisibility(UIContext)} */
     private boolean iconsVisible = true;
 
+    private static final int CURSOR_SIZE = 24;
+    private final PreviewHud hud = new PreviewHud();
+    private final Area navBlock = new Area();
+
     public UIFilmPreview(UIFilmPanel filmPanel)
     {
         this(filmPanel, false);
@@ -124,6 +130,7 @@ public class UIFilmPreview extends UIElement
         this.view = view;
         this.viewController = view.isPrimary() ? filmPanel.getController() : new UIFilmController(filmPanel, false);
         this.viewController.bindPreview(this);
+        this.placementGizmo = new UIPlacementGizmo(filmPanel);
 
         this.icons = UI.row(0, 0);
         this.icons.row().resize();
@@ -131,8 +138,10 @@ public class UIFilmPreview extends UIElement
 
         /* Preview buttons */
         this.onionSkin = new UIIcon(Icons.ONION_SKIN, (b) -> this.openOnionSkin());
+        this.onionSkin.highlight(() -> this.getViewController().getOnionSkin().enabled.get(), Direction.BOTTOM);
         this.onionSkin.tooltip(UIKeys.FILM_CONTROLLER_ONION_SKIN_TITLE);
         this.motionPath = new UIIcon(Icons.CURVES, (b) -> this.openMotionPath());
+        this.motionPath.highlight(() -> this.getViewController().getMotionPath().enabled.get(), Direction.BOTTOM);
         this.motionPath.tooltip(UIKeys.FILM_CONTROLLER_MOTION_PATH_TITLE);
         this.plause = new UIIcon(() -> this.panel.isRunning() ? Icons.PAUSE : Icons.PLAY, (b) -> this.panel.togglePlayback());
         this.plause.tooltip(UIKeys.CAMERA_EDITOR_KEYS_EDITOR_PLAUSE);
@@ -204,6 +213,8 @@ public class UIFilmPreview extends UIElement
         });
         this.flight.tooltip(UIKeys.CAMERA_EDITOR_KEYS_MODES_FLIGHT);
         this.control = new UIIcon(Icons.POSE, (b) -> this.getViewController().toggleControl());
+        this.flight.highlight(() -> this.getViewController().isViewFlying(), Direction.BOTTOM);
+        this.control.highlight(() -> this.getViewController().isControlling(), Direction.BOTTOM);
         this.control.tooltip(UIKeys.FILM_CONTROLLER_KEYS_TOGGLE_CONTROL);
         this.perspective = new UIIcon(this.getViewController()::getOrbitModeIcon, (b) -> this.getViewController().toggleOrbitMode());
         this.perspective.tooltip(UIKeys.FILM_CONTROLLER_KEYS_CHANGE_CAMERA_MODE);
@@ -219,9 +230,16 @@ public class UIFilmPreview extends UIElement
             menu.action(Icons.FRUSTUM, UIKeys.FILM_CONTROLLER_KEYS_TOGGLE_ORTHO, controller.orbit.isOrtho(), controller.orbit::toggleOrtho);
         });
         this.recordReplay = new UIIcon(Icons.SPHERE, (b) -> this.getViewController().pickRecording());
+        this.recordReplay.highlight(() -> this.getViewController().isRecording(), Direction.BOTTOM);
         this.recordReplay.tooltip(UIKeys.FILM_REPLAY_RECORD);
         this.recordReplay.context((menu) ->
         {
+            menu.action(Icons.KEY, UIKeys.FILM_AUTO_KEYFRAME, BBSSettings.autoKeyframe.get(),
+                () ->
+                {
+                    BBSSettings.autoKeyframe.set(!BBSSettings.autoKeyframe.get());
+                    UIUtils.playClick();
+                });
             menu.action(Icons.DOWNLOAD, UIKeys.FILM_CONTROLLER_KEYS_TOGGLE_INSTANT_KEYFRAMES, this.getViewController().isInstantKeyframes(), () ->
             {
                 this.getViewController().toggleInstantKeyframes();
@@ -231,21 +249,8 @@ public class UIFilmPreview extends UIElement
         });
         this.recordVideo = new UIIcon(Icons.VIDEO_CAMERA, (b) ->
         {
-            if (this.panel.checkShowNoCamera())
+            if (!this.canExport())
             {
-                return;
-            }
-
-            if (!FFMpegUtils.checkFFMPEG())
-            {
-                UIMessageOverlayPanel panel = new UIMessageOverlayPanel(UIKeys.GENERAL_WARNING, UIKeys.GENERAL_FFMPEG_ERROR_DESCRIPTION);
-                UIIcon guide = new UIIcon(Icons.HELP, (bb) -> UIUtils.openWebLink(UIKeys.GENERAL_FFMPEG_ERROR_GUIDE_LINK.get()));
-
-                guide.tooltip(UIKeys.GENERAL_FFMPEG_ERROR_GUIDE, Direction.LEFT);
-                panel.icons.add(guide);
-
-                UIOverlay.addOverlay(this.getContext(), panel);
-
                 return;
             }
 
@@ -285,6 +290,7 @@ public class UIFilmPreview extends UIElement
             }
         });
         this.recordVideo.tooltip(UIKeys.CAMERA_TOOLTIPS_RECORD);
+        this.recordVideo.highlight(() -> this.panel.recorder.isRecording(), Direction.BOTTOM);
         this.recordVideo.context((menu) ->
         {
             menu.action(Icons.CAMERA, UIKeys.FILM_SCREENSHOT, () ->
@@ -338,7 +344,7 @@ public class UIFilmPreview extends UIElement
                 UISettingsOverlayPanel panel = new UISettingsOverlayPanel();
 
                 panel.showCategory("bbs", "video");
-                UIOverlay.addOverlay(this.getContext(), panel, 430, 380);
+                UIOverlay.addOverlay(this.getContext(), panel, 430, 400);
             });
 
             menu.action(Icons.VIDEO_CAMERA, UIKeys.FILM_RENDER_QUEUE, this::exportQueueFromTabs);
@@ -349,9 +355,20 @@ public class UIFilmPreview extends UIElement
             });
         });
 
-        this.icons.add(this.onionSkin, this.motionPath, this.plause, this.teleport, this.flight, this.control, this.perspective, this.recordReplay, this.recordVideo);
+        this.icons.add(this.onionSkin, this.motionPath, this.teleport, this.flight, this.plause, this.control, this.perspective, this.recordReplay, this.recordVideo);
         this.add(this.icons);
         this.setupViewTools();
+
+        for (Function<UIFilmPreview, UIElement> factory : RegisterPreviewOverlaysEvent.getOverlays())
+        {
+            this.add(factory.apply(this));
+        }
+    }
+
+    /** Register an addon layer in the shared preview factory registry. */
+    public static void registerOverlay(Function<UIFilmPreview, UIElement> factory)
+    {
+        new RegisterPreviewOverlaysEvent().register(factory);
     }
 
     private void setupViewTools()
@@ -662,6 +679,7 @@ public class UIFilmPreview extends UIElement
 
     public void cancelViewInteraction()
     {
+        this.placementGizmo.cancel();
         this.panel.cancelFlight(this);
 
         if (this.navigationGesture.isActive())
@@ -776,14 +794,22 @@ public class UIFilmPreview extends UIElement
 
     public void openMotionPath()
     {
-        this.getContext().replaceContextMenu(new UIMotionPathContextMenu(this.panel, this.getViewController().getMotionPath()));
+        this.getContext().replaceContextMenu(new UIMotionPathContextMenu(this.getViewController(), this.getViewController().getMotionPath()));
     }
 
     private void exportQueueFromTabs()
     {
+        if (this.canExport())
+        {
+            this.panel.startQueueExportFromOpenTabs();
+        }
+    }
+
+    private boolean canExport()
+    {
         if (this.panel.checkShowNoCamera())
         {
-            return;
+            return false;
         }
 
         if (!FFMpegUtils.checkFFMPEG())
@@ -796,10 +822,10 @@ public class UIFilmPreview extends UIElement
 
             UIOverlay.addOverlay(this.getContext(), panel);
 
-            return;
+            return false;
         }
 
-        this.panel.startQueueExportFromOpenTabs();
+        return true;
     }
 
     private void renderAudio()
@@ -858,6 +884,12 @@ public class UIFilmPreview extends UIElement
         {
             this.panel.activatePreview(this);
             this.requestRefresh();
+
+            if (this.getViewController().picker.pickTarget(context))
+            {
+                return true;
+            }
+
             ViewNavigationState navigation = this.view.getNavigation();
             boolean cameraView = navigation.isInCameraView();
 
@@ -876,7 +908,8 @@ public class UIFilmPreview extends UIElement
                 this,
                 () ->
                 {
-                    handled[0] = this.getViewController().orbitGizmo.mouseClicked(context, area)
+                    handled[0] = this.getViewController().orbitGizmo.mouseClickedInBlock(context, this.navBlock)
+                        || this.placementGizmo.mouseClicked(context, area)
                         || this.getViewController().clickViewport(context);
                 }
             );
@@ -911,7 +944,8 @@ public class UIFilmPreview extends UIElement
             return true;
         }
 
-        boolean handled = this.getViewController().releaseViewportGesture(context);
+        boolean handled = this.placementGizmo.mouseReleased(context)
+            || this.getViewController().releaseViewportGesture(context);
 
         if (handled)
         {
@@ -925,6 +959,11 @@ public class UIFilmPreview extends UIElement
     @Override
     protected void subMouseCanceled(UIContext context)
     {
+        if (context.mouseButton == 0)
+        {
+            this.placementGizmo.cancel();
+        }
+
         /* The preview owns the captured press in the UI tree, while orbit and
          * gizmo state live on the sibling controller. Cancellation must reach
          * that controller without synthesizing a committing release. The
@@ -1075,7 +1114,17 @@ public class UIFilmPreview extends UIElement
             }
         }
 
-        if (!this.getViewController().orbitGizmo.isActive())
+        this.updateIconsVisibility(context);
+        this.hud.begin(area);
+        this.hud.reserve(PreviewHud.Anchor.BOTTOM_CENTER, area.ey() - this.icons.area.y);
+        this.hud.reserve(PreviewHud.Anchor.TOP_LEFT, this.viewTools.area.ey() - area.y);
+        this.hud.reserve(PreviewHud.Anchor.TOP_RIGHT, this.viewTools.area.ey() - area.y);
+
+        boolean ball = this.getViewController().orbitGizmo.isActive();
+        int navSize = ball ? this.getViewController().orbitGizmo.getSize() : CURSOR_SIZE;
+        this.navBlock.copy(this.hud.push(PreviewHud.Anchor.BOTTOM_LEFT, navSize, navSize));
+
+        if (!ball)
         {
             this.renderCursor(context);
         }
@@ -1119,7 +1168,9 @@ public class UIFilmPreview extends UIElement
             context.batcher.outline(area.x, area.y, area.ex(), area.ey(), BBSSettings.mutedTextColor());
         }
 
-        this.getViewController().renderHUD(context, area);
+        this.placementGizmo.render(context, area);
+
+        this.getViewController().renderHUD(context, this.hud, this.navBlock);
         this.renderViewStatus(context);
 
         if (this.panel.replayEditor.isVisible() && BBSSettings.audioWaveformVisibleInPreview.get())
@@ -1151,8 +1202,6 @@ public class UIFilmPreview extends UIElement
             }
         }
 
-        this.updateIconsVisibility(context);
-
         if (this.iconsVisible)
         {
             Area a = this.icons.area;
@@ -1161,21 +1210,22 @@ public class UIFilmPreview extends UIElement
             int barShade = BBSSettings.color(BBSSettings.chromeSurface(), Colors.A50);
             context.batcher.gradientVBox(a.x, a.y, a.ex(), a.ey(), 0, barShade);
 
-            if (this.getViewController().isViewFlying()) UIDashboardPanels.renderHighlight(context.batcher, this.flight.area, Direction.BOTTOM);
-            if (this.getViewController().isControlling()) UIDashboardPanels.renderHighlight(context.batcher, this.control.area, Direction.BOTTOM);
-            if (this.getViewController().isRecording()) UIDashboardPanels.renderHighlight(context.batcher, this.recordReplay.area, Direction.BOTTOM);
-            if (this.panel.recorder.isRecording()) UIDashboardPanels.renderHighlight(context.batcher, this.recordVideo.area, Direction.BOTTOM);
-            if (this.getViewController().getOnionSkin().enabled.get()) UIDashboardPanels.renderHighlight(context.batcher, this.onionSkin.area, Direction.BOTTOM);
-            if (this.getViewController().getMotionPath().enabled.get()) UIDashboardPanels.renderHighlight(context.batcher, this.motionPath.area, Direction.BOTTOM);
-            if (this.getViewController().isControlling())
-            {
-                String s = UIKeys.FILM_CONTROLLER_CONTROL_MODE_TOOLTIP.format(KeyCodes.getName(Keys.FILM_CONTROLLER_TOGGLE_CONTROL.getMainKey())).get();
-                int w = context.batcher.getFont().getWidth(s);
-                int height = context.batcher.getFont().getHeight();
-
-                context.batcher.textCard(s, a.mx(w), a.y - height - 5);
-            }
         }
+
+        if (this.getViewController().isControlling())
+        {
+            String hint = UIKeys.FILM_CONTROLLER_CONTROL_MODE_TOOLTIP.format(KeyCodes.getName(Keys.FILM_CONTROLLER_TOGGLE_CONTROL.getMainKey())).get();
+
+            this.hud.label(context, PreviewHud.Anchor.BOTTOM_CENTER, hint, BBSSettings.textColor(), Colors.A50);
+        }
+        else if (this.panel.dashboard.orbitUI.isFreeLook())
+        {
+            String hint = UIKeys.FILM_CONTROLLER_FREE_LOOK_TOOLTIP.format(KeyCodes.getName(Keys.FLIGHT.getMainKey())).get();
+
+            this.hud.label(context, PreviewHud.Anchor.BOTTOM_CENTER, hint, BBSSettings.textColor(), Colors.A50);
+        }
+
+        this.hud.flush(context);
 
         this.cameraToggle.active(this.view.getNavigation().isInCameraView());
         this.cameraToggle.tooltip(this.view.getNavigation().isInCameraView() ? UIKeys.FILM_VIEW_EXIT_CAMERA : UIKeys.FILM_VIEW_CAMERA);
@@ -1211,7 +1261,7 @@ public class UIFilmPreview extends UIElement
                 name = UIKeys.FILM_VIEW_MISSING_CAMERA.get();
             }
 
-            context.batcher.textCard(name, this.area.x + 6, this.viewTools.area.ey() + 3, BBSSettings.textColor(), Colors.A50);
+            this.hud.label(context, PreviewHud.Anchor.TOP_LEFT, name, BBSSettings.textColor(), Colors.A50);
         }
 
         if (state != null)
@@ -1256,12 +1306,12 @@ public class UIFilmPreview extends UIElement
                     color = BBSSettings.warningColor();
                 }
 
-                context.batcher.textCard(detail, this.area.x + 6, this.icons.area.y - 23, BBSSettings.mutedTextColor(), Colors.A50);
+                this.hud.label(context, PreviewHud.Anchor.BOTTOM_LEFT, detail, BBSSettings.mutedTextColor(), Colors.A50);
             }
 
             Throwable failure = state.getFailure();
 
-            if (failure == null)
+            if (failure == null && BBSRendering.isIrisLoaded())
             {
                 failure = IrisViewBackend.failure(this.view.getId());
             }
@@ -1272,16 +1322,31 @@ public class UIFilmPreview extends UIElement
             }
             else
             {
-                IKey shaderStatus = IrisViewBackend.shadersActive(this.view.getId()) ? UIKeys.FILM_VIEW_SHADERS_ACTIVE
-                    : this.view.isShadersEnabled() && !IrisViewBackend.isShaderPackAvailable()
-                        ? UIKeys.FILM_VIEW_NO_SHADER_PACK : UIKeys.FILM_VIEW_BASIC_LIGHTING;
+                IKey shaderStatus = this.getShaderStatusLabel();
                 IKey shaderAction = this.view.isShadersEnabled() ? UIKeys.FILM_VIEW_SHADERS_OFF : UIKeys.FILM_VIEW_SHADERS_ON;
 
                 this.shaders.tooltip(UIKeys.FILM_VIEW_SHADER_STATUS.format(shaderStatus.get(), shaderAction.get()));
             }
         }
 
-        context.batcher.textCard(status, this.area.x + 6, this.icons.area.y - 36, color, Colors.A50);
+        this.hud.label(context, PreviewHud.Anchor.BOTTOM_LEFT, status, color, Colors.A50);
+    }
+
+    private IKey getShaderStatusLabel()
+    {
+        if (!BBSRendering.isIrisLoaded())
+        {
+            return UIKeys.FILM_VIEW_BASIC_LIGHTING;
+        }
+
+        if (IrisViewBackend.shadersActive(this.view.getId()))
+        {
+            return UIKeys.FILM_VIEW_SHADERS_ACTIVE;
+        }
+
+        return this.view.isShadersEnabled() && !IrisViewBackend.isShaderPackAvailable()
+            ? UIKeys.FILM_VIEW_NO_SHADER_PACK
+            : UIKeys.FILM_VIEW_BASIC_LIGHTING;
     }
 
     private void renderCursor(UIContext context)
@@ -1292,7 +1357,7 @@ public class UIFilmPreview extends UIElement
         stack.pushMatrix();
 
         stack.mul(context.batcher.getContext().pose().last().pose());
-        stack.translate(area.x + 16, area.ey() - 12, 0F);
+        stack.translate(this.navBlock.mx(), this.navBlock.my(), 0F);
         stack.rotate(Axis.XN.rotation(camera.rotation.x));
         stack.rotate(Axis.YP.rotation(camera.rotation.y));
         stack.scale(-1F, -1F, -1F);

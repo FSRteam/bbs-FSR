@@ -59,7 +59,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         this.renderModel(BBSShaders::getModel,
             stack,
             OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, Colors.WHITE,
-            context.getTransition(), false, true
+            context.getTransition(), false
         );
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
 
@@ -76,18 +76,21 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             shading = true;
         }
 
-        VertexFormat format = shading ? DefaultVertexFormat.NEW_ENTITY : DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR;
+        VertexFormat format = shading ? DefaultVertexFormat.NEW_ENTITY : DefaultVertexFormat.POSITION_TEX_COLOR;
+        Supplier<ShaderInstance> normal = shading && !BBSRendering.isIrisShadersEnabled()
+            ? BBSShaders::getModel
+            : (shading ? GameRenderer::getRendertypeEntityTranslucentShader : GameRenderer::getPositionTexColorShader);
         Supplier<ShaderInstance> shader = this.getShader(context,
-            shading ? GameRenderer::getRendertypeEntityTranslucentShader : GameRenderer::getPositionColorTexLightmapShader,
+            normal,
             shading ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram
         );
 
         this.renderModel(shader, context.stack, context.overlay, context.light, context.color,
-            context.getTransition(), context.canDeferWorldTranslucency(), !context.isPicking());
+            context.getTransition(), context.canDeferWorldTranslucency());
     }
 
     private void renderModel(Supplier<ShaderInstance> shader, PoseStack matrices, int overlay, int light,
-        int overlayColor, float transition, boolean defer, boolean renderGlint)
+        int overlayColor, float transition, boolean defer)
     {
         Link texture = this.form.texture.get();
         ModelVAO data = BBSModClient.getTextures().getExtruder().get(texture);
@@ -170,10 +173,6 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                     ModelVAORenderer.render(finalShader, data, matrices, r, g, b, a, light, overlay);
                 }
 
-                if (renderGlint)
-                {
-                    FormGlintRenderer.render(this.form, data, modelView, normalMat, light, overlay);
-                }
             }
             finally
             {

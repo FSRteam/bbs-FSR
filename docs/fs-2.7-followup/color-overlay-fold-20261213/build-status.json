@@ -1,0 +1,13 @@
+{
+  "code_sha": "6857409a8a8d3e67b1a8a477e909a7e9d7209880",
+  "version": "0.0.12",
+  "command": "./gradlew -Pneogradle.subsystems.decompiler.maxMemory=3072m check build apiCheck jar --no-daemon --no-parallel --max-workers=1 --console=plain",
+  "exit_code": 0,
+  "api_check": "executed and passed",
+  "jar_name": "BBS_FSR_beta_v0.0.12.jar",
+  "jar_bytes": 13131074,
+  "jar_sha256": "82ed2fa7dd573624b1f8b6a5c90c488c438e650d147fb239881fd87c68accb38",
+  "test_sources_added": false,
+  "test_tasks_executed": false,
+  "game_testing_performed": false
+}

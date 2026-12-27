@@ -1,7 +1,8 @@
 package mchorse.bbs_mod.ui.forms.editors.states.keyframes;
 
 import mchorse.bbs_mod.camera.utils.TimeUtils;
-import mchorse.bbs_mod.ui.film.UIClips;
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.ui.framework.elements.utils.UITimelineCanvas;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
@@ -42,6 +43,13 @@ public class UIAnimationStateKeyframes extends UIKeyframes
     public float getPlayheadTick(UIContext context)
     {
         return this.editor == null ? 0F : this.editor.getTimelineCursor(context.getTransition());
+    }
+
+    @Override
+    public Float getAutoKeyframeTick()
+    {
+        return this.editor != null && BBSSettings.autoKeyframe != null && BBSSettings.autoKeyframe.get()
+            ? this.getOffset() : null;
     }
 
     @Override
@@ -89,7 +97,7 @@ public class UIAnimationStateKeyframes extends UIKeyframes
             String label = TimeUtils.formatCursorTime(cursor) + "/" + TimeUtils.formatTime(this.getDuration());
 
             context.batcher.clip(this.graphArea, context);
-            UIClips.renderCursor(context, label, this.area, cx - 1);
+            UITimelineCanvas.renderCursor(context, label, this.area, cx - 1);
             context.batcher.unclip(context);
         }
 

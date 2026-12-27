@@ -4,11 +4,12 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.FormTranslucentQueue;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.renderers.utils.FormColorBlend;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.forms.renderers.utils.FormOverlay;
+import mchorse.bbs_mod.forms.renderers.utils.FramebufferDebug;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -32,10 +33,11 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+import org.lwjgl.opengl.GL13;
 
 import java.util.function.Supplier;
 
-public class BillboardFormRenderer extends FormRenderer<BillboardForm>
+public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer<T>
 {
     private static final Quad quad = new Quad();
     private static final Quad uvQuad = new Quad();
@@ -43,9 +45,8 @@ public class BillboardFormRenderer extends FormRenderer<BillboardForm>
     private static final Matrix4f matrix = new Matrix4f();
 
     private final Color renderColor = new Color();
-    private final PoseStack glintStack = new PoseStack();
 
-    public BillboardFormRenderer(BillboardForm form)
+    public BillboardFormRenderer(T form)
     {
         super(form);
     }
@@ -70,7 +71,7 @@ public class BillboardFormRenderer extends FormRenderer<BillboardForm>
         this.renderModel(format, GameRenderer::getRendertypeEntityTranslucentShader,
             stack,
             OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, Colors.WHITE,
-            context.getTransition(), false, true
+            context.getTransition(), false
         );
 
         stack.popPose();
@@ -86,27 +87,32 @@ public class BillboardFormRenderer extends FormRenderer<BillboardForm>
             shading = true;
         }
 
-        VertexFormat format = shading ? DefaultVertexFormat.NEW_ENTITY : DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR;
+        VertexFormat format = shading ? DefaultVertexFormat.NEW_ENTITY : DefaultVertexFormat.POSITION_TEX_COLOR;
         Supplier<ShaderInstance> shader = this.getShader(context,
-            shading ? GameRenderer::getRendertypeEntityTranslucentShader : GameRenderer::getPositionColorTexLightmapShader,
+            shading ? GameRenderer::getRendertypeEntityTranslucentShader : GameRenderer::getPositionTexColorShader,
             shading ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram
         );
 
         this.renderModel(format, shader, context.stack, context.overlay, context.light, context.color,
-            context.getTransition(), !context.isPicking(), !context.isPicking());
+            context.getTransition(), !context.isPicking());
+    }
+
+    protected Texture getTexture()
+    {
+        Link link = this.form.texture.get();
+
+        return link == null ? null : BBSModClient.getTextures().getTexture(link);
     }
 
     private void renderModel(VertexFormat format, Supplier<ShaderInstance> shader, PoseStack matrices, int overlay,
-        int light, int overlayColor, float transition, boolean defer, boolean renderGlint)
+        int light, int overlayColor, float transition, boolean defer)
     {
-        Link t = this.form.texture.get();
+        Texture texture = this.getTexture();
 
-        if (t == null)
+        if (texture == null)
         {
             return;
         }
-
-        Texture texture = BBSModClient.getTextures().getTexture(t);
 
         float w = texture.width;
         float h = texture.height;
@@ -170,11 +176,11 @@ public class BillboardFormRenderer extends FormRenderer<BillboardForm>
             uvQuad.transform(matrix);
         }
 
-        this.renderQuad(format, texture, shader, matrices, overlay, light, overlayColor, transition, defer, renderGlint);
+        this.renderQuad(format, texture, shader, matrices, overlay, light, overlayColor, transition, defer);
     }
 
     private void renderQuad(VertexFormat format, Texture texture, Supplier<ShaderInstance> shader, PoseStack matrices,
-        int overlay, int light, int overlayColor, float transition, boolean defer, boolean renderGlint)
+        int overlay, int light, int overlayColor, float transition, boolean defer)
     {
         BufferBuilder builder;
         Color color = this.renderColor.set(overlayColor, true);
@@ -192,88 +198,91 @@ public class BillboardFormRenderer extends FormRenderer<BillboardForm>
 
         gameRenderer.lightTexture().turnOnLightLayer();
         gameRenderer.overlayTexture().setupOverlayColor();
-
-        BBSModClient.getTextures().bindTexture(texture);
-        RenderSystem.setShader(shader);
-
-        texture.bind();
-        texture.setFilterMipmap(this.form.linear.get(), this.form.mipmap.get());
-        builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, format);
-
-        this.fillQuad(format, builder, matrix, color, overlay, light, normal);
-
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.enableBlend();
-        boolean linear = this.form.linear.get();
-        boolean mipmap = this.form.mipmap.get();
-        boolean translucent = texture.hasTranslucency() || color.a < 1F || linear || mipmap;
-
-        if (defer && translucent && FormTranslucentQueue.isActive())
+        Color formOverlay = format == DefaultVertexFormat.NEW_ENTITY && overlay == OverlayTexture.NO_OVERLAY
+            ? this.form.overlayColor.get() : null;
+        if (formOverlay != null && formOverlay.a <= 0F) formOverlay = null;
+        Color previousActiveOverlay = FormOverlay.setActive(formOverlay);
+        int previousOverlayTexture = formOverlay == null ? -1 : FormOverlay.bind(formOverlay);
+        if (formOverlay != null) overlay = 0;
+        try
         {
-            VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-            buffer.bind();
-            buffer.upload(builder.buildOrThrow());
-            VertexBuffer.unbind();
 
-            ShaderInstance capturedShader = RenderSystem.getShader();
-            Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix());
-            Vector3f origin = modelView.transformPosition(matrix.getTranslation(new Vector3f()));
-            Vector3f planeNormal = FormTranslucentQueue.quadPlaneNormal(modelView, matrix);
+            BBSModClient.getTextures().bindTexture(texture);
+            RenderSystem.setShader(shader);
 
-            FormTranslucentQueue.add(new FormTranslucentQueue.VertexBufferCommand(buffer,
-                () -> capturedShader, texture, modelView, null, origin, planeNormal, true,
-                () -> texture.setFilterMipmap(linear, mipmap),
-                () -> texture.setFilterMipmap(false, false)));
+            if (FramebufferDebug.inside())
+            {
+                FramebufferDebug.log("billboard", "shader=" + FramebufferDebug.shader(RenderSystem.getShader())
+                    + " shaded=" + (format == DefaultVertexFormat.NEW_ENTITY)
+                    + " texture=" + texture.id + "/translucent=" + texture.hasTranslucency() + " alpha=" + color.a
+                    + " light=" + light + " overlayActive=" + (formOverlay != null) + " defer=" + defer
+                    + " | " + FramebufferDebug.bindings());
+            }
+
+            RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+            RenderSystem.bindTexture(texture.id);
+            texture.setFilterMipmap(this.form.linear.get(), this.form.mipmap.get());
+            builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, format);
+
+            this.fillQuad(format, builder, matrix, color, overlay, light, normal);
+
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.enableBlend();
+            boolean linear = this.form.linear.get();
+            boolean mipmap = this.form.mipmap.get();
+            boolean translucent = texture.hasTranslucency() || color.a < 1F || linear || mipmap;
+
+            if (defer && translucent && FormTranslucentQueue.isActive())
+            {
+                VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+                buffer.bind();
+                buffer.upload(builder.buildOrThrow());
+                VertexBuffer.unbind();
+
+                ShaderInstance capturedShader = RenderSystem.getShader();
+                Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix());
+                Vector3f origin = modelView.transformPosition(matrix.getTranslation(new Vector3f()));
+                Vector3f planeNormal = FormTranslucentQueue.quadPlaneNormal(modelView, matrix);
+
+                FormTranslucentQueue.add(new FormTranslucentQueue.VertexBufferCommand(buffer,
+                    () -> capturedShader, texture, modelView, null, origin, planeNormal, true,
+                    () ->
+                    {
+                        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+                        RenderSystem.bindTexture(texture.id);
+                        texture.setFilterMipmap(linear, mipmap);
+                    },
+                    () ->
+                    {
+                        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+                        RenderSystem.bindTexture(texture.id);
+                        texture.setFilterMipmap(false, false);
+                    }));
+            }
+            else
+            {
+                BufferUploader.drawWithShader(builder.buildOrThrow());
+            }
+
+            if (FramebufferDebug.inside())
+            {
+                FramebufferDebug.log("billboard", "after draw | " + FramebufferDebug.bindings());
+                FramebufferDebug.log("billboard", "after draw | " + FramebufferDebug.glState());
+                FramebufferDebug.log("billboard", "after draw | " + FramebufferDebug.samplers());
+            }
+
+            RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+            RenderSystem.bindTexture(texture.id);
+            texture.setFilterMipmap(false, false);
+
         }
-        else
+        finally
         {
-            BufferUploader.drawWithShader(builder.buildOrThrow());
+            FormOverlay.restoreActive(previousActiveOverlay);
+            if (previousOverlayTexture != -1) FormOverlay.unbind(previousOverlayTexture);
+            gameRenderer.lightTexture().turnOffLightLayer();
+            gameRenderer.overlayTexture().teardownOverlayColor();
         }
-
-        if (renderGlint)
-        {
-            this.renderGlint(format, matrix, overlay, light, normal);
-        }
-
-        texture.setFilterMipmap(false, false);
-
-        gameRenderer.lightTexture().turnOffLightLayer();
-        gameRenderer.overlayTexture().teardownOverlayColor();
-    }
-
-    /**
-     * Draws the form's glint over the quad, reusing the same geometry with the glint's own
-     * color and shader.
-     *
-     * <p>Only possible while shading is on: the glint shader reads normals, which the
-     * unshaded vertex format doesn't carry.</p>
-     */
-    private void renderGlint(VertexFormat format, Matrix4f matrix, int overlay, int light, PoseStack.Pose normal)
-    {
-        int mode = this.form.glintMode.get();
-
-        if (mode == Form.GLINT_OFF || format != DefaultVertexFormat.NEW_ENTITY)
-        {
-            return;
-        }
-
-        /* Billboard vertices are transformed on the CPU as they enter the buffer. Compose
-         * the layer transform into that local matrix before emission; applying it in the
-         * shader would rotate camera-relative coordinates around the camera/world origin. */
-        this.glintStack.setIdentity();
-        this.glintStack.last().pose().set(matrix);
-        this.glintStack.last().normal().set(normal.normal());
-        MatrixStackUtils.applyTransform(this.glintStack, this.form.glintTransform.get());
-
-        BufferBuilder glintBuilder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
-        Color color = this.form.glintColor.get();
-
-        this.fillQuad(DefaultVertexFormat.NEW_ENTITY, glintBuilder, this.glintStack.last().pose(), color, overlay, light, this.glintStack.last());
-
-        Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix());
-        Vector3f origin = modelView.transformPosition(this.glintStack.last().pose().getTranslation(new Vector3f()));
-
-        FormGlintRenderer.renderMesh(this.form, glintBuilder.buildOrThrow(), origin);
     }
 
     /** Both faces of the billboard, wound so each is visible from its own side. */
@@ -300,9 +309,9 @@ public class BillboardFormRenderer extends FormRenderer<BillboardForm>
 
     private void fill(VertexFormat format, VertexConsumer consumer, Matrix4f matrix, float x, float y, Color color, float u, float v, int overlay, int light, PoseStack.Pose normal, float nz)
     {
-        if (format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR)
+        if (format == DefaultVertexFormat.POSITION_TEX_COLOR)
         {
-            consumer.addVertex(matrix, x, y, 0F).setUv(u, v).setLight(light).setColor(color.r, color.g, color.b, color.a);
+            consumer.addVertex(matrix, x, y, 0F).setUv(u, v).setColor(color.r, color.g, color.b, color.a);
             return;
         }
 

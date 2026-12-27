@@ -6,6 +6,7 @@ import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.graphics.texture.AnimatedTexture;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.texture.TextureManager;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.dashboard.textures.data.Document;
 import mchorse.bbs_mod.ui.dashboard.textures.data.TextureAnimation;
@@ -31,6 +32,7 @@ public class UIModelPreviewPanel extends UIElement
 
     /* For an animated texture: its images cut from the strip the way the game cuts them, rebuilt when the document changes */
     private AnimatedTexture animated;
+    private Document animatedDocument;
     private int animatedRevision = -1;
 
     public UIModelPreviewPanel(UITexturePainter painter)
@@ -57,6 +59,12 @@ public class UIModelPreviewPanel extends UIElement
         this.form.model.set(model);
     }
 
+    /** The model on show, so the picker can open at it. */
+    public String getModel()
+    {
+        return this.form.model.get();
+    }
+
     @Override
     public void render(UIContext context)
     {
@@ -64,6 +72,7 @@ public class UIModelPreviewPanel extends UIElement
 
         UITextureEditor editor = this.painter.getCurrentEditor();
         Document document = editor == null ? null : editor.getDocument();
+        TextureManager textures = BBSModClient.getTextures();
 
         /* The model shows the frame the canvas shows — the editor's clock, not the game's: click
          * a frame and the model wears it; play, and the two run together */
@@ -73,7 +82,7 @@ public class UIModelPreviewPanel extends UIElement
 
         if (frame != null)
         {
-            BBSModClient.getTextures().textures.put(this.fakeLink, frame);
+            textures.textures.put(this.fakeLink, frame);
         }
         else
         {
@@ -83,11 +92,11 @@ public class UIModelPreviewPanel extends UIElement
 
             if (temporary != null)
             {
-                BBSModClient.getTextures().textures.put(this.fakeLink, temporary);
+                textures.textures.put(this.fakeLink, temporary);
             }
             else
             {
-                BBSModClient.getTextures().textures.remove(this.fakeLink);
+                textures.textures.remove(this.fakeLink);
             }
         }
 
@@ -118,9 +127,14 @@ public class UIModelPreviewPanel extends UIElement
      */
     private boolean updateAnimated(UITextureEditor editor, Document document)
     {
-        if (this.animated != null && this.animatedRevision == document.revision && !this.animated.textures.isEmpty() && this.animated.textures.get(0).isValid())
+        if (this.animated != null && this.animatedDocument == document && this.animatedRevision == document.revision && !this.animated.textures.isEmpty() && this.animated.textures.get(0).isValid())
         {
-            return true;
+            Texture frame = this.frameOnShow(editor, document);
+
+            if (frame == null || frame.isValid())
+            {
+                return true;
+            }
         }
 
         Pixels flat = editor.flattenLayers();
@@ -137,6 +151,7 @@ public class UIModelPreviewPanel extends UIElement
             String mcmeta = DataToString.toString(document.animation.toMcmeta(document.width, document.height), true);
 
             this.animated = AnimatedTexture.load(new ByteArrayInputStream(mcmeta.getBytes(StandardCharsets.UTF_8)), flat);
+            this.animatedDocument = document;
             this.animatedRevision = document.revision;
         }
         catch (Exception e)
@@ -161,6 +176,7 @@ public class UIModelPreviewPanel extends UIElement
             this.animated = null;
         }
 
+        this.animatedDocument = null;
         this.animatedRevision = -1;
     }
 

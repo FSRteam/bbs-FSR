@@ -23,15 +23,15 @@ public class UIShapeKeys extends UIElement
 
     public UIShapeKeys()
     {
-        this.list = new UIStringList((l) -> this.pick(l.get(0), false));
-        this.list.background().h(this.list.scroll.scrollItemSize * 6);
+        this.list = new UIStringList((l) -> this.pick(l.isEmpty() ? null : l.get(0), false));
+        this.list.multi().background().h(this.list.scroll.scrollItemSize * 6);
         this.list.cancelScrollEdge();
         this.list.context(() -> new UIDataContextMenu(ShapeKeysManager.INSTANCE, group, () -> this.shapeKeys.toData(), (data) ->
         {
             String current = this.list.getCurrentFirst();
 
             this.changedShapeKeys(() -> this.shapeKeys.fromData(data));
-            this.pick(current, true);
+            this.pick(current, false);
         }).tooltips("_CopyShapeKeys",
             UIKeys.SHAPE_KEYS_CONTEXT_COPY,
             UIKeys.SHAPE_KEYS_CONTEXT_PASTE,
@@ -74,14 +74,31 @@ public class UIShapeKeys extends UIElement
         }
     }
 
+    public ShapeKeys getShapeKeys()
+    {
+        return this.shapeKeys;
+    }
+
+    public void updateShapeKeys(ShapeKeys shapeKeys)
+    {
+        this.shapeKeys = shapeKeys;
+        String current = this.list.getCurrentFirst();
+
+        if (current != null) this.pick(current, false);
+    }
+
     protected void setValue(float v)
     {
-        this.shapeKeys.shapeKeys.put(this.list.getCurrentFirst(), v);
+        for (String key : this.list.getCurrent())
+        {
+            this.shapeKeys.shapeKeys.put(key, v);
+        }
     }
 
     private void pick(String key, boolean select)
     {
-        this.value.setValue(this.shapeKeys.shapeKeys.computeIfAbsent(key, (k) -> 0F));
+        this.value.setEnabled(key != null);
+        this.value.setValue(key == null ? 0F : this.shapeKeys.shapeKeys.getOrDefault(key, 0F));
 
         if (select)
         {

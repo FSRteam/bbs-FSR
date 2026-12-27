@@ -1,14 +1,17 @@
 package mchorse.bbs_mod.ui.film.controller;
 
+import mchorse.bbs_mod.utils.profiler.BBSProfiler;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.FilmControllerContext;
+import mchorse.bbs_mod.film.FilmTarget;
 import mchorse.bbs_mod.film.FilmEntityRenderer;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.utils.RenderFrame;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
 import mchorse.bbs_mod.utils.CollectionUtils;
@@ -29,6 +32,7 @@ public class FilmEditorController extends BaseFilmController
     public UIFilmController controller;
 
     private int lastTick;
+    private boolean fractionalPreview;
 
     public FilmEditorController(Film film, UIFilmController controller)
     {
@@ -110,7 +114,8 @@ public class FilmEditorController extends BaseFilmController
             entity.setPrevBodyYaw(entity.getBodyYaw());
             entity.setPrevPitch(entity.getPitch());
 
-            int diff = Math.abs(this.lastTick - ticks);
+            /* A backward seek has no intermediate ticks to replay. */
+            int diff = ticks - this.lastTick;
 
             while (diff > 0)
             {
@@ -130,9 +135,45 @@ public class FilmEditorController extends BaseFilmController
     protected float getTransition(IEntity entity, float transition)
     {
         boolean current = this.isCurrent(entity) && this.controller.isControlling();
-        float delta = !this.controller.isPlaying() && !current ? 0F : transition;
 
-        return delta;
+        if (current || this.controller.isPlaying())
+        {
+            return this.controller.panel.isRunning() ? this.controller.panel.getRunner().getTransition(transition) : transition;
+        }
+
+        return this.controller.panel.getRunner().getTransition(0F);
+    }
+
+    @Override
+    public void startRenderFrame(float transition)
+    {
+        boolean fractional = this.controller.panel.getRunner().getTransition(0F) != 0F;
+
+        if (this.film != null && !this.controller.isPlaying() && (fractional || this.fractionalPreview))
+        {
+            for (int i = 0; i < this.film.replays.getList().size(); i++)
+            {
+                Replay replay = this.film.replays.getList().get(i);
+                IEntity entity = this.entities.get(replay.getId());
+
+                if (entity != null && entity != this.controller.getControlled() && this.canUpdate(i, replay, entity, UpdateMode.PROPERTIES))
+                {
+                    float tick = replay.getTick(this.getTick()) + this.getTransition(entity, transition);
+
+                    replay.keyframes.apply(tick, entity);
+                    entity.setPrevX(entity.getX());
+                    entity.setPrevY(entity.getY());
+                    entity.setPrevZ(entity.getZ());
+                    entity.setPrevYaw(entity.getYaw());
+                    entity.setPrevHeadYaw(entity.getHeadYaw());
+                    entity.setPrevBodyYaw(entity.getBodyYaw());
+                    entity.setPrevPitch(entity.getPitch());
+                }
+            }
+        }
+
+        this.fractionalPreview = fractional;
+        super.startRenderFrame(transition);
     }
 
     @Override
@@ -188,10 +229,11 @@ public class FilmEditorController extends BaseFilmController
                     this.renderOnion(replay, pose.getKeyframes().indexOf(segment.a), -1, pose, onionSkin.preColor.get(), onionSkin.preFrames.get(), context, isPlaying, entity);
                     this.renderOnion(replay, pose.getKeyframes().indexOf(segment.b), 1, pose, onionSkin.postColor.get(), onionSkin.postFrames.get(), context, isPlaying, entity);
 
-                    replay.keyframes.apply(ticks, entity);
                     float tick = ticks + this.getTransition(entity, context.tickDelta());
+                    replay.keyframes.apply(isPlaying ? ticks : tick, entity);
                     Form form = entity.getForm();
                     replay.properties.applyProperties(form, tick);
+                    RenderFrame.invalidate();
 
                     if (!isPlaying)
                     {
@@ -210,31 +252,42 @@ public class FilmEditorController extends BaseFilmController
 
     private void renderOnion(Replay replay, int index, int direction, KeyframeChannel<?> pose, int color, int frames, IBbsWorldRenderContext context, boolean isPlaying, IEntity entity)
     {
-        List<? extends Keyframe<?>> keyframes = pose.getKeyframes();
-        float alpha = Colors.getA(color);
+        BBSProfiler.begin(BBSProfiler.Timer.ONION);
 
-        for (; CollectionUtils.inRange(keyframes, index) && frames > 0; index += direction)
+        try
         {
-            Keyframe<?> keyframe = keyframes.get(index);
+            List<? extends Keyframe<?>> keyframes = pose.getKeyframes();
+            float alpha = Colors.getA(color);
 
-            if (keyframe.getTick() == this.getTick())
+            for (; CollectionUtils.inRange(keyframes, index) && frames > 0; index += direction)
             {
-                continue;
+                Keyframe<?> keyframe = keyframes.get(index);
+
+                if (keyframe.getTick() == this.getTick())
+                {
+                    continue;
+                }
+
+                int tick1 = (int) keyframe.getTick();
+                replay.keyframes.apply(tick1, entity);
+                float tick = (int) keyframe.getTick();
+                Form form = entity.getForm();
+                replay.properties.applyProperties(form, tick);
+                RenderFrame.invalidate();
+
+                FilmEntityRenderer.renderEntity(FilmControllerContext.instance
+                    .setup(this.getEntities(), entity, replay, context)
+                    .relative(replay.relative.get())
+                    .color(Colors.setA(color, alpha))
+                    .transition(0F));
+
+                frames -= 1;
+                alpha *= alpha;
             }
-
-            int tick1 = (int) keyframe.getTick();
-            replay.keyframes.apply(tick1, entity);
-            float tick = (int) keyframe.getTick();
-            Form form = entity.getForm();
-            replay.properties.applyProperties(form, tick);
-
-            FilmEntityRenderer.renderEntity(FilmControllerContext.instance
-                .setup(this.getEntities(), entity, replay, context)
-                .color(Colors.setA(color, alpha))
-                .transition(0F));
-
-            frames -= 1;
-            alpha *= alpha;
+        }
+        finally
+        {
+            BBSProfiler.end(BBSProfiler.Timer.ONION);
         }
     }
 
@@ -269,8 +322,11 @@ public class FilmEditorController extends BaseFilmController
             .transition(this.getTransition(entity, context.tickDelta()))
             .bone(aBone, local)
             .gizmoSpace(this.controller.getBoneSpace(), this.controller.getGizmoView())
+            .gizmoViewportHeight(this.controller.getViewArea().h)
             .bone2(aBone2, local2)
-            .anchorGizmo(anchorGizmo, this.controller.getAnchorLocal());
+            .anchorGizmo(anchorGizmo, this.controller.getAnchorLocal())
+            .gizmoTarget(this.isCurrent(entity) && !this.controller.panel.recorder.isRecording()
+                ? this.controller.getEditTarget() : FilmTarget.NONE);
     }
 
     private boolean isCurrent(IEntity entity)

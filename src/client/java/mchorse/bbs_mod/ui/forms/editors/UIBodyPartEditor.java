@@ -7,16 +7,19 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.BoneHierarchy;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIconToggles;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.bones.UIBonePicker;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Pair;
 
 import java.util.ArrayList;
@@ -27,6 +30,10 @@ public class UIBodyPartEditor extends UIScrollView
 {
     public UIButton pick;
     public UIToggle useTarget;
+    public UIToggle inheritPosition;
+    public UIToggle inheritRotation;
+    public UIToggle inheritScale;
+    public UIIconToggles inherit;
     public UIBonePicker bone;
     public UIPropTransform transform;
 
@@ -70,6 +77,17 @@ public class UIBodyPartEditor extends UIScrollView
         {
             this.part.useTarget.set(b.getValue());
         });
+        this.useTarget.valueBinding(() ->
+        {
+            if (this.part != null)
+            {
+                this.useTarget.setValue(this.part.useTarget.get());
+            }
+        });
+
+        this.inheritPosition = new UIToggle(UIKeys.INHERIT_POSITION, (b) -> this.part.inheritPosition.set(b.getValue()));
+        this.inheritRotation = new UIToggle(UIKeys.INHERIT_ROTATION, (b) -> this.part.inheritRotation.set(b.getValue()));
+        this.inheritScale = new UIToggle(UIKeys.INHERIT_SCALE, (b) -> this.part.inheritScale.set(b.getValue()));
 
         this.bone = new UIBonePicker((b) ->
         {
@@ -96,10 +114,19 @@ public class UIBodyPartEditor extends UIScrollView
             }
             else
             {
-                List<String> bones = new ArrayList<>(FormUtilsClient.getBones(this.owner));
+                BoneHierarchy hierarchy = FormUtilsClient.getBoneHierarchy(this.owner);
 
-                bones.sort(String::compareToIgnoreCase);
-                picker.list(bones);
+                if (hierarchy.getBones().isEmpty())
+                {
+                    List<String> bones = new ArrayList<>(FormUtilsClient.getBones(this.owner));
+
+                    bones.sort(String::compareToIgnoreCase);
+                    picker.list(bones);
+                }
+                else
+                {
+                    picker.bones(hierarchy, null);
+                }
             }
 
             picker.none().set(this.part.bone.get());
@@ -124,9 +151,16 @@ public class UIBodyPartEditor extends UIScrollView
             }
         });
 
+        this.inherit = new UIIconToggles(null)
+            .add(Icons.ALL_DIRECTIONS, UIKeys.INHERIT_POSITION, () -> this.part.inheritPosition)
+            .add(Icons.ORBIT, UIKeys.INHERIT_ROTATION, () -> this.part.inheritRotation)
+            .add(Icons.SCALE, UIKeys.INHERIT_SCALE, () -> this.part.inheritScale)
+            .resettable();
+
         this.transform = new UIPropTransform().callbacks(() -> this.part.transform).barBackground();
         this.transform.enableHotkeys(this.editor::isBodyPartGizmoMode);
         this.transform.hotkeyDrag(() -> this.editor.buildHotkeyDrag(this.transform));
+        this.transform.valueBinding(() -> this.transform.setTransform(this.part == null ? null : this.part.transform.get()));
 
         this.pick.keys().register(Keys.FORMS_EDIT, this.pick::clickItself);
 
@@ -142,11 +176,14 @@ public class UIBodyPartEditor extends UIScrollView
         this.removeAll();
 
         this.useTarget.setValue(part.useTarget.get());
+        this.inheritPosition.setValue(part.inheritPosition.get());
+        this.inheritRotation.setValue(part.inheritRotation.get());
+        this.inheritScale.setValue(part.inheritScale.get());
         this.bone.setLabel(this.boneLabel(part.bone.get()));
 
         if (!FormUtilsClient.getBones(form).isEmpty())
         {
-            this.add(this.pick, this.bone, this.useTarget, this.transform);
+            this.add(this.pick, this.bone, this.inherit.labelRow(UIKeys.INHERIT_TITLE), this.useTarget, this.transform);
         }
         else
         {

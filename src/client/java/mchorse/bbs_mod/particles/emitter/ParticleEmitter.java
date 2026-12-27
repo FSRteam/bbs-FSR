@@ -674,6 +674,11 @@ public class ParticleEmitter
      */
     public void render(VertexFormat format, Supplier<ShaderInstance> program, PoseStack stack, int overlay, float transition)
     {
+        this.render(format, program, stack, overlay, transition, true);
+    }
+
+    public void render(VertexFormat format, Supplier<ShaderInstance> program, PoseStack stack, int overlay, float transition, boolean blend)
+    {
         if (this.scheme == null)
         {
             return;
@@ -724,11 +729,11 @@ public class ParticleEmitter
                 }
             }
 
-            this.drawParticleBatch(builder.build(), program, this.scheme.material);
+            this.drawParticleBatch(builder.build(), program, this.scheme.material, blend);
 
             if (useCollisionTexture)
             {
-                this.renderCollisionAppearanceBatch(collisionAppearance, format, program, matrix, overlay, transition);
+                this.renderCollisionAppearanceBatch(collisionAppearance, format, program, matrix, overlay, transition, blend);
             }
         }
 
@@ -742,11 +747,11 @@ public class ParticleEmitter
             ParticleEmitter child = this.childEmitters.get(i);
 
             this.copyCameraProperties(child);
-            child.render(format, program, stack, overlay, transition);
+            child.render(format, program, stack, overlay, transition, blend);
         }
     }
 
-    private void renderCollisionAppearanceBatch(ParticleComponentCollisionAppearance collisionAppearance, VertexFormat format, Supplier<ShaderInstance> program, Matrix4f matrix, int overlay, float transition)
+    private void renderCollisionAppearanceBatch(ParticleComponentCollisionAppearance collisionAppearance, VertexFormat format, Supplier<ShaderInstance> program, Matrix4f matrix, int overlay, float transition, boolean blend)
     {
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, format);
 
@@ -766,10 +771,10 @@ public class ParticleEmitter
             collisionAppearance.render(this, format, particle, builder, matrix, overlay, transition);
         }
 
-        this.drawParticleBatch(builder.build(), program, collisionAppearance.material);
+        this.drawParticleBatch(builder.build(), program, collisionAppearance.material, blend);
     }
 
-    private void drawParticleBatch(MeshData meshData, Supplier<ShaderInstance> program, ParticleMaterial material)
+    private void drawParticleBatch(MeshData meshData, Supplier<ShaderInstance> program, ParticleMaterial material, boolean blend)
     {
         if (meshData == null)
         {
@@ -778,14 +783,20 @@ public class ParticleEmitter
 
         RenderSystem.setShader(program);
 
-        if (material == ParticleMaterial.ADD)
+        if (blend && material == ParticleMaterial.ADD)
         {
+            RenderSystem.enableBlend();
             RenderSystem.blendFuncSeparate(
                 GlStateManager.SourceFactor.SRC_ALPHA,
                 GlStateManager.DestFactor.ONE,
                 GlStateManager.SourceFactor.ONE,
                 GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA
             );
+        }
+        else if (blend && material == ParticleMaterial.BLEND)
+        {
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
         }
         else
         {

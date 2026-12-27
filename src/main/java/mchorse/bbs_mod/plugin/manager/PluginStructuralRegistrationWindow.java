@@ -4,6 +4,7 @@ import mchorse.bbs_mod.plugin.runtime.PluginOwner;
 import mchorse.bbs_mod.plugin.runtime.PluginContributionLedger;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -17,12 +18,16 @@ public final class PluginStructuralRegistrationWindow
         FORM,
         CLIP,
         PARTICLE,
-        CLIENT
+        DASHBOARD,
+        KEY_MAPPING,
+        ENTITY_RENDERER,
+        BLOCK_ENTITY_RENDERER
     }
 
     private final PluginOwner owner;
     private final Set<String> replaceableKeys;
     private final Set<String> keys = new LinkedHashSet<>();
+    private final EnumSet<Kind> kinds = EnumSet.noneOf(Kind.class);
     private final Set<Class<?>> formTypes = new LinkedHashSet<>();
     private final Set<Class<?>> clipTypes = new LinkedHashSet<>();
     private final List<Stage> stages = new ArrayList<>();
@@ -77,6 +82,7 @@ public final class PluginStructuralRegistrationWindow
         CleanupSlot cleanup = new CleanupSlot(undo);
         ledger.own("structural " + key, cleanup);
         this.stages.add(new Stage(key, apply, cleanup));
+        this.kinds.add(kind);
 
         if (registeredType != null && kind == Kind.FORM)
         {
@@ -103,9 +109,9 @@ public final class PluginStructuralRegistrationWindow
         return Set.copyOf(this.clipTypes);
     }
 
-    synchronized boolean hasContributions()
+    synchronized Set<Kind> kinds()
     {
-        return !this.stages.isEmpty();
+        return Set.copyOf(this.kinds);
     }
 
     synchronized void activate()

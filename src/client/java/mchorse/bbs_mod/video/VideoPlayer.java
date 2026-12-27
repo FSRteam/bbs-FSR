@@ -58,9 +58,7 @@ public class VideoPlayer
     private float fps;
     private float duration;
 
-    /* Probing spawns ffmpeg and parses its output - too slow for the render thread,
-     * so it normally runs on the seek worker; only recording and explicit UI asks
-     * (ensureProbed) do it synchronously. */
+    /* The seek worker publishes probed metadata to the render thread. */
     private volatile int state = STATE_UNPROBED;
 
     private Process process;
@@ -107,21 +105,14 @@ public class VideoPlayer
         return this.duration;
     }
 
-    /**
-     * Probe synchronously if it hasn't happened yet - for UI code that needs the
-     * metadata (duration) right now and can afford the wait.
-     */
-    public void ensureProbed()
+    /** Metadata only. No texture, decoder or native frame buffer is created. */
+    static float probeDuration(File file)
     {
-        if (this.state == STATE_UNPROBED)
-        {
-            this.finishSeek();
+        VideoPlayer metadata = new VideoPlayer(file);
 
-            if (this.state == STATE_UNPROBED)
-            {
-                this.probe();
-            }
-        }
+        metadata.probe();
+
+        return metadata.isValid() ? metadata.duration : 0F;
     }
 
     /**

@@ -52,10 +52,6 @@ public final class BBSDashboardAnchors
     public static final String AUDIO_SAVE_COLORS = "audio.save_colors";
     public static final String AUDIO_EDITOR = "audio.editor";
 
-    public static final String GRAPH_CANVAS = "graph.canvas";
-    public static final String GRAPH_EXPRESSION = "graph.expression";
-    public static final String GRAPH_HELP = "graph.help";
-
     public static final String PLUGINS_LIST = "plugins.list";
     public static final String PLUGINS_RESCAN = "plugins.rescan";
     public static final String PLUGINS_OPEN_FOLDER = "plugins.open_folder";

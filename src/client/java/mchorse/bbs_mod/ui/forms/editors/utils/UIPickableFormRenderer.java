@@ -3,8 +3,8 @@ package mchorse.bbs_mod.ui.forms.editors.utils;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.FormTranslucentQueue;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
@@ -12,7 +12,6 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.sound.SoundGuideInteraction;
 import mchorse.bbs_mod.graphics.Draw;
-import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -25,12 +24,10 @@ import mchorse.bbs_mod.ui.utils.GizmoInteraction;
 import mchorse.bbs_mod.ui.utils.GizmoViewport;
 
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
+import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
-import mchorse.bbs_mod.utils.colors.Colors;
-import com.mojang.blaze3d.shaders.Uniform;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -202,6 +199,8 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     @Override
     protected void renderUserModel(UIContext context)
     {
+        Gizmo.INSTANCE.forgetPlacement();
+
         if (this.form == null)
         {
             return;
@@ -218,7 +217,12 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
         if (this.renderForm == null || this.renderForm.get())
         {
-            FormUtilsClient.render(this.form, formContext);
+            /* Draw deferred translucent geometry before the preview camera is restored. */
+            try (FormTranslucentQueue.PreviewScope preview = FormTranslucentQueue.openPreview())
+            {
+                FormUtilsClient.render(this.form, formContext);
+                preview.flush();
+            }
 
             if (this.form.hitbox.get())
             {
@@ -239,6 +243,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
             GlStateManager._disableScissorTest();
 
+            int[] previousViewport = UIUtils.currentViewport();
             boolean applied = false;
 
             try
@@ -287,7 +292,9 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
                     this.stencil.unbind(this.stencilMap);
                 }
 
-                Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
+                /* Film rendering can replace the main target with a video-sized one. */
+                Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
+                UIUtils.restoreViewport(previousViewport);
 
                 GlStateManager._enableScissorTest();
             }
@@ -376,31 +383,9 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
             return;
         }
 
-        int index = this.stencil.getIndex();
-        Texture texture = this.stencil.getFramebuffer().getMainTexture();
         Pair<Form, String> pair = this.stencil.getPicked();
-        int w = texture.width;
-        int h = texture.height;
 
-        ShaderInstance previewProgram = BBSShaders.getPickerPreviewProgram();
-        Uniform target = previewProgram.getUniform("Target");
-
-        if (target != null)
-        {
-            target.set(index);
-        }
-
-        Uniform highlight = previewProgram.getUniform("HighlightColor");
-
-        if (highlight != null)
-        {
-            int color = BBSSettings.stencilHighlightColor.get();
-
-            highlight.set(Colors.getR(color), Colors.getG(color), Colors.getB(color), Colors.getA(color));
-        }
-
-        RenderSystem.enableBlend();
-        context.batcher.texturedBox(BBSShaders::getPickerPreviewProgram, texture.id, Colors.WHITE, this.area.x, this.area.y, this.area.w, this.area.h, 0, h, w, 0, w, h);
+        this.stencil.renderPreview(context, this.area);
 
         if (pair != null && pair.a != null)
         {

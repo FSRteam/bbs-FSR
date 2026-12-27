@@ -3,16 +3,19 @@ package mchorse.bbs_mod.cubic.ik;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
-import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.utils.FormBone;
+import mchorse.bbs_mod.forms.renderers.utils.RenderFrame;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
 
 final class ModelIKCache
 {
@@ -28,115 +31,134 @@ final class ModelIKCache
     {
     }
 
-    public record Compiled(List<CompiledChain> chains, Map<String, ModelIKConfig.JointDoF> bones, List<String> controllers, List<String> poleControllers)
+    public record Compiled(List<CompiledChain> chains, Map<String, JointDoF> bones, List<String> controllers, List<String> poleControllers)
     {
     }
 
-    private static final WeakHashMap<MapType, EmbeddedCompiled> EMBEDDED = new WeakHashMap<>();
-
-    private record EmbeddedCompiled(IModel model, Compiled compiled)
-    {
-    }
+    private static IModel lastModel;
+    private static ModelForm lastForm;
+    private static long lastEpoch;
+    private static long lastRevision;
+    private static long lastPoseVersion;
+    private static Compiled lastCompiled;
 
     public static void clear()
     {
-        EMBEDDED.clear();
+        lastModel = null;
+        lastForm = null;
+        lastCompiled = null;
     }
 
-    public static Compiled getFromData(IModel model, MapType data)
+    public static Compiled compile(IModel model, ModelForm form)
     {
-        if (model == null || data == null)
+        if (model == null || form == null)
         {
             return null;
         }
 
-        EmbeddedCompiled cached = EMBEDDED.get(data);
+        long poseVersion = form.getPoseVersion();
+        long revision = form.bones.getRevision();
+        long epoch = RenderFrame.getEpoch();
 
-        if (cached != null && cached.model == model)
+        if (RenderFrame.isEnabled() && lastModel == model && lastForm == form && lastEpoch == epoch
+            && lastRevision == revision && lastPoseVersion == poseVersion)
         {
-            return cached.compiled;
+            return lastCompiled;
         }
 
-        Compiled compiled = compile(model, ModelIKIO.fromData(data));
+        Compiled compiled = compileFresh(model, form);
 
-        EMBEDDED.put(data, new EmbeddedCompiled(model, compiled));
+        lastModel = model;
+        lastForm = form;
+        lastEpoch = epoch;
+        lastRevision = revision;
+        lastPoseVersion = poseVersion;
+        lastCompiled = compiled;
 
         return compiled;
     }
 
-    private static Compiled compile(IModel model, ModelIKConfig config)
+    private static Compiled compileFresh(IModel model, ModelForm form)
     {
-        Map<String, ModelIKConfig.JointDoF> bones = config == null || config.bones().isEmpty()
-            ? Collections.emptyMap() : Map.copyOf(config.bones());
-
-        if (config == null || config.chains() == null || config.chains().isEmpty())
-        {
-            return new Compiled(Collections.emptyList(), bones, Collections.emptyList(), Collections.emptyList());
-        }
-
-        List<CompiledChain> out = new ArrayList<>(config.chains().size());
+        List<CompiledChain> chains = new ArrayList<>();
+        Map<String, JointDoF> joints = new HashMap<>();
         Set<String> controllers = new LinkedHashSet<>();
         Set<String> poleControllers = new LinkedHashSet<>();
 
-        for (ModelIKConfig.Chain chain : config.chains())
+        for (BaseValue value : form.bones.getAll())
         {
-            if (chain == null || !chain.enabled())
+            if (!(value instanceof FormBone bone))
             {
                 continue;
             }
 
-            if (!model.getAllGroupKeys().contains(chain.tip()) || !model.getAllGroupKeys().contains(chain.target()))
+            JointDoF joint = bone.joint.get();
+
+            if (!joint.isFree())
             {
-                continue;
+                joints.put(bone.getId(), joint);
             }
 
-            List<String> chainIds = buildChainIds(model, chain.tip(), chain.chainLength());
-
-            if (chainIds.size() < 2 || chainIds.contains(chain.target()))
+            if (bone.hasChain())
             {
-                continue;
+                IKControl control = bone.ik.get();
+                addChain(model, chains, controllers, poleControllers, bone.getId(), bone.ikTarget.get(), bone.ikChainLength.get(),
+                    control.pole, bone.ikPoleTarget.get(), control.poleAngle, control.softness, control.weight,
+                    bone.ikTipRotation.get(), bone.ikStretch.get(), bone.ikSquash.get(), bone.ikClassic.get());
             }
-
-            chainIds = Collections.unmodifiableList(chainIds);
-
-            String poleTarget = chain.poleTarget();
-
-            if (poleTarget != null && !poleTarget.isEmpty()
-                && (!model.getAllGroupKeys().contains(poleTarget) || chainIds.contains(poleTarget)))
-            {
-                poleTarget = "";
-            }
-
-            String tailId = chain.tipRotation() ? autoTailId(model, chainIds) : null;
-            List<String> workIds = tailId == null
-                ? chainIds
-                : Collections.unmodifiableList(new ArrayList<>(chainIds.subList(0, chainIds.size() - 1)));
-            Set<String> wanted = new LinkedHashSet<>(chainIds);
-
-            wanted.add(chain.target());
-
-            if (poleTarget != null && !poleTarget.isEmpty())
-            {
-                wanted.add(poleTarget);
-
-                if (chain.pole())
-                {
-                    poleControllers.add(poleTarget);
-                }
-            }
-
-            controllers.add(chain.target());
-
-            /* Ordered (stretch, squash, classic) here, but ModelIKConfig.Chain is
-             * (stretch, classic, squash) -- all three are boolean, so a swap compiles.
-             * testCompileForwardsTheChainBehaviourFlags pins this order. */
-            out.add(new CompiledChain(
-                chain.tip(), chain.target(), chain.pole(), poleTarget, chain.poleAngle(), chain.softness(), chain.weight(),
-                chain.tipRotation(), chain.stretch(), chain.squash(), chain.classic(), chainIds, workIds, tailId,
-                Collections.unmodifiableSet(wanted), rootDepth(model, workIds)
-            ));
         }
 
+        return pack(chains, joints, controllers, poleControllers);
+    }
+
+    private static void addChain(IModel model, List<CompiledChain> out, Set<String> controllers, Set<String> poleControllers,
+        String tip, String target, int chainLength, boolean pole, String poleTarget, float poleAngle, float softness,
+        float weight, boolean tipRotation, boolean stretch, boolean squash, boolean classic)
+    {
+        if (!model.getAllGroupKeys().contains(tip) || !model.getAllGroupKeys().contains(target))
+        {
+            return;
+        }
+
+        List<String> chainIds = buildChainIds(model, tip, chainLength);
+
+        if (chainIds.size() < 2 || chainIds.contains(target))
+        {
+            return;
+        }
+
+        chainIds = Collections.unmodifiableList(chainIds);
+
+        if (poleTarget != null && !poleTarget.isEmpty()
+            && (!model.getAllGroupKeys().contains(poleTarget) || chainIds.contains(poleTarget)))
+        {
+            poleTarget = "";
+        }
+
+        String tailId = tipRotation ? autoTailId(model, chainIds) : null;
+        List<String> workIds = tailId == null
+            ? chainIds
+            : Collections.unmodifiableList(new ArrayList<>(chainIds.subList(0, chainIds.size() - 1)));
+        Set<String> wanted = new LinkedHashSet<>(chainIds);
+
+        wanted.add(target);
+
+        if (poleTarget != null && !poleTarget.isEmpty())
+        {
+            wanted.add(poleTarget);
+
+            poleControllers.add(poleTarget);
+        }
+
+        controllers.add(target);
+        out.add(new CompiledChain(tip, target, pole, poleTarget, poleAngle, softness, weight,
+            tipRotation, stretch, squash, classic, chainIds, workIds, tailId,
+            Collections.unmodifiableSet(wanted), rootDepth(model, workIds)));
+    }
+
+    private static Compiled pack(List<CompiledChain> out, Map<String, JointDoF> bones,
+        Set<String> controllers, Set<String> poleControllers)
+    {
         out.sort(Comparator.comparingInt(CompiledChain::rootDepth));
 
         return new Compiled(

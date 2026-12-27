@@ -31,8 +31,18 @@ public final class CameraPoseEvaluator
 
     public void beginFrame(long frameId, Film film, int ticks, float transition, boolean playing, Map<String, IEntity> entities)
     {
+        this.beginFrameInternal(frameId, film, ticks, playing && Float.isFinite(transition) ? transition : 0F, playing, entities);
+    }
+
+    /** The editor supplies its effective cursor fraction, including a held paused fraction. */
+    public void beginEditorFrame(long frameId, Film film, int ticks, float transition, boolean playing, Map<String, IEntity> entities)
+    {
+        this.beginFrameInternal(frameId, film, ticks, Float.isFinite(transition) ? transition : 0F, playing, entities);
+    }
+
+    private void beginFrameInternal(long frameId, Film film, int ticks, float transition, boolean playing, Map<String, IEntity> entities)
+    {
         ticks = Math.max(0, ticks);
-        transition = playing && Float.isFinite(transition) ? transition : 0F;
 
         if (this.film != film)
         {
@@ -106,7 +116,7 @@ public final class CameraPoseEvaluator
     {
         Position result = this.evaluate(cameraId, fallback);
 
-        if (this.film != null && !this.playing && this.film.hasCamera(cameraId)
+        if (this.film != null && !this.playing && this.transition == 0F && this.film.hasCamera(cameraId)
             && clip != null && this.film.getCameraClips(cameraId).getIndex(clip) >= 0
             && (long) clip.tick.get() + clip.duration.get() == this.ticks)
         {

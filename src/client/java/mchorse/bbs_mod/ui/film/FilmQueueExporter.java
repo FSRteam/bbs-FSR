@@ -64,6 +64,11 @@ public class FilmQueueExporter
         return this.filmIds.size();
     }
 
+    public boolean isActive()
+    {
+        return this.state != State.IDLE && this.state != State.FINISHED;
+    }
+
     public void start()
     {
         if (this.state != State.IDLE)

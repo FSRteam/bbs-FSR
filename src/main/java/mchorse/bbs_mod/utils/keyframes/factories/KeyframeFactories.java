@@ -13,7 +13,6 @@ public class KeyframeFactories
     public static final TransformKeyframeFactory TRANSFORM = new TransformKeyframeFactory();
     public static final PoseTransformKeyframeFactory POSE_TRANSFORM = new PoseTransformKeyframeFactory();
     public static final PoseKeyframeFactory POSE = new PoseKeyframeFactory();
-    public static final GlintKeyframeFactory GLINT = new GlintKeyframeFactory();
     public static final IKKeyframeFactory IK = new IKKeyframeFactory();
     public static final BoneConstraintKeyframeFactory BONE_CONSTRAINT = new BoneConstraintKeyframeFactory();
     public static final PhysicsKeyframeFactory PHYSICS = new PhysicsKeyframeFactory();
@@ -80,13 +79,21 @@ public class KeyframeFactories
             || factory instanceof Vector3fKeyframeFactory;
     }
 
-    static
+    private static boolean initialized;
+
+    /** Register built-ins once before the addon factory registration event. */
+    public static void setup()
     {
+        if (initialized)
+        {
+            return;
+        }
+
+        initialized = true;
         FACTORIES.put("color", COLOR);
         FACTORIES.put("transform", TRANSFORM);
         FACTORIES.put("pose_transform", POSE_TRANSFORM);
         FACTORIES.put("pose", POSE);
-        FACTORIES.put("glint", GLINT);
         FACTORIES.put("ik", IK);
         FACTORIES.put("bone_constraint", BONE_CONSTRAINT);
         FACTORIES.put("physics", PHYSICS);
@@ -112,5 +119,11 @@ public class KeyframeFactories
         FACTORIES.put("sound_visualization", SOUND_VISUALIZATION);
         FACTORIES.put("sound_falloff", SOUND_FALLOFF);
         FACTORIES.put("sound_reflections", SOUND_REFLECTIONS);
+    }
+
+    /* FSR addons and standalone data consumers can use the registry before common setup. */
+    static
+    {
+        setup();
     }
 }
