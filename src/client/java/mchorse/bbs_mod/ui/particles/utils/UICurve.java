@@ -1128,8 +1128,8 @@ public class UICurve extends UIElement
             }
         }
 
-        /* Ctrl+click on empty space: add a new node */
-        if (ctrl && this.graph.isInside(context))
+        /* Click on empty space: add a new node */
+        if (this.graph.isInside(context))
         {
             double time = this.fromGraphX(context.mouseX);
             double value = this.fromGraphY(context.mouseY);
