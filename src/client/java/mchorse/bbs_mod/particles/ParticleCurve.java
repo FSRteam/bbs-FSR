@@ -207,6 +207,19 @@ public class ParticleCurve
         }
     }
 
+    public void ensureTypeNodes()
+    {
+        if (this.type == ParticleCurveType.BEZIER && this.nodes.size() == 3)
+        {
+            /* Keep the endpoints and start both cubic handles at the middle value. */
+            this.nodes.add(2, this.nodes.get(1));
+        }
+        else if (this.type == ParticleCurveType.BEZIER_CHAIN)
+        {
+            this.ensureDefaultBezierChainNodes();
+        }
+    }
+
     public void ensureDefaultBezierChainNodes()
     {
         if (!this.bezierChainNodes.isEmpty())
@@ -325,8 +338,6 @@ public class ParticleCurve
                         this.bezierChainNodes.put(time, new BezierChainNode(leftValue, rightValue, leftSlope, rightSlope));
                     }
                 }
-
-                this.ensureDefaultBezierChainNodes();
             }
             else if (nodesData.isList())
             {
@@ -341,9 +352,6 @@ public class ParticleCurve
             }
         }
 
-        if (this.type == ParticleCurveType.BEZIER_CHAIN)
-        {
-            this.ensureDefaultBezierChainNodes();
-        }
+        this.ensureTypeNodes();
     }
 }

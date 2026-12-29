@@ -13,6 +13,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcons;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
+import mchorse.bbs_mod.ui.particles.sections.UIParticleSchemeCurvesSection;
 import mchorse.bbs_mod.ui.particles.sections.UIParticleSchemeSection;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -133,16 +134,17 @@ public class UICurveEditor extends UIElement
     private void remove(UIIcon b)
     {
         String name = this.particleCurve.variable.getName();
-        Variable variable = this.section.getScheme().parser.variables.get(name);
 
-        if (variable != null)
-        {
-            variable.set(0);
-        }
-
+        this.particleCurve.variable.set(0);
         this.removeFromParent();
         this.section.getScheme().curves.remove(name);
-        this.section.getEditor().renderer.setScheme(this.section.getScheme());
+
+        if (this.section instanceof UIParticleSchemeCurvesSection curves)
+        {
+            curves.restoreDefaultSizeBinding(name);
+        }
+
+        this.section.getEditor().restartEmitter();
         this.section.getEditor().resize();
         this.section.dirty();
     }
@@ -150,12 +152,7 @@ public class UICurveEditor extends UIElement
     private void changeType(int value)
     {
         this.particleCurve.type = ParticleCurveType.values()[value];
-
-        if (this.particleCurve.type == ParticleCurveType.BEZIER_CHAIN)
-        {
-            this.particleCurve.ensureDefaultBezierChainNodes();
-        }
-
+        this.particleCurve.ensureTypeNodes();
         this.curve.fill(this.particleCurve);
         this.section.dirty();
     }
