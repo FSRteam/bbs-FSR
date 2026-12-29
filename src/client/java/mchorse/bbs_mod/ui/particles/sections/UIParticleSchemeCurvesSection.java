@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.ui.particles.sections;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.math.Variable;
 import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.particles.ParticleCurve;
 import mchorse.bbs_mod.particles.ParticleScheme;
+import mchorse.bbs_mod.particles.components.appearance.ParticleComponentAppearanceBillboard;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -17,6 +17,11 @@ import java.util.Map;
 
 public class UIParticleSchemeCurvesSection extends UIParticleSchemeSection
 {
+    private static final String FIRST_CURVE = "curve1";
+    private static final String SIZE_CURVE = "variable.psize";
+    private static final String DEFAULT_SIZE = "0.12 * " + SIZE_CURVE;
+
+    private ParticleCurve sizeReplacement;
     public UIElement curves;
     public UIIcon add;
 
@@ -33,8 +38,8 @@ public class UIParticleSchemeCurvesSection extends UIParticleSchemeSection
 
     private void addCurve()
     {
-        String name = "curve1";
-        int i = 1;
+        String name = this.scheme.curves.isEmpty() && this.usesDefaultSize() ? SIZE_CURVE : FIRST_CURVE;
+        int i = 2;
 
         while (this.scheme.curves.containsKey(name))
         {
@@ -45,9 +50,10 @@ public class UIParticleSchemeCurvesSection extends UIParticleSchemeSection
         ParticleCurve curve = new ParticleCurve();
         UICurveEditor curveEditor = new UICurveEditor(this);
 
-        if (!parser.variables.containsKey(name))
+        if (this.scheme.curves.size() == 1 && this.scheme.curves.containsKey(SIZE_CURVE)
+            && this.usesDefaultSize())
         {
-            parser.variables.put(name, new Variable(name, 0));
+            this.sizeReplacement = curve;
         }
 
         try
@@ -60,12 +66,38 @@ public class UIParticleSchemeCurvesSection extends UIParticleSchemeSection
             e.printStackTrace();
         }
 
-        curve.variable = parser.variables.get(name);
+        curve.variable = parser.getOrCreateVariable(name);
         this.scheme.curves.put(name, curve);
 
         curveEditor.fill(curve);
         this.curves.add(curveEditor);
         this.editor.resize();
+        this.dirty();
+    }
+
+    private boolean usesDefaultSize()
+    {
+        ParticleComponentAppearanceBillboard billboard = this.scheme.get(ParticleComponentAppearanceBillboard.class);
+
+        return billboard != null && DEFAULT_SIZE.equals(billboard.sizeW.toString()) && DEFAULT_SIZE.equals(billboard.sizeH.toString());
+    }
+
+    public void restoreDefaultSizeBinding(String removedName)
+    {
+        /* Only reuse the new curve when replacing the template's sole size curve. */
+        if (SIZE_CURVE.equals(removedName) && this.scheme.curves.size() == 1 && this.sizeReplacement != null
+            && this.scheme.curves.get(FIRST_CURVE) == this.sizeReplacement && this.usesDefaultSize())
+        {
+            this.scheme.curves.remove(FIRST_CURVE);
+            this.sizeReplacement.variable.set(0);
+            this.sizeReplacement.variable = this.scheme.parser.getOrCreateVariable(SIZE_CURVE);
+            this.scheme.curves.put(SIZE_CURVE, this.sizeReplacement);
+            this.setScheme(this.scheme);
+        }
+        else if (!this.scheme.curves.containsKey(FIRST_CURVE))
+        {
+            this.sizeReplacement = null;
+        }
     }
 
     @Override
@@ -79,6 +111,7 @@ public class UIParticleSchemeCurvesSection extends UIParticleSchemeSection
     {
         super.setScheme(scheme);
 
+        this.sizeReplacement = null;
         this.curves.removeAll();
 
         for (Map.Entry<String, ParticleCurve> entry : scheme.curves.entrySet())
